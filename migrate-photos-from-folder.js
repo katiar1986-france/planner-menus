@@ -142,13 +142,15 @@ const WHITELIST = [
   /^carpacio-boeuf-/i,
   /^gau(ff?)res-epinards/i,
   /^gratin-ravioles/i,
-  /^melon-a-l-italienne/i,
+  /^melon-/i,                   // Melon à l'italienne (toutes les photos melon-*)
   /^Tomates-burrata\.jpg$/i,
-  /^tomates-burata/i,
+  /^tomates-bur/i,              // burrata + variantes (tomates-burr, tomates-burata)
   /^gateau-mi-cuit-chocolat/i,
   /^bouddha-bowl/i,
   /^bouddah-bowl/i,
   /^taboul/i,
+  /^tian[0-9]/i,                // Tian de légumes provençal
+  /^salade-vietnamienne-facon-bo-bun/i,  // Bo Bun
 ];
 
 // Overrides : pour ces fichiers, on FORCE le titre cible (regex sur le
@@ -162,6 +164,15 @@ const OVERRIDES = [
   // Toutes les photos "gaufres-epinards-*" pointent vers la SEULE recette
   // qui s'appelle "Gaufres épinards…" — pas vers "Ravioles au saumon".
   { filePat: /^gau(ff?)res-epinards/i,            titlePat: /^Gaufres épinards/i },
+  // Toutes les photos melon-* vers Melon à l'italienne.
+  { filePat: /^melon-/i,                          titlePat: /^Melon à l['']italienne/i },
+  // Tomates-burr* → la salade burrata (et pas un autre titre random
+  // contenant le mot "tomates").
+  { filePat: /^tomates-bur/i,                     titlePat: /^Salade de tomates - burrata/i },
+  // Tian → Tian de légumes provençal (et pas la "Tarte comme un tian")
+  { filePat: /^tian[0-9]/i,                       titlePat: /^Tian de légumes/i },
+  // Salade vietnamienne bo bun → Bo Bun
+  { filePat: /^salade-vietnamienne-facon-bo-bun/i, titlePat: /^Bo Bun$/i },
 ];
 
 function findOverride(filename, recettes) {
