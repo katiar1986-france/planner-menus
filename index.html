@@ -440,6 +440,27 @@ body {
      pulse de 400ms (just-checked) avant que la card glisse en bas.
    Forme carrée arrondie (au lieu de cercle) = plus "checkbox-comme",
    suggère mieux l'interaction. */
+/* Bouton "remplacer la recette" : à gauche du card-check, même taille
+   mais picto plus discret (gris foncé sur fond blanc). Au clic, ouvre
+   le sheet de swap avec recettes compatibles d'abord. */
+.card-swap {
+  position: absolute; top: 10px; right: 52px;
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.92);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  border: 1.5px solid rgba(255,255,255,0.95);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-2);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+  padding: 0;
+  z-index: 3;
+}
+.card-swap:active { transform: scale(0.88); }
+
 .card-check {
   position: absolute; top: 10px; right: 10px;
   width: 34px; height: 34px;
@@ -1055,6 +1076,39 @@ body {
   color: inherit;
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
+}
+
+/* ── Swap sheet (remplacer une recette dans une semaine) ── */
+.swap-head {
+  padding: 20px 22px 4px;
+}
+.swap-eyebrow {
+  font-size: 11px; font-weight: 800; color: var(--label3);
+  letter-spacing: 0.08em; text-transform: uppercase;
+  margin-bottom: 6px;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.swap-eyebrow svg { vertical-align: middle; }
+.swap-title {
+  font-family: var(--f-display);
+  font-size: 22px; color: var(--ink);
+  letter-spacing: -0.3px; line-height: 1;
+  margin-bottom: 6px;
+}
+.swap-sub {
+  font-size: 13px; color: var(--label2); font-weight: 600;
+}
+.swap-section-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: 18px 22px 8px;
+  font-size: 12px; font-weight: 900; color: var(--orange-deep);
+  letter-spacing: 0.05em; text-transform: uppercase;
+}
+.swap-section-head svg { color: var(--orange); }
+.swap-section-head-mute { color: var(--label3); }
+.swap-list {
+  padding: 0 16px 12px;
+  display: flex; flex-direction: column; gap: 10px;
 }
 
 /* ── Suggestions ── */
@@ -1980,6 +2034,7 @@ const ICONS = {
   arrowUpRight: '<path d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"/>',
   arrowLeft: '<path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>',
   arrowRight: '<path d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>',
+  arrowsSwap: '<path d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13L21 7.5m0 0L16.5 12M21 7.5H7.5"/>',
   exclamation: '<path d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/>',
 };
 
@@ -2251,6 +2306,137 @@ function toggleDone(event, recetteId, week){
   else reRender();
 }
 
+// ═══════════════════════════════════════════════════════════════════════
+// SWAP RECETTE — Remplacer une recette d'une semaine par une autre.
+// Ouvre un sheet listant toutes les recettes : les "compatibles"
+// (saison de la semaine + au moins un type de plat commun avec la
+// recette à remplacer) en haut, le reste en bas.
+// ═══════════════════════════════════════════════════════════════════════
+function openSwapSheet(event, recetteId, week){
+  event.stopPropagation();
+  const source = (all || []).find(r => String(r.id) === String(recetteId));
+  if (!source) return;
+  // Si on vient du sheet semaine (Année → semaine), on empile la
+  // semaine pour pouvoir y revenir à la fermeture du swap.
+  if (sheetWeek != null) {
+    sheetStack.push({ type: 'week', w: sheetWeek });
+    sheetWeek = null;
+  }
+  currentSheetId = null;
+  const html = renderSwapListHTML(source, week);
+  const body = document.getElementById('sheet-body');
+  if (!body) return;
+  body.innerHTML = html;
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('sheet').classList.add('open');
+  body.scrollTop = 0;
+}
+
+function renderSwapListHTML(source, week){
+  const wseason = saison(week);
+  const sourceTypes = source.type_plat || [];
+  // Critère "compatible" : saison de la semaine présente (ou aucune
+  // saison restreinte sur la recette) ET au moins un type de plat
+  // commun avec la recette à remplacer (ou aucun type renseigné).
+  const isCompat = (r) => {
+    if (r.id === source.id) return false;
+    const seasonOK = !r.saison || r.saison.length === 0 || r.saison.includes(wseason);
+    const typeOK = !sourceTypes.length
+      || !r.type_plat || r.type_plat.length === 0
+      || r.type_plat.some(t => sourceTypes.includes(t));
+    return seasonOK && typeOK;
+  };
+  const all2 = (all || []).filter(r => r.id !== source.id);
+  const compat = all2.filter(isCompat);
+  const others = all2.filter(r => !isCompat(r));
+  const sortByTitle = (a, b) => (a.titre || '').localeCompare(b.titre || '', 'fr');
+  compat.sort(sortByTitle); others.sort(sortByTitle);
+
+  const sm = SM[wseason];
+
+  let html = `
+    <button class="sheet-close" onclick="closeSheet()" aria-label="Fermer">${icon('xMark',{size:16,stroke:2.4})}</button>
+    <div class="swap-head">
+      <div class="swap-eyebrow">Remplacer · ${weekLabel(week)} · <span style="color:${sm.color}">${seasonIcon(wseason,{size:12,stroke:2})} ${wseason}</span></div>
+      <div class="swap-title">${escHtml(source.titre)}</div>
+      <div class="swap-sub">Choisis la recette qui prendra sa place</div>
+    </div>`;
+
+  if (compat.length) {
+    html += `<div class="swap-section-head">${icon('sparkles',{size:14,stroke:1.8})}<span>Compatibles (${compat.length})</span></div>`;
+    html += `<div class="swap-list">${compat.map(r => swapCardHTML(r, source.id, week)).join('')}</div>`;
+  }
+  if (others.length) {
+    html += `<div class="swap-section-head swap-section-head-mute"><span>Toutes les autres (${others.length})</span></div>`;
+    html += `<div class="swap-list">${others.map(r => swapCardHTML(r, source.id, week)).join('')}</div>`;
+  }
+  return html;
+}
+
+function swapCardHTML(r, oldId, week){
+  const ts = typeStyle(r.type_plat);
+  const rs = r.regime ? regimeStyle(r.regime) : null;
+  const imgHtml = imgOrPlaceholder(r, 'sugg-card-img');
+  return `<div class="sugg-card" onclick="performSwap(event, '${oldId}', '${r.id}', ${week})">
+    <div class="sugg-card-img-wrap">
+      ${imgHtml}
+      ${avisBadge(r.avis, 'sugg-card-avis')}
+    </div>
+    <div class="sugg-card-body">
+      <div class="sugg-card-title">${escHtml(r.titre)}</div>
+      <div class="sugg-card-pills">
+        <span class="card-tag" style="background:${ts.bg};color:${ts.color}">${ts.label}</span>
+        ${rs ? `<span class="card-tag" style="background:${rs.bg};color:${rs.c}">${r.regime}</span>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+async function performSwap(event, oldId, newId, week){
+  event.stopPropagation();
+  if (oldId === newId) return;
+  const oldR = (all || []).find(r => String(r.id) === String(oldId));
+  const newR = (all || []).find(r => String(r.id) === String(newId));
+  if (!oldR || !newR) return;
+  // Label DB de la semaine (avec emoji historique) — fidélité au stockage.
+  const weekValue = WL[week] || `Semaine ${week}`;
+
+  const oldSemaines = (oldR.semaines || []).filter(s => s !== weekValue);
+  const newSemaines = [...(newR.semaines || [])];
+  if (!newSemaines.includes(weekValue)) newSemaines.push(weekValue);
+
+  // Optimistic UI : on met à jour `all` localement, on re-render, puis
+  // on patche en base. Si erreur DB, on rollback et on alerte.
+  const oldOldSemaines = oldR.semaines;
+  const oldNewSemaines = newR.semaines;
+  oldR.semaines = oldSemaines;
+  newR.semaines = newSemaines;
+  closeSheet();
+  buildSemaines();
+  filterCat();
+
+  try {
+    const patch = (id, semaines) => fetch(`${SB}/rest/v1/recettes?id=eq.${id}`, {
+      method: 'PATCH',
+      headers: {
+        'apikey': KEY,
+        'Authorization': `Bearer ${KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ semaines })
+    });
+    const [r1, r2] = await Promise.all([patch(oldId, oldSemaines), patch(newId, newSemaines)]);
+    if (!r1.ok || !r2.ok) throw new Error('DB patch failed');
+  } catch (e) {
+    console.error('Swap:', e);
+    oldR.semaines = oldOldSemaines;
+    newR.semaines = oldNewSemaines;
+    buildSemaines();
+    filterCat();
+    alert('Erreur lors du remplacement : ' + e.message);
+  }
+}
+
 function isoWeekMonday(year, week){
   // Lundi de la semaine ISO donnée
   const jan4 = new Date(year, 0, 4);
@@ -2403,6 +2589,7 @@ function buildSemaines(){
         <div class="card-img-wrap">
           ${imgOrPlaceholder(r, 'card-img')}
           <div class="card-img-overlay"></div>
+          <button class="card-swap" aria-label="Remplacer cette recette" onclick="openSwapSheet(event,'${r.id}',${w})">${icon('arrowsSwap',{size:15,stroke:2})}</button>
           <button class="card-check${done?' checked':''}" aria-label="${done?'Décocher':'Marquer comme fait'}" onclick="toggleDone(event,'${r.id}',${w})">${icon('check',{size:14,stroke:2.6})}</button>
           ${avisBadge(r.avis, 'card-avis')}
           <div class="card-type-badge" style="background:${ts.bg};color:${ts.color}">${ts.label}</div>
@@ -3734,6 +3921,7 @@ function buildWeekSheetHTML(w){
         <div class="card-img-wrap">
           ${imgOrPlaceholder(r, 'card-img')}
           <div class="card-img-overlay"></div>
+          <button class="card-swap" aria-label="Remplacer cette recette" onclick="openSwapSheet(event,'${r.id}',${w})">${icon('arrowsSwap',{size:15,stroke:2})}</button>
           <button class="card-check${done ? ' checked' : ''}" aria-label="${done ? 'Décocher' : 'Marquer comme fait'}" onclick="toggleDone(event,'${r.id}',${w})">${icon('check',{size:14,stroke:2.6})}</button>
           ${avisBadge(r.avis, 'card-avis')}
           <div class="card-type-badge" style="background:${ts.bg};color:${ts.color}">${ts.label}</div>
