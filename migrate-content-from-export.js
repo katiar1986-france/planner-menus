@@ -32,9 +32,35 @@ const SB_PUBLISHABLE = 'sb_publishable_F6CVp39DGvvXpLDekarKQw_8AtDqDvB';
 function normalize(s) {
   return (s || '')
     .toLowerCase()
+    // Strip parenth\u00e8ses et leur contenu : "(Mr cuisine)", "(cocotte)", "(Bacon...)"
+    .replace(/\([^)]*\)/g, ' ')
+    // Strip suffixes parasites courants
+    .replace(/\bmr\s*cuisine\b/g, ' ')
+    .replace(/\bhello\s*fresh\b/g, ' ')
+    // Strip URLs (Notion peut avoir des liens en titre)
+    .replace(/https?:\/\/\S+/g, ' ')
+    // Strip accents
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    // Strip non-alphanum
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
+}
+
+// Matching plus tol\u00e9rant : si normalisation exacte \u00e9choue, on essaie
+// par "couverture" \u2014 si l'un des titres normalis\u00e9 est une portion
+// (mots distincts) de l'autre avec \u2265 70% de mots communs, on accepte.
+function fuzzyMatch(target, candidates) {
+  if (candidates.has(target)) return candidates.get(target);
+  const targetWords = new Set(target.split(/\s+/).filter(w => w.length >= 3));
+  let best = null, bestRatio = 0;
+  for (const [key, recette] of candidates) {
+    const keyWords = new Set(key.split(/\s+/).filter(w => w.length >= 3));
+    const inter = [...targetWords].filter(w => keyWords.has(w)).length;
+    if (inter < 2) continue;
+    const ratio = inter / Math.min(targetWords.size, keyWords.size);
+    if (ratio >= 0.7 && ratio > bestRatio) { bestRatio = ratio; best = recette; }
+  }
+  return best;
 }
 
 function parseCSV(s) {
@@ -149,22 +175,27 @@ async function main() {
     const rec = idxRec >= 0 ? (r[idxRec] || '').trim() : '';
     if (!ing && !rec) { skipNoCsv++; continue; }
 
-    const recette = byTitle.get(normalize(title));
+    const recette = fuzzyMatch(normalize(title), byTitle);
     if (!recette) {
       unmatched.push(title);
       skipNoMatch++;
       continue;
     }
 
-    // Skip si déjà rempli côté Supabase (sauf overwrite)
-    if (!overwrite && (recette.ingredients || recette.recette_ecrite)) {
+    // Skip si tout est déjà rempli côté Supabase (sauf overwrite).
+    // Si partiellement rempli, on complète ce qui manque sans toucher
+    // au reste.
+    const hasIng = recette.ingredients && recette.ingredients.trim();
+    const hasRec = recette.recette_ecrite && recette.recette_ecrite.trim();
+    if (!overwrite && hasIng && hasRec) {
       skipHasData++;
       continue;
     }
 
     const payload = {};
-    if (ing) payload.ingredients = ing;
-    if (rec) payload.recette_ecrite = rec;
+    if (ing && (overwrite || !hasIng)) payload.ingredients = ing;
+    if (rec && (overwrite || !hasRec)) payload.recette_ecrite = rec;
+    if (!Object.keys(payload).length) { skipHasData++; continue; }
 
     try {
       await patchRecette(sbKey, recette.id, payload);

@@ -127,6 +127,24 @@ async function updateRecettePhotos(key, id, photos) {
   if (!res.ok) throw new Error(`Patch ${res.status}: ${await res.text()}`);
 }
 
+async function getContentLength(url) {
+  try {
+    const r = await fetch(url, { method: 'HEAD' });
+    return parseInt(r.headers.get('content-length') || '0', 10);
+  } catch { return 0; }
+}
+
+// Vérifie si une photo de taille `srcSize` est déjà présente dans
+// recipe.photos (matching par content-length). Évite de re-uploader
+// le même fichier source quand le script tourne 2 fois.
+async function alreadyUploaded(recipe, srcSize) {
+  const urls = recipe.photos || [];
+  for (const url of urls) {
+    if (await getContentLength(url) === srcSize) return true;
+  }
+  return false;
+}
+
 function contentTypeFromExt(ext) {
   const map = {
     jpg:'image/jpeg', jpeg:'image/jpeg',
@@ -151,6 +169,9 @@ const WHITELIST = [
   /^taboul/i,
   /^tian[0-9]/i,                // Tian de légumes provençal
   /^salade-vietnamienne-facon-bo-bun/i,  // Bo Bun
+  /^quiche-chevre-tomate/i,     // Clafouti de tomate cerise au chèvre et basilic
+  /^salade-haricots/i,          // Salade liègeoise
+  /^salade-sauce-pesto/i,       // Pâtes aux légumes grillés, sauce pesto
 ];
 
 // Overrides : pour ces fichiers, on FORCE le titre cible (regex sur le
@@ -173,6 +194,13 @@ const OVERRIDES = [
   { filePat: /^tian[0-9]/i,                       titlePat: /^Tian de légumes/i },
   // Salade vietnamienne bo bun → Bo Bun
   { filePat: /^salade-vietnamienne-facon-bo-bun/i, titlePat: /^Bo Bun$/i },
+  // Quiche chèvre tomate → Clafouti tomate cerise (décision Katia, pas
+  // de recette "Quiche chèvre tomate" en DB).
+  { filePat: /^quiche-chevre-tomate/i,            titlePat: /^Clafouti de tomate cerise au chèvre/i },
+  // Salade haricots → Salade liègeoise (haricots verts + pdt + lardons)
+  { filePat: /^salade-haricots/i,                 titlePat: /^Salade liègeoise/i },
+  // Salade sauce pesto → Pâtes aux légumes grillés, sauce pesto
+  { filePat: /^salade-sauce-pesto/i,              titlePat: /^Pâtes aux légumes grillés, sauce pesto/i },
 ];
 
 function findOverride(filename, recettes) {
@@ -266,19 +294,25 @@ async function main() {
   // ── APPLY ─────────────────────────────────────────────────────────────
   console.log('\n📤  Upload des matches…\n');
   const recCache = new Map(recettes.map(r => [r.id, r]));
-  let okCount = 0, failCount = 0;
+  let okCount = 0, failCount = 0, skipDup = 0;
 
   for (const d of passing) {
     const absPath = path.join(FOLDER, d.filename);
     try {
       const buf = fs.readFileSync(absPath);
+      const cached = recCache.get(d.best.id);
+      // Si une photo de même taille existe déjà sur cette recette → skip.
+      if (await alreadyUploaded(cached, buf.length)) {
+        console.log(`  ⏭️   ${d.filename} → ${d.best.titre} (déjà présent, skip)`);
+        skipDup++;
+        continue;
+      }
       let ext = path.extname(d.filename).slice(1).toLowerCase();
       if (ext === 'jpeg') ext = 'jpg';
       const uniq = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
       const storagePath = `${d.best.id}/${uniq}.${ext}`;
       const url = await uploadToStorage(KEY, storagePath, buf, contentTypeFromExt(ext));
 
-      const cached = recCache.get(d.best.id);
       const currentPhotos = Array.isArray(cached.photos) ? cached.photos.filter(Boolean) : [];
       const newPhotos = [...currentPhotos, url];
       await updateRecettePhotos(KEY, d.best.id, newPhotos);
@@ -292,8 +326,8 @@ async function main() {
     }
   }
 
-  console.log(`\n✨  Terminé : ${okCount} succès, ${failCount} échecs`);
-  console.log(`    ${skip.length} fichiers sous seuil non traités\n`);
+  console.log(`\n✨  Terminé : ${okCount} nouveaux, ${skipDup} déjà présents, ${failCount} échecs`);
+  console.log(`    ${skippedFiles.length} fichiers hors whitelist\n`);
 }
 
 main().catch(e => { console.error('\n💥', e.message); process.exit(1); });
