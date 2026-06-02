@@ -1733,6 +1733,14 @@ body {
 }
 .form-photo-add:active { transform: scale(0.95); background: var(--paper); }
 .form-photo-add.busy { opacity: 0.6; cursor: progress; }
+/* Variante "depuis URL" : même taille, icône lien, teintée sapin pour
+   bien la distinguer du bouton "galerie" sans bouger la grille. */
+.form-photo-add-url {
+  border-style: solid;
+  border-color: rgba(31, 93, 79, 0.30);
+  color: var(--sapin);
+  background: rgba(31, 93, 79, 0.06);
+}
 
 /* Drag & drop des photos */
 .form-photo-item {
@@ -2037,6 +2045,7 @@ const ICONS = {
   // Cycle / swap : 2 flèches arrondies qui se renvoient l'une à l'autre,
   // bien plus parlant qu'un simple "← →" pour exprimer "intervertir".
   arrowsSwap: '<path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/>',
+  link: '<path d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244"/>',
   exclamation: '<path d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/>',
 };
 
@@ -2938,7 +2947,8 @@ function formPhotosHTML(r, isNew){
       ${i === 0 ? `<span class="form-photo-cover">Couverture</span>` : ''}
     </div>`;
   });
-  html += `<button type="button" class="form-photo-add" id="form-photo-add" onclick="formAddPhoto(this)" aria-label="Ajouter une photo">${icon('plus',{size:24,stroke:2})}</button>`;
+  html += `<button type="button" class="form-photo-add" id="form-photo-add" onclick="formAddPhoto(this)" aria-label="Ajouter depuis la galerie" title="Depuis ma galerie">${icon('plus',{size:24,stroke:2})}</button>`;
+  html += `<button type="button" class="form-photo-add form-photo-add-url" id="form-photo-add-url" onclick="formAddPhotoFromURL(this)" aria-label="Ajouter depuis une URL (Unsplash, Dropbox...)" title="Depuis une URL (Unsplash, Dropbox...)">${icon('link',{size:20,stroke:2})}</button>`;
   html += `</div>`;
   if (photos.length > 1) {
     html += `<div class="form-photos-hint">Appui long sur une photo pour la réorganiser</div>`;
@@ -2983,6 +2993,83 @@ function formAddPhoto(btn){
     }
   };
   input.click();
+}
+
+// Importe une photo depuis une URL externe (Unsplash, Dropbox, n'importe
+// quelle image publique). On télécharge la ressource côté navigateur puis
+// on la re-uploade sur notre bucket Supabase — la photo reste accessible
+// même si l'URL source disparaît plus tard.
+async function formAddPhotoFromURL(btn){
+  if (!currentSheetId) return;
+  const items0 = [...document.querySelectorAll('.form-photo-item')];
+  if (items0.length >= 10) { alert('Maximum 10 photos par recette'); return; }
+
+  let url = prompt(
+    "URL de l'image (Unsplash, Dropbox, ou autre).\n\n" +
+    "💡 Unsplash : clic-droit sur la photo → « Copier l'adresse de l'image »\n" +
+    "💡 Dropbox  : copie le lien partagé du fichier (on s'occupe du reste).",
+    ''
+  );
+  if (!url || !url.trim()) return;
+  url = url.trim();
+
+  // Dropbox : convertit le lien partagé en téléchargement direct.
+  // `?dl=0` (preview HTML) → `?dl=1` (binaire direct). On force aussi
+  // si aucun paramètre dl n'est présent.
+  if (/dropbox\.com/.test(url)) {
+    if (/[?&]dl=0(\b|$)/.test(url)) {
+      url = url.replace(/([?&])dl=0\b/, '$1dl=1');
+    } else if (!/[?&]dl=1\b/.test(url)) {
+      url += (url.includes('?') ? '&' : '?') + 'dl=1';
+    }
+  }
+
+  // Garde-fou Unsplash : la page HTML ne contient pas l'image
+  // directement, il faut l'URL `images.unsplash.com/photo-XXX`.
+  if (/^https?:\/\/(www\.)?unsplash\.com\/photos\//.test(url)) {
+    alert("Pour Unsplash, il faut l'URL de l'image elle-même (pas la page).\n\nClic-droit sur la photo → « Copier l'adresse de l'image » (doit commencer par images.unsplash.com).");
+    return;
+  }
+
+  btn.classList.add('busy');
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) throw new Error('Téléchargement échoué (' + res.status + ')');
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (!ct.startsWith('image/')) {
+      throw new Error("Le lien ne pointe pas sur une image (type : " + (ct || 'inconnu') + ")");
+    }
+    const blob = await res.blob();
+    // Extension à partir du content-type
+    let ext = ct.split('/')[1].split(';')[0].split('+')[0].trim() || 'jpg';
+    if (ext === 'jpeg') ext = 'jpg';
+    const file = new File([blob], `import-url.${ext}`, { type: ct });
+
+    const finalUrl = await uploadPhotoOnly(file, currentSheetId);
+
+    // Insère la nouvelle vignette dans la grille (avant les boutons add)
+    const wrap = document.getElementById('form-photos');
+    const btnAdd = document.getElementById('form-photo-add');
+    if (wrap && btnAdd) {
+      const isFirst = items0.length === 0;
+      const newItem = document.createElement('div');
+      newItem.className = 'form-photo-item';
+      newItem.dataset.url = finalUrl;
+      newItem.innerHTML =
+        `<img class="form-photo-thumb" src="${finalUrl}" loading="lazy">` +
+        `<button type="button" class="form-photo-del" aria-label="Supprimer" onclick="formRemovePhoto(this)">${icon('xMark',{size:13,stroke:2.4})}</button>` +
+        (isFirst ? `<span class="form-photo-cover">Couverture</span>` : '');
+      wrap.insertBefore(newItem, btnAdd);
+    }
+  } catch (err) {
+    console.error('Form add photo URL:', err);
+    alert('Erreur : ' + err.message + '\n\nVérifie que l\'URL pointe directement sur une image accessible publiquement.');
+  } finally {
+    btn.classList.remove('busy');
+    btn.disabled = false;
+  }
 }
 
 function formRemovePhoto(btn){
