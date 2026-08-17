@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="OnMangeQuoi?">
-<meta name="theme-color" content="#FF6B2E">
+<meta name="theme-color" content="#f07b01">
 <title>OnMangeQuoiMaman?</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -115,7 +115,11 @@ body {
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.12  0 0 0 0 0.24  0 0 0 0 0.20  0 0 0 0.06 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
   background-repeat: repeat;
   color: var(--label);
-  max-width: 430px;
+  /* Sur téléphone : plein écran, quel que soit le device (le Pixel 10
+     Pro XL fait ~450px CSS de large → les 430px laissaient des
+     gouttières blanches). Sur écran large (tablette/desktop), on
+     garde la colonne 430px centrée via la media query plus bas. */
+  max-width: var(--app-max, 100%);
   margin: 0 auto;
   /* Cascade de fallbacks pour la hauteur du viewport : iOS PWA est
      capricieux avec dvh dans certains états. lvh = largest viewport,
@@ -128,6 +132,13 @@ body {
   overflow: hidden;
 }
 
+/* Écran large (tablette / desktop) : on garde l'expérience "colonne
+   mobile" centrée. En dessous de 600px (tous les téléphones, même les
+   plus larges comme le Pixel Pro XL), l'app occupe 100% de la largeur. */
+@media (min-width: 600px) {
+  :root { --app-max: 430px; }
+}
+
 /* ── SCREENS ── */
 .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; }
 .screen.active { display: flex; }
@@ -137,7 +148,7 @@ body {
 ══════════════════════════ */
 .bottom-nav {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-  width: 100%; max-width: 430px;
+  width: 100%; max-width: var(--app-max, 100%);
   display: flex;
   align-items: stretch;
   background: var(--white);
@@ -1373,7 +1384,7 @@ body {
 .sheet {
   position: fixed; bottom: 0; left: 50%;
   transform: translateX(-50%) translateY(102%);
-  width: 100%; max-width: 430px;
+  width: 100%; max-width: var(--app-max, 100%);
   background: var(--paper-2);
   border-radius: 28px 28px 0 0;
   max-height: 92dvh; overflow-y: auto;
