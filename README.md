@@ -75,8 +75,22 @@ En local : `python3 -m http.server` puis ouvrir `localhost:8000`.
 
 ## Roadmap
 
-- [ ] Blog + fonctionnalités d'admin (⇒ nécessitera Supabase Auth)
-- [ ] Mode multi-foyers (partage de planif)
+### Prochaines fonctionnalités
+- [ ] Mode multi-foyers (partage de planif avec son conjoint·e)
 - [ ] Vue mensuelle calendrier
 - [ ] Liste de courses triée par rayon supermarché
 - [ ] Import de recette depuis une URL de site de cuisine
+- [ ] Modification des portions par nombre de convives
+      (défaut : 4 personnes — recalcul des quantités d'ingrédients)
+
+### Plus tard (nécessitent Supabase Auth + mode admin)
+- [ ] Blog avec articles
+- [ ] Commentaires sur les recettes (⇒ modération = backoffice admin)
+- [ ] Valeurs nutritionnelles par portion
+- [ ] Partage sur les réseaux sociaux (Open Graph + boutons)
+
+### Prérequis technique transverse
+- [ ] **Supabase Auth** (magic link) + restriction des RLS :
+      indispensable avant commentaires/admin/multi-foyers. Le "backoffice"
+      peut être un simple mode admin dans la PWA elle-même (bouton visible
+      uniquement une fois connectée en admin), pas forcément une app séparée.
