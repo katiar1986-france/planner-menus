@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# Assets personnels volumineux (photos sources, exports Notion)
+# → uploadés sur Supabase Storage, pas dans le repo
+photos-recettes/
+export-Notion-Recettes-*/
+on mange quoi maman.jpg
+on mange quoi maman.svg
+
+# Fichiers temporaires
+*.tmp
+*.log
