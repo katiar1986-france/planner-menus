@@ -84,6 +84,13 @@ const ICONS = {
   // Tiret nu (Heroicons "minus") : le badge avis est déjà un rond
   // coloré, un glyphe simple lit mieux qu'un cercle-dans-le-cercle.
   minus: '<path d="M5 12h14"/>',
+  // Question-mark-circle version SOLID (Heroicons 20) : bien plus
+  // lisible en petit que la version outline. Utilisé pour l'avis Mitigé.
+  questionSolid: {
+    viewBox: '0 0 20 20',
+    solid: true,
+    body: '<path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM8.94 6.94a.75.75 0 1 1-1.061-1.061 3 3 0 1 1 2.871 5.026v.345a.75.75 0 0 1-1.5 0v-.5c0-.72.57-1.172 1.081-1.287A1.5 1.5 0 1 0 8.94 6.94ZM10 15a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/>',
+  },
   faceFrown: '<path d="M15.182 16.318A4.486 4.486 0 0 0 12.016 15a4.486 4.486 0 0 0-3.198 1.318M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.008h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.008h-.008V9.75Z"/>',
   utensils: '<path d="M6 3v18m0-18c0 2 2 2 2 4v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7c0-2 2-2 2-4M18 3l-2 10h4l-2-10v18"/>',
   // Misc
@@ -106,8 +113,15 @@ function icon(name, opts) {
   const sw = o.stroke || 1.7;
   const cls = o.cls ? ` class="${o.cls}"` : '';
   const color = o.color ? ` style="color:${o.color}"` : '';
-  const body = ICONS[name] || ICONS.exclamation;
-  return `<svg${cls} width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${color} aria-hidden="true">${body}</svg>`;
+  const entry = ICONS[name] || ICONS.exclamation;
+  // Deux formats d'entrée dans ICONS :
+  //  - string : paths line-art 24×24 (stroke currentColor, fill none)
+  //  - objet { body, viewBox, solid } : icône pleine (Heroicons solid),
+  //    remplie en currentColor, sans stroke.
+  if (typeof entry === 'object') {
+    return `<svg${cls} width="${size}" height="${size}" viewBox="${entry.viewBox || '0 0 24 24'}" fill="currentColor"${color} aria-hidden="true">${entry.body}</svg>`;
+  }
+  return `<svg${cls} width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${color} aria-hidden="true">${entry}</svg>`;
 }
 // Mapping saison → icône (utilisé partout)
 function seasonIcon(s, opts) {
@@ -290,9 +304,7 @@ function avisInfo(a){
   if (a === '✅ Testé et approuvé')
     return { iconName:'thumbUp',        label:'Testé',         bg:'#2E7BB8', color:'#FFFFFF',         cls:'avis-approuve'};
   if (a === '🤔 Ca passe toujours')
-    // Pouce à l'horizontale (rot90) = "moyen" — même famille visuelle
-    // que le pouce levé du badge Testé.
-    return { iconName:'thumbUp', iconCls:'rot90', label:'Mitigé', bg:'#F2BC1A', color:'#1F3D33',   cls:'avis-mitige'  };
+    return { iconName:'questionSolid',  label:'Mitigé',        bg:'#F2BC1A', color:'#1F3D33',         cls:'avis-mitige'  };
   if (a === '🤢 A remplacer')
     return { iconName:'faceFrown',      label:'À remplacer',   bg:'#8C9690', color:'#FFFFFF',         cls:'avis-rejet'   };
   return null;
