@@ -411,7 +411,7 @@ body {
   box-shadow: 0 2px 8px rgba(46, 123, 184, 0.45);
 }
 .card-avis.avis-mitige,    .cat-avis.avis-mitige,    .sugg-card-avis.avis-mitige    {
-  background: var(--moutarde); color: var(--ink);
+  background: var(--moutarde); color: white;
   box-shadow: 0 2px 8px rgba(245, 166, 35, 0.45);
 }
 /* Cœur rempli sur le coup de cœur, pouce rempli sur l'approuvé :
