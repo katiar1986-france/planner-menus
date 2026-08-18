@@ -653,10 +653,10 @@ function buildSemaines(){
           <div class="card-type-badge" style="background:${ts.bg};color:${ts.color}">${ts.label}</div>
         </div>
         <div class="card-body">
-          <div class="card-title">${r.titre}</div>
+          <div class="card-title">${escHtml(r.titre)}</div>
           <div class="card-meta">
             ${rs?`<span class="card-tag" style="background:${rs.bg};color:${rs.c}">${r.regime}</span>`:''}
-            ${r.cuisine?`<span class="card-tag" style="background:rgba(0,0,0,0.06);color:#555">${r.cuisine}</span>`:''}
+            ${r.cuisine?`<span class="card-tag" style="background:rgba(0,0,0,0.06);color:#555">${escHtml(r.cuisine)}</span>`:''}
           </div>
         </div>
       </div>`;
@@ -718,7 +718,7 @@ function renderCat(items){
         ${avisBadge(r.avis, 'cat-avis')}
       </div>
       <div class="cat-body">
-        <div class="cat-name">${r.titre}</div>
+        <div class="cat-name">${escHtml(r.titre)}</div>
         <div class="cat-pills">
           <span class="card-tag" style="background:${ts.bg};color:${ts.color}">${ts.label}</span>
           ${rs?`<span class="card-tag" style="background:${rs.bg};color:${rs.c}">${r.regime}</span>`:''}
@@ -828,14 +828,14 @@ function openSheet(id){
         <div class="sheet-photo-tags">
           <span class="sheet-photo-tag tag-solid" style="background:${ts.bg};color:${ts.color}">${ts.label}</span>
           ${rs?`<span class="sheet-photo-tag tag-solid" style="background:${rs.bg};color:${rs.c}">${r.regime}</span>`:''}
-          ${r.cuisine?`<span class="sheet-photo-tag">${r.cuisine}</span>`:''}
+          ${r.cuisine?`<span class="sheet-photo-tag">${escHtml(r.cuisine)}</span>`:''}
           ${avisPill(r.avis)}
         </div>
-        <div class="sheet-photo-title">${r.titre}</div>
+        <div class="sheet-photo-title">${escHtml(r.titre)}</div>
       </div>
     </div>
-    ${r.ingredients?`<div class="sheet-section"><div class="sheet-section-label">Ingrédients</div><div class="sheet-section-text">${r.ingredients}</div></div>`:''}
-    ${r.recette_ecrite?`<div class="sheet-section"><div class="sheet-section-label">Recette</div><div class="sheet-section-text">${r.recette_ecrite}</div></div>`:''}
+    ${r.ingredients?`<div class="sheet-section"><div class="sheet-section-label">Ingrédients</div><div class="sheet-section-text">${escHtml(r.ingredients)}</div></div>`:''}
+    ${r.recette_ecrite?`<div class="sheet-section"><div class="sheet-section-label">Recette</div><div class="sheet-section-text">${escHtml(r.recette_ecrite)}</div></div>`:''}
     <div class="sheet-section">
       <div class="sheet-section-label">Saisons</div>
       <div class="sheet-pill-row">
@@ -2108,10 +2108,10 @@ function buildWeekSheetHTML(w){
           <div class="card-type-badge" style="background:${ts.bg};color:${ts.color}">${ts.label}</div>
         </div>
         <div class="card-body">
-          <div class="card-title">${r.titre}</div>
+          <div class="card-title">${escHtml(r.titre)}</div>
           <div class="card-meta">
             ${rs ? `<span class="card-tag" style="background:${rs.bg};color:${rs.c}">${r.regime}</span>` : ''}
-            ${r.cuisine ? `<span class="card-tag" style="background:rgba(0,0,0,0.06);color:#555">${r.cuisine}</span>` : ''}
+            ${r.cuisine ? `<span class="card-tag" style="background:rgba(0,0,0,0.06);color:#555">${escHtml(r.cuisine)}</span>` : ''}
           </div>
         </div>
       </div>`;
