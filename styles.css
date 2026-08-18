@@ -1829,3 +1829,26 @@ body {
 
 /* Recipe cards: prevent scroll-vs-tap ambiguity */
 .recipe-card, .cat-card { touch-action: manipulation; }
+
+/* ══════════════════════════
+   ACCESSIBILITÉ
+══════════════════════════ */
+/* Focus clavier : anneau orange visible sur tous les éléments
+   interactifs, uniquement à la navigation clavier (:focus-visible,
+   pas au tap tactile). */
+:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Utilisateurs préférant réduire les animations (réglage système) :
+   on coupe transitions et animations décoratives. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

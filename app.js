@@ -233,8 +233,9 @@ function getSeasonPackPhoto(season, weekNum){
 
 function imgOrPlaceholder(r, imgClass){
   const url = getPhoto(r);
-  if (url) return `<img class="${imgClass}" src="${url}" loading="lazy" onerror="this.parentNode.insertAdjacentHTML('beforeend','<div class=\\'${imgClass} img-placeholder\\'><span class=\\'ph-emoji\\'>${recipeEmoji(r)}</span></div>');this.remove()">`;
-  return `<div class="${imgClass} img-placeholder"><span class="ph-emoji">${recipeEmoji(r)}</span></div>`;
+  const alt = escAttr((r && r.titre) || '');
+  if (url) return `<img class="${imgClass}" src="${url}" alt="${alt}" loading="lazy" decoding="async" onerror="this.parentNode.insertAdjacentHTML('beforeend','<div class=\\'${imgClass} img-placeholder\\'><span class=\\'ph-emoji\\'>${recipeEmoji(r)}</span></div>');this.remove()">`;
+  return `<div class="${imgClass} img-placeholder" role="img" aria-label="${alt}"><span class="ph-emoji" aria-hidden="true">${recipeEmoji(r)}</span></div>`;
 }
 
 // Type de plat → emoji descriptif + APLAT plein (couleur saturée + texte blanc).
@@ -570,7 +571,7 @@ function buildSemaines(){
   const heroFromRecipe = items.find(r => hasOwnPhoto(r));
   const heroUrl = heroFromRecipe ? getPhoto(heroFromRecipe) : getSeasonPackPhoto(s, w);
   const heroMarkup = heroUrl
-    ? `<img class="week-hero-img" src="${heroUrl}" loading="lazy">`
+    ? `<img class="week-hero-img" src="${heroUrl}" alt="" loading="lazy" decoding="async">`
     : `<div class="week-hero-img img-placeholder ph-season" style="background:${sm.bgSolid}">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
   const label=weekLabel(w);
 
@@ -803,7 +804,7 @@ function openSheet(id){
   }
 
   const slidesHTML = photoList.length
-    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><img class="sheet-photo" src="${u}" loading="${i===0?'eager':'lazy'}"></div>`).join('')
+    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><img class="sheet-photo" src="${u}" alt="Photo de ${escAttr(r.titre)}" loading="${i===0?`eager`:`lazy`}" decoding="async"></div>`).join('')
     : `<div class="sheet-photo-slide"><div class="sheet-photo img-placeholder"><span class="ph-emoji">${recipeEmoji(r)}</span></div></div>`;
 
   const dotsHTML = photoList.length > 1
@@ -1355,10 +1356,16 @@ function bindSheetSwipe(){
 
 function goTo(name){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    b.classList.remove('active');
+    b.removeAttribute('aria-current');
+  });
   document.getElementById('screen-'+name).classList.add('active');
   const btn=document.getElementById('btn-'+name);
-  if(btn) btn.classList.add('active');
+  if(btn){
+    btn.classList.add('active');
+    btn.setAttribute('aria-current', 'page');  // lecteurs d'écran : onglet actif
+  }
   if(name==='planning') buildPlanning();
   else if(name==='courses') buildCourses();
 }
@@ -1999,7 +2006,7 @@ function buildWeekSheetHTML(w){
   const heroFromRecipe = items.find(r => hasOwnPhoto(r));
   const heroUrl = heroFromRecipe ? getPhoto(heroFromRecipe) : getSeasonPackPhoto(s, w);
   const heroMarkup = heroUrl
-    ? `<img class="week-hero-img" src="${heroUrl}" loading="lazy">`
+    ? `<img class="week-hero-img" src="${heroUrl}" alt="" loading="lazy" decoding="async">`
     : `<div class="week-hero-img img-placeholder ph-season" style="background:${sm.bgSolid}">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
   const label = weekLabel(w);
   let eyebrow, sub;
