@@ -936,7 +936,36 @@ async function handlePhotoUpload(file, recetteId, btn){
 // met à jour photo_url = photos[0] pour compat. Retourne l'URL ajoutée.
 // Upload pur : envoie le fichier dans Storage et retourne l'URL publique.
 // N'écrit PAS dans la table recettes — c'est l'appelant qui décide quand patcher.
+// Compresse une image côté client avant upload (éco-conception :
+// une photo d'iPhone fait 2-6 Mo, on la ramène à ~200-400 Ko sans
+// perte visible sur mobile). Redimensionne à 1600px max et ré-encode
+// en JPEG q0.82. Si le navigateur ne sait pas décoder (HEIC sur
+// certains navigateurs) ou si la compression ne fait pas gagner de
+// place, on uploade l'original tel quel.
+async function compressImage(file, maxDim = 1600, quality = 0.82){
+  if (!file.type || !file.type.startsWith('image/')) return file;
+  if (file.type === 'image/gif' || file.type === 'image/svg+xml') return file;  // animation / vecteur
+  if (file.size < 400 * 1024) return file;  // déjà léger
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    const w = Math.round(bitmap.width * scale);
+    const h = Math.round(bitmap.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h);
+    bitmap.close();
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', quality));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch (e) {
+    console.warn('Compression impossible, upload original :', e);
+    return file;
+  }
+}
+
 async function uploadPhotoOnly(file, recetteId){
+  file = await compressImage(file);
   const rawExt=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
   const ext=['jpg','jpeg','png','webp','gif','avif'].includes(rawExt)?(rawExt==='jpeg'?'jpg':rawExt):'jpg';
   const uniq = `${Date.now()}-${Math.random().toString(36).slice(2,9)}`;
