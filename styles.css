@@ -414,10 +414,15 @@ body {
   background: var(--moutarde); color: white;
   box-shadow: 0 2px 8px rgba(245, 166, 35, 0.45);
 }
-/* Cœur rempli sur le coup de cœur, pouce rempli sur l'approuvé :
-   icônes pleines = plus lisibles à petite taille sur fond coloré. */
+/* Cœur rempli sur le coup de cœur, pouce rempli sur l'approuvé ET le
+   mitigé : icônes pleines = plus lisibles à petite taille sur fond coloré. */
 .card-avis.avis-coeur svg,    .cat-avis.avis-coeur svg,    .sugg-card-avis.avis-coeur svg    { fill: currentColor; }
-.card-avis.avis-approuve svg, .cat-avis.avis-approuve svg, .sugg-card-avis.avis-approuve svg { fill: currentColor; stroke-width: 1; }
+.card-avis.avis-approuve svg, .cat-avis.avis-approuve svg, .sugg-card-avis.avis-approuve svg,
+.card-avis.avis-mitige svg,   .cat-avis.avis-mitige svg,   .sugg-card-avis.avis-mitige svg   { fill: currentColor; stroke-width: 1; }
+/* Rotation 90° : le pouce "Testé" tourné à l'horizontale = "Mitigé".
+   Classe portée par le SVG lui-même (via icon(..., {cls:'rot90'})),
+   fonctionne donc partout : badge, pill de la fiche, chips du formulaire. */
+.rot90 { transform: rotate(90deg); }
 /* Bouton "fait" sur chaque card de la semaine.
    État idle (pas fait) : carré arrondi blanc, check gris visible →
      signale clairement que c'est un to-do à valider.

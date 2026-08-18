@@ -290,7 +290,9 @@ function avisInfo(a){
   if (a === '✅ Testé et approuvé')
     return { iconName:'thumbUp',        label:'Testé',         bg:'#2E7BB8', color:'#FFFFFF',         cls:'avis-approuve'};
   if (a === '🤔 Ca passe toujours')
-    return { iconName:'minus',          label:'Mitigé',        bg:'#F2BC1A', color:'#1F3D33',         cls:'avis-mitige'  };
+    // Pouce à l'horizontale (rot90) = "moyen" — même famille visuelle
+    // que le pouce levé du badge Testé.
+    return { iconName:'thumbUp', iconCls:'rot90', label:'Mitigé', bg:'#F2BC1A', color:'#1F3D33',   cls:'avis-mitige'  };
   if (a === '🤢 A remplacer')
     return { iconName:'faceFrown',      label:'À remplacer',   bg:'#8C9690', color:'#FFFFFF',         cls:'avis-rejet'   };
   return null;
@@ -301,19 +303,19 @@ function avisBadge(a, cls){
   if (!info) return '';
   const sz = (cls === 'cat-avis') ? 13 : 14;
   const sw = info.iconName === 'thumbUp' ? 1.8 : (info.iconName === 'check' || info.iconName === 'minus') ? 2.6 : 1.5;
-  return `<div class="${cls || 'card-avis'} ${info.cls}">${icon(info.iconName, {size: sz, stroke: sw})}</div>`;
+  return `<div class="${cls || 'card-avis'} ${info.cls}">${icon(info.iconName, {size: sz, stroke: sw, cls: info.iconCls || ''})}</div>`;
 }
 // Pill allongée (vu sur sheet recette et stats overview).
 function avisPill(a){
   const info = avisInfo(a);
   if (!info) return '';
-  return `<span class="sheet-photo-tag tag-solid" style="background:${info.bg};color:${info.color}">${icon(info.iconName,{size:11,stroke: info.iconName==='thumbUp'?1.8:(info.iconName==='minus'?2.6:1.5)})}<span>${info.label}</span></span>`;
+  return `<span class="sheet-photo-tag tag-solid" style="background:${info.bg};color:${info.color}">${icon(info.iconName,{size:11,stroke: info.iconName==='thumbUp'?1.8:1.5, cls: info.iconCls || ''})}<span>${info.label}</span></span>`;
 }
 // Compat : avisIcon() renvoie juste l'icône SVG (pas le wrap).
 function avisIcon(a){
   const info = avisInfo(a);
   if (!info) return '';
-  return icon(info.iconName, {size: 14, stroke: info.iconName==='thumbUp'?1.8:1.5});
+  return icon(info.iconName, {size: 14, stroke: info.iconName==='thumbUp'?1.8:1.5, cls: info.iconCls || ''});
 }
 
 let all=[], activeFilter='', activeSeasonFilter='', selectedWeek=null;
@@ -2575,7 +2577,7 @@ function chipsHTML(field, options, selected, multi, kind){
         const info = avisInfo(value);
         if (info) {
           const sw = info.iconName === 'thumbUp' ? 1.8 : (info.iconName === 'heart' ? 1.5 : 1.7);
-          iconHTML = icon(info.iconName, { size:13, stroke:sw });
+          iconHTML = icon(info.iconName, { size:13, stroke:sw, cls: info.iconCls || '' });
           label = info.label;
           bg = info.bg; fg = info.color;
           shadow = hexToRgbTriplet(info.bg);
