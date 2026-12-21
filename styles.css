@@ -9,54 +9,50 @@
   --f: 'Nunito', sans-serif;
   --f-display: 'ganache', 'Bagel Fat One', 'Caprasimo', 'Georgia', serif;
 
-  /* ─── Palette resserrée autour du logo ─────────
-     Le logo n'a que deux couleurs : l'orange #F87C00 et le sapin
-     #02685A. La palette s'y tient : orange = action et identité,
-     sapin = état "fait" et appui, papier/sable = neutres chauds.
-     Le rouge ne sert qu'aux actions destructives. Les saisons ne
-     sont plus des aplats : seulement des petits repères (icône,
-     texte de pill), via --s-*. */
-  --paper:    #F7EFE2;   /* fond app, crème chaud */
-  --paper-2:  #FFFBF3;   /* surfaces / cards */
-  --paper-3:  #FDF6E9;   /* zones inset (search, textareas) */
+  /* ─── Palette V2 : blanc franc, orange vif, couleurs de sens ───
+     Fond neutre et clair (plus de crème ni de grain papier).
+     L'orange du logo est la seule couleur d'action ; le noir porte
+     le bouton +. Les couleurs de sens (saisons, types, régimes, avis)
+     sont gardées mais rajeunies : vives en aplat, pastel en fond de
+     pastille. Chaque teinte a 3 tons : vif / -soft (fond) / -ink (texte). */
+  --paper:    #F6F6F8;   /* fond app */
+  --paper-2:  #FFFFFF;   /* surfaces / cards */
+  --paper-3:  #F1F1F4;   /* zones inset (search, textareas) */
   --white:    #FFFFFF;
   --bg: var(--paper);
 
-  /* Encre : vert très sombre dérivé du sapin du logo */
-  --ink:   #163A33;
-  --ink-2: #4A5C54;
-  --ink-3: #8C9690;
+  --ink:   #16161D;
+  --ink-2: #5F5F6B;
+  --ink-3: #A1A1AC;
   --label:  var(--ink);
   --label2: var(--ink-2);
   --label3: var(--ink-3);
-  --sep: rgba(22, 58, 51, 0.08);
+  --sep: rgba(22, 22, 29, 0.07);
+  --noir: #16161D;
 
-  /* 1. Orange du logo : la seule couleur d'action */
-  --brand:       #F87C00;  /* aplats : FAB, boutons, chip actif, nav active */
-  --brand-deep:  #D96A00;  /* état pressé */
-  --brand-ink:   #B35400;  /* texte orange sur fond clair (AA 5:1) */
-  --brand-light: #FFB061;  /* texte orange sur photo sombre */
-  --brand-soft:  rgba(248, 124, 0, 0.12);
+  /* Action : orange du logo */
+  --brand:       #F87C00;
+  --brand-deep:  #E06A00;
+  --brand-ink:   #A84E00;
+  --brand-light: #FFB061;
+  --brand-soft:  #FFF1E4;
   --on-brand:    #FFFFFF;
 
-  /* 2. Sapin du logo : appui, "fait", validé */
-  --sapin:      #02685A;
-  --sapin-deep: #01544A;
-  --sapin-soft: rgba(2, 104, 90, 0.10);
+  /* Couleurs de sens */
+  --bleu:   #2F7BEA; --bleu-soft:   #EAF2FE; --bleu-ink:   #1D5BB8;
+  --vert:   #22A55A; --vert-soft:   #E6F6EC; --vert-ink:   #17793F;
+  --jaune:  #F5B70A; --jaune-soft:  #FFF5D6; --jaune-ink:  #8A6400;
+  --brique: #E5533A; --brique-soft: #FDECE7; --brique-ink: #B73A24;
+  --rose:   #EC4C8B; --rose-soft:   #FDE9F1; --rose-ink:   #B8306A;
+  --violet: #8B5CF6; --violet-soft: #F1ECFE; --violet-ink: #6D3FD9;
+  --teal:   #14A89B; --teal-soft:   #E3F6F4; --teal-ink:   #0E7C72;
+  --rouge:  #E5484D; --rouge-soft:  #FDEBEC; --rouge-ink:  #B8282E;
 
-  /* 3. Sable : neutre chaud pour tags et pills secondaires */
-  --sable:      #F1E7D6;
-  --sable-deep: #E4D5BC;
-
-  /* Fonctionnel uniquement : suppression, erreur */
-  --danger:      #C8382F;
-  --danger-soft: rgba(200, 56, 47, 0.10);
-
-  /* Repères saisons (icônes, texte de pill), jamais en aplat */
-  --s-hiver:     #2A6494;
-  --s-printemps: #3F6F22;
-  --s-ete:       #855B00;
-  --s-automne:   #A54A2E;
+  /* Neutre pour les tags sans sens (cuisine…) */
+  --sable:      #F1F1F4;
+  --sable-deep: #E4E4EA;
+  --danger:      var(--rouge);
+  --danger-soft: var(--rouge-soft);
 
   /* Géométrie : un poil plus généreux qu'avant */
   --radius:    22px;
@@ -64,9 +60,9 @@
   --radius-xs: 10px;
 
   /* Ombres teintées : chaleur du papier, jamais du gris froid */
-  --shadow-sm: 0 1px 3px rgba(78, 52, 30, 0.07);
-  --shadow:    0 2px 14px rgba(78, 52, 30, 0.09), 0 1px 3px rgba(78, 52, 30, 0.05);
-  --shadow-lg: 0 8px 28px rgba(78, 52, 30, 0.14);
+  --shadow-sm: 0 1px 3px rgba(22, 22, 29, 0.07);
+  --shadow:    0 2px 14px rgba(22, 22, 29, 0.09), 0 1px 3px rgba(22, 22, 29, 0.05);
+  --shadow-lg: 0 8px 28px rgba(22, 22, 29, 0.14);
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -76,8 +72,7 @@
   --safe-bottom-tight: max(8px, calc(var(--safe-bottom) - 16px));
   --nav-h: 48px;
 
-  /* Signature : bandeau bicolore des deux couleurs du logo. */
-  --rainbow: linear-gradient(90deg, var(--sapin) 0% 50%, var(--brand) 50% 100%);
+  --rainbow: none; /* bandeau signature retiré : look plus net */
 }
 html {
   height: 100%;
@@ -86,11 +81,6 @@ html {
 body {
   font-family: var(--f);
   background: var(--bg);
-  /* Grain papier très subtil — données SVG noise inline (zéro requête).
-     Donne l'âme "carnet de cuisine" du logo sans peser. */
-  background-image:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.12  0 0 0 0 0.24  0 0 0 0 0.20  0 0 0 0.06 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-  background-repeat: repeat;
   color: var(--label);
   /* Sur téléphone : plein écran, quel que soit le device (le Pixel 10
      Pro XL fait ~450px CSS de large → les 430px laissaient des
@@ -129,8 +119,8 @@ body {
   display: flex;
   align-items: stretch;
   background: var(--white);
-  border-top: 1px solid rgba(22, 58, 51, 0.08);
-  box-shadow: 0 -4px 18px rgba(78, 52, 30, 0.08);
+  border-top: 1px solid rgba(22, 22, 29, 0.08);
+  box-shadow: 0 -4px 18px rgba(22, 22, 29, 0.08);
   height: calc(var(--nav-h) + var(--safe-bottom-tight));
   padding-bottom: var(--safe-bottom-tight);
   z-index: 50;
@@ -215,19 +205,20 @@ body {
 .fab {
   width: 52px; height: 52px;
   border-radius: 50%;
-  background: var(--brand);
+  background: var(--noir);
   border: none; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
-  /* Halo orange chaleureux + 2e ombre profonde pour l'élévation */
+  /* Bouton + noir, comme les apps food actuelles : contraste net
+     avec l'orange de la nav active. */
   box-shadow:
-    0 6px 18px rgba(248,124,0,0.45),
-    0 2px 6px rgba(78, 52, 30, 0.18),
+    0 6px 18px rgba(22,22,29,0.30),
+    0 2px 6px rgba(22, 22, 29, 0.18),
     inset 0 1px 0 rgba(255,255,255,0.22);
   position: relative;
   top: -14px;
   transition: transform 0.12s, box-shadow 0.12s;
 }
-.fab:active { transform: scale(0.91); box-shadow: 0 2px 8px rgba(248,124,0,0.3); }
+.fab:active { transform: scale(0.91); box-shadow: 0 2px 8px rgba(22,22,29,0.25); }
 .fab svg { display: block; }
 
 /* ══════════════════════════
@@ -270,7 +261,7 @@ body {
   background:
     linear-gradient(to bottom,
       rgba(0,0,0,0) 18%,
-      rgba(22, 58, 51, 0.55) 60%,
+      rgba(22, 22, 29, 0.55) 60%,
       rgba(0, 0, 0, 0.85) 100%);
 }
 /* Trace de fumée décorative reprenant le motif du logo, en watermark
@@ -338,7 +329,7 @@ body {
   font-family: var(--f); font-size: 12px; font-weight: 800;
   color: var(--ink);
   display: inline-flex; align-items: center; gap: 4px;
-  box-shadow: 0 4px 16px rgba(22, 58, 51, 0.22), inset 0 0 0 1px rgba(22, 58, 51, 0.06);
+  box-shadow: 0 4px 16px rgba(22, 22, 29, 0.22), inset 0 0 0 1px rgba(22, 22, 29, 0.06);
   transition: transform 0.12s;
   z-index: 5;
 }
@@ -400,20 +391,20 @@ body {
   box-shadow: 0 2px 8px rgba(0,0,0,0.22);
 }
 /* Aplats sémantiques : chaque avis a sa couleur signature.
-   Orange = coup de cœur, sapin = approuvé (avec pouce), sable = mitigé.
+   Rouge = coup de cœur, bleu = approuvé (avec pouce), jaune = mitigé.
    Mêmes règles pour card-avis (vue Semaine), cat-avis (catalogue),
    sugg-card-avis (suggestions) et stats-mini-card-avis (top 10). */
 .card-avis.avis-coeur,     .cat-avis.avis-coeur,     .sugg-card-avis.avis-coeur     {
-  background: var(--brand); color: var(--on-brand);
-  box-shadow: 0 2px 8px rgba(248, 124, 0, 0.45);
+  background: var(--rouge); color: white;
+  box-shadow: 0 2px 8px rgba(229, 72, 77, 0.45);
 }
 .card-avis.avis-approuve,  .cat-avis.avis-approuve,  .sugg-card-avis.avis-approuve  {
-  background: var(--sapin); color: white;
-  box-shadow: 0 2px 8px rgba(2, 104, 90, 0.40);
+  background: var(--bleu); color: white;
+  box-shadow: 0 2px 8px rgba(47, 123, 234, 0.40);
 }
 .card-avis.avis-mitige,    .cat-avis.avis-mitige,    .sugg-card-avis.avis-mitige    {
-  background: var(--sable); color: var(--ink);
-  box-shadow: 0 2px 8px rgba(78, 52, 30, 0.20);
+  background: var(--jaune); color: var(--ink);
+  box-shadow: 0 2px 8px rgba(245, 183, 10, 0.45);
 }
 /* Cœur rempli sur le coup de cœur, pouce rempli sur l'approuvé ET le
    mitigé : icônes pleines = plus lisibles à petite taille sur fond coloré. */
@@ -462,7 +453,7 @@ body {
   border: 1.5px solid rgba(255,255,255,0.95);
   cursor: pointer;
   display: flex; align-items: center; justify-content: center;
-  color: rgba(22, 58, 51, 0.55);
+  color: rgba(22, 22, 29, 0.55);
   box-shadow: 0 3px 10px rgba(0,0,0,0.18);
   transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1),
               background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
@@ -471,13 +462,13 @@ body {
 }
 .card-check svg { width: 18px; height: 18px; }
 .card-check:active { transform: scale(0.88); }
-/* Coché → carré sapin (couleur de "réussite") avec
+/* Coché → carré vert (couleur de "réussite") avec
    check blanc bold. Léger scale-up persistant pour ancrer l'état. */
 .card-check.checked {
-  background: var(--sapin);
-  border-color: var(--sapin);
+  background: var(--vert);
+  border-color: var(--vert);
   color: white;
-  box-shadow: 0 4px 12px rgba(2, 104, 90, 0.40), inset 0 0 0 2px rgba(255,255,255,0.20);
+  box-shadow: 0 4px 12px rgba(34, 165, 90, 0.40), inset 0 0 0 2px rgba(255,255,255,0.20);
   transform: scale(1.04);
 }
 .card-check.checked:active { transform: scale(0.96); }
@@ -508,7 +499,7 @@ body {
 .img-placeholder {
   width: 100%; height: 100%;
   /* Dégradé crème → blé chaleureux, dans la même famille que paper/paper-2 */
-  background: linear-gradient(135deg, #FBEFD8 0%, #F1DDB6 55%, #E7CB97 100%);
+  background: linear-gradient(135deg, #FFF6EC 0%, #FFE9D3 100%);
   display: flex; align-items: center; justify-content: center;
   position: relative; overflow: hidden;
 }
@@ -523,11 +514,11 @@ body {
   line-height: 1;
   z-index: 1;
 }
-.week-hero .img-placeholder { background: linear-gradient(135deg, #F1DDB6 0%, #D9BC8C 100%); }
+.week-hero .img-placeholder { background: linear-gradient(135deg, #FFE9D3 0%, #FFD2A6 100%); }
 .week-hero .ph-emoji { font-size: 110px; opacity: 0.65; }
 /* Placeholder en aplat saison plein : pas de gradient, juste l'icône
    line-art surdimensionnée en blanc translucide. Punch coloré garanti. */
-.week-hero .img-placeholder.ph-season { background: var(--sapin); }
+.week-hero .img-placeholder.ph-season { background: var(--brand); }
 .ph-icon {
   filter: drop-shadow(0 4px 16px rgba(0,0,0,0.18));
   z-index: 1;
@@ -557,15 +548,15 @@ body {
 /* Empty state */
 .empty-state {
   margin: 4px 16px;
-  background: var(--sapin);
-  color: var(--paper);
+  background: var(--brand);
+  color: var(--white);
   border-radius: var(--radius);
   padding: 32px 20px; text-align: center;
   font-size: 16px;
   font-family: var(--f-display);
   letter-spacing: -0.3px;
   line-height: 1.1;
-  /* Aplat sapin = surface secondaire affirmée. Donne du caractère à
+  /* Aplat orange = surface affirmée. Donne du caractère à
      un état rare et le rend chaleureux plutôt que culpabilisant. */
 }
 
@@ -683,7 +674,7 @@ body {
   right: 8px; top: 50%; transform: translateY(-50%);
   width: 24px; height: 24px;
   border-radius: 50%;
-  background: rgba(22, 58, 51, 0.14);
+  background: rgba(22, 22, 29, 0.14);
   color: var(--ink-2);
   border: none;
   display: none;
@@ -692,7 +683,7 @@ body {
   padding: 0;
   transition: background 0.12s, transform 0.1s;
 }
-.search-clear:active { transform: translateY(-50%) scale(0.85); background: rgba(22, 58, 51, 0.22); }
+.search-clear:active { transform: translateY(-50%) scale(0.85); background: rgba(22, 22, 29, 0.22); }
 .search-input:not(:placeholder-shown) ~ .search-clear { display: inline-flex; }
 .filter-row {
   display: flex; gap: 8px; padding: 12px 20px 0;
@@ -702,8 +693,8 @@ body {
 .filter-row-season { padding-top: 8px; padding-bottom: 4px; }
 .filter-chip {
   flex-shrink: 0; padding: 8px 14px; border-radius: 20px;
-  border: 1px solid transparent;
-  background: var(--paper-3);
+  border: 1px solid var(--sep);
+  background: var(--white);
   color: var(--ink-2);
   font-family: var(--f); font-size: 12px; font-weight: 800;
   cursor: pointer; transition: all 0.15s; white-space: nowrap;
@@ -862,7 +853,7 @@ body {
 .shopping-list { padding: 0 0 20px; }
 .shopping-empty {
   margin: 30px 16px;
-  background: var(--sable);
+  background: var(--brand-soft);
   color: var(--ink);
   border-radius: var(--radius);
   padding: 32px 20px; text-align: center;
@@ -919,10 +910,10 @@ body {
   margin-top: 6px;
 }
 .shopping-recipe-link {
-  background: var(--sapin-soft);
+  background: var(--vert-soft);
   border: none; cursor: pointer;
   font-family: var(--f); font-size: 10.5px; font-weight: 700;
-  color: var(--sapin);
+  color: var(--vert);
   padding: 4px 8px; border-radius: 6px;
   white-space: nowrap;
   max-width: 220px; overflow: hidden; text-overflow: ellipsis;
@@ -931,7 +922,7 @@ body {
 }
 .shopping-recipe-link:active {
   transform: scale(0.95);
-  background: rgba(2, 104, 90, 0.18);
+  background: rgba(34, 165, 90, 0.18);
 }
 .shopping-item.checked .shopping-recipe-link {
   opacity: 0.55;
@@ -977,14 +968,14 @@ body {
 .shopping-item:active { background: var(--paper-3); }
 .shopping-check {
   width: 22px; height: 22px; border-radius: 50%;
-  border: 2px solid rgba(22, 58, 51, 0.22);
+  border: 2px solid rgba(22, 22, 29, 0.22);
   flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   font-size: 12px; color: transparent;
   transition: all 0.18s;
 }
 .shopping-item.checked .shopping-check {
-  background: var(--sapin); border-color: var(--sapin); color: white;
+  background: var(--vert); border-color: var(--vert); color: white;
 }
 .shopping-text {
   flex: 1; font-size: 14px; font-weight: 600; color: var(--label);
@@ -1228,15 +1219,17 @@ body {
   letter-spacing: -0.5px;
   color: var(--ink); line-height: 0.9;
 }
-/* Variantes : neutre, sapin (fait), orange (coup de cœur).
+/* Variantes : un fond pastel + chiffre dans la teinte foncée.
    Le bord coloré gauche + un voile de la couleur en background donnent
    de la personnalité sans cogner la lisibilité du chiffre. */
-.stats-card-neutral { background: var(--white); }
-.stats-card-neutral .stats-card-value { color: var(--ink); }
-.stats-card-sapin   { background: var(--sapin-soft); }
-.stats-card-sapin   .stats-card-value { color: var(--sapin); }
-.stats-card-brand   { background: var(--brand-soft); }
-.stats-card-brand   .stats-card-value { color: var(--brand-ink); }
+.stats-card-orange { background: var(--brand-soft); }
+.stats-card-orange .stats-card-value { color: var(--brand-ink); }
+.stats-card-bleu   { background: var(--bleu-soft); }
+.stats-card-bleu   .stats-card-value { color: var(--bleu-ink); }
+.stats-card-vert   { background: var(--vert-soft); }
+.stats-card-vert   .stats-card-value { color: var(--vert-ink); }
+.stats-card-rouge  { background: var(--rouge-soft); }
+.stats-card-rouge  .stats-card-value { color: var(--rouge-ink); }
 .stats-card-label svg { vertical-align: -1px; }
 .stats-card-label {
   font-size: 11px; font-weight: 800; color: var(--label3);
@@ -1340,7 +1333,7 @@ body {
 .stats-empty {
   margin: 12px 16px;
   padding: 18px;
-  background: var(--sable);
+  background: var(--brand-soft);
   color: var(--ink);
   border-radius: var(--radius);
   text-align: center;
@@ -1357,7 +1350,7 @@ body {
   display: none; position: fixed; inset: 0; z-index: 100;
   background: rgba(0,0,0,0); transition: background 0.28s;
 }
-.overlay.open { display: block; background: rgba(22, 58, 51, 0.55); }
+.overlay.open { display: block; background: rgba(22, 22, 29, 0.55); }
 
 .sheet {
   position: fixed; bottom: 0; left: 50%;
@@ -1370,7 +1363,7 @@ body {
   z-index: 101;
   transition: transform 0.32s cubic-bezier(0.32,0.72,0,1);
   will-change: transform;
-  box-shadow: 0 -8px 32px rgba(22, 58, 51, 0.20);
+  box-shadow: 0 -8px 32px rgba(22, 22, 29, 0.20);
 }
 .sheet.open { transform: translateX(-50%) translateY(0); }
 .sheet::-webkit-scrollbar { display: none; }
@@ -1464,7 +1457,7 @@ body {
 }
 .sheet-photo-change:active { transform: scale(0.9); }
 .sheet-photo-change.busy { opacity: 0.7; cursor: progress; }
-.sheet-photo-change.ok { background: var(--sapin); }
+.sheet-photo-change.ok { background: var(--vert); }
 .sheet-photo-change.err { background: var(--danger); }
 
 /* Bloc bas de la photo : tags + titre */
@@ -1497,7 +1490,7 @@ body {
   font-family: var(--f-display);
   font-size: 27px; font-weight: 400; color: white;
   letter-spacing: -0.5px; line-height: 0.95;
-  text-shadow: 0 2px 18px rgba(22, 58, 51, 0.55);
+  text-shadow: 0 2px 18px rgba(22, 22, 29, 0.55);
 }
 .sheet-section { padding: 18px 20px; border-top: 1px solid var(--sep); }
 .sheet-section-label {
@@ -1534,7 +1527,7 @@ body {
 
 /* LOADER */
 .loader-wrap { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 60px 20px; flex-direction: column; }
-.loader { width: 24px; height: 24px; border: 2.5px solid rgba(22, 58, 51, 0.12); border-top-color: var(--brand); border-radius: 50%; animation: spin 0.7s linear infinite; }
+.loader { width: 24px; height: 24px; border: 2.5px solid rgba(22, 22, 29, 0.12); border-top-color: var(--brand); border-radius: 50%; animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .loader-text { font-size: 13px; color: var(--label3); font-weight: 600; }
 @keyframes fadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
@@ -1550,7 +1543,7 @@ body {
   flex: 1; min-width: 0;
   padding: 12px 12px;
   border-radius: var(--radius-sm);
-  border: 1px dashed rgba(22, 58, 51, 0.22);
+  border: 1px dashed rgba(22, 22, 29, 0.22);
   background: var(--paper-3);
   font-family: var(--f); font-size: 13px; font-weight: 800;
   color: var(--ink-2);
@@ -1568,7 +1561,7 @@ body {
 }
 .sheet-action-btn.primary:active { background: var(--brand-deep); box-shadow: 0 1px 4px rgba(248,124,0,0.25); }
 .photo-edit-btn.busy { opacity: 0.6; cursor: progress; }
-.photo-edit-btn.ok { background: var(--sapin-soft); color: var(--sapin); border-color: rgba(2, 104, 90, 0.3); }
+.photo-edit-btn.ok { background: var(--vert-soft); color: var(--vert); border-color: rgba(34, 165, 90, 0.3); }
 .photo-edit-btn.err { background: var(--danger-soft); color: var(--danger); border-color: rgba(200, 56, 47, 0.3); }
 
 /* ══════════════════════════
@@ -1731,7 +1724,7 @@ body {
 .form-photo-add {
   aspect-ratio: 1;
   border-radius: 12px;
-  border: 2px dashed rgba(22, 58, 51, 0.22);
+  border: 2px dashed rgba(22, 22, 29, 0.22);
   background: var(--paper-3);
   font-size: 26px; color: var(--ink-3); font-weight: 300;
   display: flex; align-items: center; justify-content: center;
@@ -1745,9 +1738,9 @@ body {
    bien la distinguer du bouton "galerie" sans bouger la grille. */
 .form-photo-add-url {
   border-style: solid;
-  border-color: rgba(2, 104, 90, 0.30);
-  color: var(--sapin);
-  background: rgba(2, 104, 90, 0.06);
+  border-color: rgba(34, 165, 90, 0.30);
+  color: var(--vert);
+  background: rgba(34, 165, 90, 0.06);
 }
 
 /* Drag & drop des photos */

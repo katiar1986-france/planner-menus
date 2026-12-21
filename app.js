@@ -32,22 +32,32 @@ function saison(w){
   if(w>=40 && w<=52) return 'Automne';
   return 'Hiver';
 }
-// Palette resserrée : miroir JS des tokens de styles.css (:root).
-// Les valeurs doivent rester en hex, hexToRgbTriplet() en dépend.
+// Palette V2 : miroir JS des tokens de styles.css (:root).
+// Chaque couleur de sens a 3 tons : vif (aplat), soft (fond pastel),
+// ink (texte sur le pastel). Valeurs en hex : hexToRgbTriplet() en dépend.
+const C = (c, soft, ink) => ({c, soft, ink});
 const PAL={
-  brand:'#F87C00', onBrand:'#FFFFFF',
-  sapin:'#02685A',
-  sable:'#F1E7D6',
-  ink:'#163A33', ink3:'#8C9690',
+  brand:'#F87C00', onBrand:'#FFFFFF', brandSoft:'#FFF1E4', brandInk:'#A84E00',
+  ink:'#16161D', ink3:'#A1A1AC', neutre:'#F1F1F4',
+  bleu:   C('#2F7BEA','#EAF2FE','#1D5BB8'),
+  vert:   C('#22A55A','#E6F6EC','#17793F'),
+  jaune:  C('#F5B70A','#FFF5D6','#8A6400'),
+  brique: C('#E5533A','#FDECE7','#B73A24'),
+  rose:   C('#EC4C8B','#FDE9F1','#B8306A'),
+  violet: C('#8B5CF6','#F1ECFE','#6D3FD9'),
+  teal:   C('#14A89B','#E3F6F4','#0E7C72'),
+  rouge:  C('#E5484D','#FDEBEC','#B8282E'),
+  orange: C('#F87C00','#FFF1E4','#A84E00'),
 };
-// Saisons : plus d'aplats, seulement des repères. La couleur de la
-// saison ne vit que dans l'icône et le texte des pills, posés sur le
-// sable neutre (bgSolid). Contraste texte/sable ≥ 4.5.
+// Saisons : couleurs de sens conservées, rajeunies.
+// color = texte sur pastel, bg = pastel, bgSolid = aplat vif.
+const season = (iconName, k, solidText='#FFFFFF') =>
+  ({iconName, color:PAL[k].ink, bg:PAL[k].soft, bgSolid:PAL[k].c, solidText});
 const SM={
-  Hiver:    {iconName:'snowflake', color:'#2A6494', bg:'rgba(42, 100, 148, 0.10)', bgSolid:PAL.sable, solidText:'#2A6494'},
-  Printemps:{iconName:'flower',    color:'#3F6F22', bg:'rgba(63, 111, 34, 0.10)',  bgSolid:PAL.sable, solidText:'#3F6F22'},
-  Été:      {iconName:'sun',       color:'#855B00', bg:'rgba(133, 91, 0, 0.10)',   bgSolid:PAL.sable, solidText:'#855B00'},
-  Automne:  {iconName:'mapleLeaf', color:'#A54A2E', bg:'rgba(165, 74, 46, 0.10)',  bgSolid:PAL.sable, solidText:'#A54A2E'},
+  Hiver:    season('snowflake','bleu'),
+  Printemps:season('flower','vert'),
+  Été:      season('sun','jaune', PAL.ink),
+  Automne:  season('mapleLeaf','brique'),
 };
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -262,8 +272,8 @@ function imgOrPlaceholder(r, imgClass){
   return `<div class="${imgClass} img-placeholder" role="img" aria-label="${alt}"><span class="ph-emoji" aria-hidden="true">${recipeEmoji(r)}</span></div>`;
 }
 
-// Type de plat → emoji descriptif sur tag sable neutre : l'emoji porte
-// la couleur, on ne multiplie plus les aplats.
+// Type de plat → emoji + pastille pastel dans la couleur du type
+// (fond soft, texte ink de la même teinte).
 // Mapping demandé par Katia : on remet les emojis sur les types
 // (lecture fun et immédiate) tout en gardant les SVG sur les saisons
 // (signature visuelle large).
@@ -271,40 +281,41 @@ function imgOrPlaceholder(r, imgClass){
 function typeStyle(types){
   const ty = (types||[]).join(' ');
   if (ty.includes('Quiche') || ty.includes('Tarte') || ty.includes('Cake'))
-    return { label:'🥧 Quiche',   bg:PAL.sable, color:PAL.ink };
+    return { label:'🥧 Quiche', bg:PAL.jaune.soft, color:PAL.jaune.ink };
   if (ty.includes('Soupe'))
-    return { label:'🍲 Soupe',    bg:PAL.sable, color:PAL.ink };
+    return { label:'🍲 Soupe', bg:PAL.brique.soft, color:PAL.brique.ink };
   if (ty.includes('Salade'))
-    return { label:'🥗 Salade',   bg:PAL.sable, color:PAL.ink };
+    return { label:'🥗 Salade', bg:PAL.vert.soft, color:PAL.vert.ink };
   if (ty.includes('Entrée') || ty.includes('Entree'))
-    return { label:'🥒 Entrée',   bg:PAL.sable, color:PAL.ink };
+    return { label:'🥒 Entrée', bg:PAL.teal.soft, color:PAL.teal.ink };
   if (ty.includes('Dessert'))
-    return { label:'🍧 Dessert',  bg:PAL.sable, color:PAL.ink };
+    return { label:'🍧 Dessert', bg:PAL.rose.soft, color:PAL.rose.ink };
   if (ty.includes('Tartine'))
-    return { label:'🥪 Tartines', bg:PAL.sable, color:PAL.ink };
+    return { label:'🥪 Tartines', bg:PAL.jaune.soft, color:PAL.jaune.ink };
   if (ty.includes('Goûter') || ty.includes('Gouter'))
-    return { label:'🥞 Goûter',   bg:PAL.sable, color:PAL.ink };
+    return { label:'🥞 Goûter', bg:PAL.jaune.soft, color:PAL.jaune.ink };
   if (ty.includes('Mercredi'))
-    return { label:'🥩 Mercredi', bg:PAL.sable, color:PAL.ink };
+    return { label:'🥩 Mercredi', bg:PAL.rouge.soft, color:PAL.rouge.ink };
   if (ty.includes('Dimanche'))
-    return { label:'🥘 Dimanche', bg:PAL.sable, color:PAL.ink };
+    return { label:'🥘 Dimanche', bg:PAL.violet.soft, color:PAL.violet.ink };
   // "Plat", "Plat complet", "Plat complet végé/vegan" → tous mappés en 🍲 Plat.
-  return   { label:'🍲 Plat',     bg:PAL.sable, color:PAL.ink };
+  return   { label:'🍲 Plat', bg:PAL.orange.soft, color:PAL.orange.ink };
 }
-// Régime : sapin pour le végétal (Végé, Vegan), sable neutre sinon.
+// Régime → aplat vif, texte blanc.
+//   Végé = vert   Vegan = teal   Poisson = bleu   Viande = rouge   Flexi = violet
 function regimeStyle(r){
-  if (r === 'Végé' || r === 'Vegan') return {bg:PAL.sapin, c:'#FFFFFF'};
-  return {bg:PAL.sable, c:PAL.ink};
+  const m = {Végé:'vert', Vegan:'teal', Poisson:'bleu', Viande:'rouge', Flexi:'violet'};
+  return m[r] ? {bg:PAL[m[r]].c, c:'#FFFFFF'} : {bg:PAL.ink3, c:'#FFFFFF'};
 }
 // Source unique de vérité pour les 4 avis. Tous les rendus (badge rond,
 // pill allongée, chip formulaire) se construisent à partir de avisInfo().
 function avisInfo(a){
   if (a === '❤️ Coup de coeur')
-    return { iconName:'heart',          label:'Coup de cœur',  bg:PAL.brand, color:PAL.onBrand,       cls:'avis-coeur'   };
+    return { iconName:'heart',          label:'Coup de cœur',  bg:PAL.rouge.c, color:'#FFFFFF',       cls:'avis-coeur'   };
   if (a === '✅ Testé et approuvé')
-    return { iconName:'thumbUp',        label:'Testé',         bg:PAL.sapin, color:'#FFFFFF',         cls:'avis-approuve'};
+    return { iconName:'thumbUp',        label:'Testé',         bg:PAL.bleu.c, color:'#FFFFFF',         cls:'avis-approuve'};
   if (a === '🤔 Ca passe toujours')
-    return { iconName:'questionSolid',  label:'Mitigé',        bg:PAL.sable, color:PAL.ink,           cls:'avis-mitige'  };
+    return { iconName:'questionSolid',  label:'Mitigé',        bg:PAL.jaune.c, color:PAL.ink,          cls:'avis-mitige'  };
   if (a === '🤢 A remplacer')
     return { iconName:'faceFrown',      label:'À remplacer',   bg:PAL.ink3,  color:'#FFFFFF',         cls:'avis-rejet'   };
   return null;
@@ -590,7 +601,7 @@ function buildSemaines(){
   const heroUrl = heroFromRecipe ? getPhoto(heroFromRecipe) : getSeasonPackPhoto(s, w);
   const heroMarkup = heroUrl
     ? `<img class="week-hero-img" src="${heroUrl}" alt="" loading="lazy" decoding="async">`
-    : `<div class="week-hero-img img-placeholder ph-season">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
+    : `<div class="week-hero-img img-placeholder ph-season" style="background:${sm.bgSolid}">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
   const label=weekLabel(w);
 
   // Eyebrow + sub (date)
@@ -674,7 +685,7 @@ function buildSemaines(){
           <div class="card-title">${escHtml(r.titre)}</div>
           <div class="card-meta">
             ${rs?`<span class="card-tag" style="background:${rs.bg};color:${rs.c}">${r.regime}</span>`:''}
-            ${r.cuisine?`<span class="card-tag" style="background:var(--sable);color:var(--ink-2)">${escHtml(r.cuisine)}</span>`:''}
+            ${r.cuisine?`<span class="card-tag" style="background:var(--paper-3);color:var(--ink-2)">${escHtml(r.cuisine)}</span>`:''}
           </div>
         </div>
       </div>`;
@@ -1994,10 +2005,10 @@ function renderYearCalendar(){
       // Donne à la grille annuelle 13×4 cellules colorées par saison.
       const imgMarkup = photoUrl
         ? `<img class="year-cell-img" src="${photoUrl}" loading="lazy">`
-        : `<div class="year-cell-empty" style="background:${sm.bgSolid}">${seasonIcon(s.name,{size:28,stroke:1.6,color:sm.color})}</div>`;
+        : `<div class="year-cell-empty" style="background:${sm.bg}">${seasonIcon(s.name,{size:28,stroke:1.6,color:sm.bgSolid})}</div>`;
       // CSS variables saison sur chaque cellule → le rendu .current
       // utilise sa propre couleur (pas l'orange générique).
-      const cellVars = `--cell-tint:${PAL.brand};--cell-tint-dark:${sm.color}`;
+      const cellVars = `--cell-tint:${sm.bgSolid};--cell-tint-dark:${sm.color}`;
       html += `<button class="${cls.join(' ')}" style="${cellVars}" onclick="yearCellClick(${w})">
         <div class="year-cell-img-wrap">${imgMarkup}</div>
         <div class="year-cell-body">
@@ -2054,7 +2065,7 @@ function buildWeekSheetHTML(w){
   const heroUrl = heroFromRecipe ? getPhoto(heroFromRecipe) : getSeasonPackPhoto(s, w);
   const heroMarkup = heroUrl
     ? `<img class="week-hero-img" src="${heroUrl}" alt="" loading="lazy" decoding="async">`
-    : `<div class="week-hero-img img-placeholder ph-season">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
+    : `<div class="week-hero-img img-placeholder ph-season" style="background:${sm.bgSolid}">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
   const label = weekLabel(w);
   let eyebrow, sub;
   if (w === cur) {
@@ -2129,7 +2140,7 @@ function buildWeekSheetHTML(w){
           <div class="card-title">${escHtml(r.titre)}</div>
           <div class="card-meta">
             ${rs ? `<span class="card-tag" style="background:${rs.bg};color:${rs.c}">${r.regime}</span>` : ''}
-            ${r.cuisine ? `<span class="card-tag" style="background:var(--sable);color:var(--ink-2)">${escHtml(r.cuisine)}</span>` : ''}
+            ${r.cuisine ? `<span class="card-tag" style="background:var(--paper-3);color:var(--ink-2)">${escHtml(r.cuisine)}</span>` : ''}
           </div>
         </div>
       </div>`;
@@ -2347,22 +2358,22 @@ function renderStats(){
   function pct(n, total){ return total ? Math.round(n / total * 100) : 0; }
 
   let html = `<div class="stats-overview">
-    <div class="stats-card stats-card-neutral">
+    <div class="stats-card stats-card-orange">
       <div class="stats-card-value">${total}</div>
       <div class="stats-card-label">Recettes</div>
       <div class="stats-card-sub">dans le catalogue</div>
     </div>
-    <div class="stats-card stats-card-neutral">
+    <div class="stats-card stats-card-bleu">
       <div class="stats-card-value">${totalPlanifiees}</div>
       <div class="stats-card-label">Planifiées</div>
       <div class="stats-card-sub">${pct(totalPlanifiees, total)}% du catalogue</div>
     </div>
-    <div class="stats-card stats-card-sapin">
+    <div class="stats-card stats-card-vert">
       <div class="stats-card-value">${totalCuisinees}</div>
       <div class="stats-card-label">Cuisinées ${icon('check',{size:12,stroke:2.6})}</div>
       <div class="stats-card-sub">au moins 1 fois</div>
     </div>
-    <div class="stats-card stats-card-brand">
+    <div class="stats-card stats-card-rouge">
       <div class="stats-card-value">${totalCoupsCoeur}</div>
       <div class="stats-card-label">${icon('heart',{size:12,stroke:1.4})} Coups de cœur</div>
       <div class="stats-card-sub">${coupsCoeurPrevus} prévus, ${totalCoupsCoeur - coupsCoeurPrevus} en attente</div>
@@ -2393,7 +2404,7 @@ function renderStats(){
   if (coupsAttente.length) {
     html += `<div class="stats-section">
       <div class="stats-section-head">
-        <span class="stats-section-title-ic">${icon('heart',{size:14,stroke:1.5,color:PAL.brand})}<span>Coups de cœur en attente</span></span>
+        <span class="stats-section-title-ic">${icon('heart',{size:14,stroke:1.5,color:PAL.rouge.c})}<span>Coups de cœur en attente</span></span>
         <span class="stats-section-sub">${coupsAttente.length}</span>
       </div>
       <div class="stats-mini-cards">`;
@@ -2572,9 +2583,9 @@ function chipsHTML(field, options, selected, multi, kind){
         const sm = SM[value];
         if (sm) {
           iconHTML = seasonIcon(value, { size:13, stroke:2 });
-          bg = PAL.sapin;
-          fg = '#FFFFFF';
-          shadow = hexToRgbTriplet(PAL.sapin);
+          bg = sm.bgSolid;
+          fg = sm.solidText;
+          shadow = hexToRgbTriplet(sm.bgSolid);
         }
       } else if (kind === 'type') {
         const ts = typeStyle([value]);
