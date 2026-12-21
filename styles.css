@@ -9,47 +9,54 @@
   --f: 'Nunito', sans-serif;
   --f-display: 'ganache', 'Bagel Fat One', 'Caprasimo', 'Georgia', serif;
 
-  /* ─── Palette : extraite du logo ────────────────
-     Bandeau quadrichrome → 4 couleurs signature + neutres papier-encre. */
+  /* ─── Palette resserrée autour du logo ─────────
+     Le logo n'a que deux couleurs : l'orange #F87C00 et le sapin
+     #02685A. La palette s'y tient : orange = action et identité,
+     sapin = état "fait" et appui, papier/sable = neutres chauds.
+     Le rouge ne sert qu'aux actions destructives. Les saisons ne
+     sont plus des aplats : seulement des petits repères (icône,
+     texte de pill), via --s-*. */
   --paper:    #F7EFE2;   /* fond app, crème chaud */
   --paper-2:  #FFFBF3;   /* surfaces / cards */
   --paper-3:  #FDF6E9;   /* zones inset (search, textareas) */
   --white:    #FFFFFF;
   --bg: var(--paper);
 
-  /* Encre : on remplace le noir froid par un vert sombre tiré du logo */
-  --ink:   #1F3D33;
+  /* Encre : vert très sombre dérivé du sapin du logo */
+  --ink:   #163A33;
   --ink-2: #4A5C54;
   --ink-3: #8C9690;
   --label:  var(--ink);
   --label2: var(--ink-2);
   --label3: var(--ink-3);
-  --sep: rgba(31, 61, 51, 0.08);
+  --sep: rgba(22, 58, 51, 0.08);
 
-  /* Palette signature étendue. Quadrichromie du logo + 2 teintes
-     ajoutées (bleu Hiver, vert clair Printemps) pour mapper les
-     saisons et la nav demandés par Katia. */
-  --orange:        #FF6B2E;  /* action primaire, FAB, tab Courses */
-  --orange-deep:   #E8531A;
-  --orange-soft:   rgba(255,107,46,0.12);
-  --sapin:         #1F5D4F;  /* sapin foncé, état "fait", logo */
-  --sapin-soft:    rgba(31,93,79,0.10);
-  --vert-clair:    #6FAE3D;  /* vert frais, Printemps, Végé, tab Semaine */
-  --vert-clair-soft: rgba(111,174,61,0.16);
-  --vert-sauge:    #94A66B;  /* Vegan (vert sauge un poil + neutre) */
-  --vert-sauge-soft: rgba(148,166,107,0.18);
-  --terracotta:    #C26447;  /* Automne, tab Planning */
-  --terracotta-soft: rgba(194,100,71,0.14);
-  --corail:        #E25B4A;  /* delete, viande */
-  --corail-soft:   rgba(226,91,74,0.12);
-  --rouge:         #D6403B;  /* coup de cœur, viande (un poil + saturé) */
-  --rouge-soft:    rgba(214,64,59,0.14);
-  --moutarde:      #F5A623;  /* favoris, étoile cover */
-  --moutarde-soft: rgba(245,166,35,0.14);
-  --jaune-orange:  #F2BC1A;  /* Été (jaune-orange), tab Recettes */
-  --jaune-orange-soft: rgba(242,188,26,0.18);
-  --bleu:          #2E7BB8;  /* Hiver (bleu glacier), Poisson */
-  --bleu-soft:     rgba(46,123,184,0.14);
+  /* 1. Orange du logo : la seule couleur d'action */
+  --brand:       #F87C00;  /* aplats : FAB, boutons, chip actif, nav active */
+  --brand-deep:  #D96A00;  /* état pressé */
+  --brand-ink:   #B35400;  /* texte orange sur fond clair (AA 5:1) */
+  --brand-light: #FFB061;  /* texte orange sur photo sombre */
+  --brand-soft:  rgba(248, 124, 0, 0.12);
+  --on-brand:    #FFFFFF;
+
+  /* 2. Sapin du logo : appui, "fait", validé */
+  --sapin:      #02685A;
+  --sapin-deep: #01544A;
+  --sapin-soft: rgba(2, 104, 90, 0.10);
+
+  /* 3. Sable : neutre chaud pour tags et pills secondaires */
+  --sable:      #F1E7D6;
+  --sable-deep: #E4D5BC;
+
+  /* Fonctionnel uniquement : suppression, erreur */
+  --danger:      #C8382F;
+  --danger-soft: rgba(200, 56, 47, 0.10);
+
+  /* Repères saisons (icônes, texte de pill), jamais en aplat */
+  --s-hiver:     #2A6494;
+  --s-printemps: #3F6F22;
+  --s-ete:       #855B00;
+  --s-automne:   #A54A2E;
 
   /* Géométrie : un poil plus généreux qu'avant */
   --radius:    22px;
@@ -69,12 +76,8 @@
   --safe-bottom-tight: max(8px, calc(var(--safe-bottom) - 16px));
   --nav-h: 48px;
 
-  /* Bandeau quadrichromique du logo, réutilisable comme signature. */
-  --rainbow: linear-gradient(90deg,
-    var(--sapin) 0% 25%,
-    var(--corail) 25% 50%,
-    var(--orange) 50% 75%,
-    var(--moutarde) 75% 100%);
+  /* Signature : bandeau bicolore des deux couleurs du logo. */
+  --rainbow: linear-gradient(90deg, var(--sapin) 0% 50%, var(--brand) 50% 100%);
 }
 html {
   height: 100%;
@@ -126,7 +129,7 @@ body {
   display: flex;
   align-items: stretch;
   background: var(--white);
-  border-top: 1px solid rgba(31, 61, 51, 0.08);
+  border-top: 1px solid rgba(22, 58, 51, 0.08);
   box-shadow: 0 -4px 18px rgba(78, 52, 30, 0.08);
   height: calc(var(--nav-h) + var(--safe-bottom-tight));
   padding-bottom: var(--safe-bottom-tight);
@@ -196,14 +199,12 @@ body {
   z-index: 0;
   pointer-events: none;
 }
-#btn-semaines.active  .nav-icon, #btn-semaines.active  .nav-label  { color: var(--vert-clair); }
-#btn-semaines.active::before                                       { background: var(--vert-clair-soft); }
-#btn-planning.active  .nav-icon, #btn-planning.active  .nav-label  { color: var(--terracotta); }
-#btn-planning.active::before                                       { background: var(--terracotta-soft); }
-#btn-courses.active   .nav-icon, #btn-courses.active   .nav-label  { color: var(--orange); }
-#btn-courses.active::before                                        { background: var(--orange-soft); }
-#btn-catalogue.active .nav-icon, #btn-catalogue.active .nav-label  { color: #B68500; }
-#btn-catalogue.active::before                                      { background: var(--jaune-orange-soft); }
+#btn-semaines.active .nav-icon,  #btn-semaines.active .nav-label,
+#btn-planning.active .nav-icon,  #btn-planning.active .nav-label,
+#btn-courses.active .nav-icon,   #btn-courses.active .nav-label,
+#btn-catalogue.active .nav-icon, #btn-catalogue.active .nav-label { color: var(--brand-ink); }
+#btn-semaines.active::before, #btn-planning.active::before,
+#btn-courses.active::before,  #btn-catalogue.active::before      { background: var(--brand-soft); }
 
 /* FAB centré */
 .nav-fab-wrap {
@@ -214,19 +215,19 @@ body {
 .fab {
   width: 52px; height: 52px;
   border-radius: 50%;
-  background: var(--orange);
+  background: var(--brand);
   border: none; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   /* Halo orange chaleureux + 2e ombre profonde pour l'élévation */
   box-shadow:
-    0 6px 18px rgba(255,107,46,0.45),
+    0 6px 18px rgba(248,124,0,0.45),
     0 2px 6px rgba(78, 52, 30, 0.18),
     inset 0 1px 0 rgba(255,255,255,0.22);
   position: relative;
   top: -14px;
   transition: transform 0.12s, box-shadow 0.12s;
 }
-.fab:active { transform: scale(0.91); box-shadow: 0 2px 8px rgba(255,107,46,0.3); }
+.fab:active { transform: scale(0.91); box-shadow: 0 2px 8px rgba(248,124,0,0.3); }
 .fab svg { display: block; }
 
 /* ══════════════════════════
@@ -240,7 +241,7 @@ body {
 .app-brand {
   display: flex; align-items: center; justify-content: flex-start;
   padding: max(4px, var(--safe-top)) 16px 4px 14px;
-  background: #f07b01;
+  background: var(--brand);
   flex-shrink: 0;
   box-shadow: 0 2px 10px rgba(0,0,0,0.12);
 }
@@ -269,7 +270,7 @@ body {
   background:
     linear-gradient(to bottom,
       rgba(0,0,0,0) 18%,
-      rgba(31, 61, 51, 0.55) 60%,
+      rgba(22, 58, 51, 0.55) 60%,
       rgba(0, 0, 0, 0.85) 100%);
 }
 /* Trace de fumée décorative reprenant le motif du logo, en watermark
@@ -293,7 +294,7 @@ body {
   font-family: var(--f);
   font-size: 11px; font-weight: 800; letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--moutarde); margin-bottom: 6px;
+  color: var(--brand-light); margin-bottom: 6px;
   text-shadow: 0 1px 6px rgba(0,0,0,0.55);
   /* Moutarde + ombre noire = chaud et lisible sur n'importe quelle photo. */
 }
@@ -337,7 +338,7 @@ body {
   font-family: var(--f); font-size: 12px; font-weight: 800;
   color: var(--ink);
   display: inline-flex; align-items: center; gap: 4px;
-  box-shadow: 0 4px 16px rgba(31, 61, 51, 0.22), inset 0 0 0 1px rgba(31, 61, 51, 0.06);
+  box-shadow: 0 4px 16px rgba(22, 58, 51, 0.22), inset 0 0 0 1px rgba(22, 58, 51, 0.06);
   transition: transform 0.12s;
   z-index: 5;
 }
@@ -399,20 +400,20 @@ body {
   box-shadow: 0 2px 8px rgba(0,0,0,0.22);
 }
 /* Aplats sémantiques : chaque avis a sa couleur signature.
-   Rouge = coup de cœur, BLEU = approuvé (avec pouce), moutarde = mitigé.
+   Orange = coup de cœur, sapin = approuvé (avec pouce), sable = mitigé.
    Mêmes règles pour card-avis (vue Semaine), cat-avis (catalogue),
    sugg-card-avis (suggestions) et stats-mini-card-avis (top 10). */
 .card-avis.avis-coeur,     .cat-avis.avis-coeur,     .sugg-card-avis.avis-coeur     {
-  background: var(--rouge); color: white;
-  box-shadow: 0 2px 8px rgba(214, 64, 59, 0.50);
+  background: var(--brand); color: var(--on-brand);
+  box-shadow: 0 2px 8px rgba(248, 124, 0, 0.45);
 }
 .card-avis.avis-approuve,  .cat-avis.avis-approuve,  .sugg-card-avis.avis-approuve  {
-  background: var(--bleu); color: white;
-  box-shadow: 0 2px 8px rgba(46, 123, 184, 0.45);
+  background: var(--sapin); color: white;
+  box-shadow: 0 2px 8px rgba(2, 104, 90, 0.40);
 }
 .card-avis.avis-mitige,    .cat-avis.avis-mitige,    .sugg-card-avis.avis-mitige    {
-  background: var(--moutarde); color: white;
-  box-shadow: 0 2px 8px rgba(245, 166, 35, 0.45);
+  background: var(--sable); color: var(--ink);
+  box-shadow: 0 2px 8px rgba(78, 52, 30, 0.20);
 }
 /* Cœur rempli sur le coup de cœur, pouce rempli sur l'approuvé ET le
    mitigé : icônes pleines = plus lisibles à petite taille sur fond coloré. */
@@ -461,7 +462,7 @@ body {
   border: 1.5px solid rgba(255,255,255,0.95);
   cursor: pointer;
   display: flex; align-items: center; justify-content: center;
-  color: rgba(31, 61, 51, 0.55);
+  color: rgba(22, 58, 51, 0.55);
   box-shadow: 0 3px 10px rgba(0,0,0,0.18);
   transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1),
               background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
@@ -470,13 +471,13 @@ body {
 }
 .card-check svg { width: 18px; height: 18px; }
 .card-check:active { transform: scale(0.88); }
-/* Coché → carré vert clair Printemps (couleur de "réussite") avec
+/* Coché → carré sapin (couleur de "réussite") avec
    check blanc bold. Léger scale-up persistant pour ancrer l'état. */
 .card-check.checked {
-  background: var(--vert-clair);
-  border-color: var(--vert-clair);
+  background: var(--sapin);
+  border-color: var(--sapin);
   color: white;
-  box-shadow: 0 4px 12px rgba(111, 174, 61, 0.55), inset 0 0 0 2px rgba(255,255,255,0.20);
+  box-shadow: 0 4px 12px rgba(2, 104, 90, 0.40), inset 0 0 0 2px rgba(255,255,255,0.20);
   transform: scale(1.04);
 }
 .card-check.checked:active { transform: scale(0.96); }
@@ -672,7 +673,7 @@ body {
   outline: none; color: var(--label);
   transition: border-color 0.15s, background 0.15s;
 }
-.search-input:focus { border-color: var(--orange); background: var(--white); }
+.search-input:focus { border-color: var(--brand); background: var(--white); }
 .search-input::placeholder { color: var(--label3); font-weight: 500; }
 /* Croix de réinitialisation : posée à droite, n'apparaît que quand
    l'input contient du texte (via :placeholder-shown). Zero JS pour
@@ -682,7 +683,7 @@ body {
   right: 8px; top: 50%; transform: translateY(-50%);
   width: 24px; height: 24px;
   border-radius: 50%;
-  background: rgba(31, 61, 51, 0.14);
+  background: rgba(22, 58, 51, 0.14);
   color: var(--ink-2);
   border: none;
   display: none;
@@ -691,7 +692,7 @@ body {
   padding: 0;
   transition: background 0.12s, transform 0.1s;
 }
-.search-clear:active { transform: translateY(-50%) scale(0.85); background: rgba(31, 61, 51, 0.22); }
+.search-clear:active { transform: translateY(-50%) scale(0.85); background: rgba(22, 58, 51, 0.22); }
 .search-input:not(:placeholder-shown) ~ .search-clear { display: inline-flex; }
 .filter-row {
   display: flex; gap: 8px; padding: 12px 20px 0;
@@ -714,10 +715,10 @@ body {
    (--chip-active-bg/fg/shadow) pour appliquer la couleur thématique.
    Fallback orange pour les chips neutres (Tout, En saison...). */
 .filter-chip.active {
-  background:   var(--chip-active-bg, var(--orange));
+  background:   var(--chip-active-bg, var(--brand));
   color:        var(--chip-active-fg, white);
-  border-color: var(--chip-active-bg, var(--orange));
-  box-shadow:   0 2px 8px var(--chip-active-shadow, rgba(255,107,46,0.30));
+  border-color: var(--chip-active-bg, var(--brand));
+  box-shadow:   0 2px 8px var(--chip-active-shadow, rgba(248,124,0,0.30));
 }
 .catalogue-scroll {
   flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
@@ -777,7 +778,7 @@ body {
   background: none; border: none; cursor: pointer;
   width: 38px; height: 38px;
   display: flex; align-items: center; justify-content: center;
-  color: var(--orange);
+  color: var(--brand-ink);
   margin-bottom: 8px;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
@@ -803,9 +804,9 @@ body {
 }
 .planning-tab .ptab-ic { flex-shrink: 0; }
 .planning-tab.active {
-  color: var(--orange);
-  border-bottom-color: var(--orange);
-  background: var(--orange-soft);
+  color: var(--brand-ink);
+  border-bottom-color: var(--brand);
+  background: var(--brand-soft);
 }
 .planning-scroll {
   flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
@@ -844,24 +845,24 @@ body {
 }
 .planning-week-picker-share {
   width: 36px; height: 36px; border-radius: 50%;
-  background: var(--orange); border: none; cursor: pointer;
+  background: var(--brand); border: none; cursor: pointer;
   color: white; font-size: 14px;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; margin-left: 6px;
-  box-shadow: 0 2px 8px rgba(255,107,46,0.3);
+  box-shadow: 0 2px 8px rgba(248,124,0,0.3);
   transition: transform 0.12s, opacity 0.12s, box-shadow 0.12s;
 }
 .planning-week-picker-share:active {
   transform: scale(0.9);
   opacity: 0.85;
-  box-shadow: 0 1px 4px rgba(255,107,46,0.25);
+  box-shadow: 0 1px 4px rgba(248,124,0,0.25);
 }
 
 /* ── Liste de courses ── */
 .shopping-list { padding: 0 0 20px; }
 .shopping-empty {
   margin: 30px 16px;
-  background: var(--moutarde);
+  background: var(--sable);
   color: var(--ink);
   border-radius: var(--radius);
   padding: 32px 20px; text-align: center;
@@ -892,9 +893,9 @@ body {
 }
 .shopping-toggle-btn svg { flex-shrink: 0; }
 .shopping-toggle-btn.active {
-  background: var(--orange);
+  background: var(--brand);
   color: white;
-  box-shadow: 0 2px 8px rgba(255,107,46,0.35);
+  box-shadow: 0 2px 8px rgba(248,124,0,0.35);
 }
 .shopping-item-name {
   display: block;
@@ -903,7 +904,7 @@ body {
 }
 .shopping-item-qty {
   display: block;
-  font-size: 12px; color: var(--orange-deep); font-weight: 800;
+  font-size: 12px; color: var(--brand-ink); font-weight: 800;
   margin-top: 2px; letter-spacing: 0.01em;
 }
 .shopping-item.checked .shopping-item-name { color: var(--label3); }
@@ -911,7 +912,7 @@ body {
 .shopping-count-pill {
   font-size: 10px; font-weight: 800;
   padding: 3px 7px; border-radius: 8px;
-  background: var(--orange-soft); color: var(--orange-deep);
+  background: var(--brand-soft); color: var(--brand-ink);
 }
 .shopping-recipes {
   display: flex; flex-wrap: wrap; gap: 4px;
@@ -930,7 +931,7 @@ body {
 }
 .shopping-recipe-link:active {
   transform: scale(0.95);
-  background: rgba(31, 93, 79, 0.18);
+  background: rgba(2, 104, 90, 0.18);
 }
 .shopping-item.checked .shopping-recipe-link {
   opacity: 0.55;
@@ -949,7 +950,7 @@ body {
 .shopping-meta-btn {
   background: none; border: none; cursor: pointer;
   font-family: var(--f); font-size: 12px; font-weight: 800;
-  color: var(--orange);
+  color: var(--brand-ink);
   padding: 4px 8px;
 }
 .shopping-groups { padding: 4px 16px; }
@@ -976,7 +977,7 @@ body {
 .shopping-item:active { background: var(--paper-3); }
 .shopping-check {
   width: 22px; height: 22px; border-radius: 50%;
-  border: 2px solid rgba(31, 61, 51, 0.22);
+  border: 2px solid rgba(22, 58, 51, 0.22);
   flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   font-size: 12px; color: transparent;
@@ -1059,9 +1060,9 @@ body {
    (lue depuis --cell-tint inline sur la cellule). Cohérent avec le
    reste de l'app, plus d'orange générique. */
 .year-cell.current {
-  box-shadow: 0 0 0 2.5px var(--cell-tint, var(--orange)), var(--shadow-sm);
+  box-shadow: 0 0 0 2.5px var(--cell-tint, var(--brand)), var(--shadow-sm);
 }
-.year-cell.current .year-cell-num { color: var(--cell-tint-dark, var(--orange)); }
+.year-cell.current .year-cell-num { color: var(--cell-tint-dark, var(--brand)); }
 /* Banderole de section saison : aplat plein de la couleur saison,
    icône + nom + badge "13 sem" en blanc (ou foncé sur Été). */
 .year-season-head {
@@ -1110,10 +1111,10 @@ body {
 .swap-section-head {
   display: flex; align-items: center; gap: 6px;
   padding: 18px 22px 8px;
-  font-size: 12px; font-weight: 900; color: var(--orange-deep);
+  font-size: 12px; font-weight: 900; color: var(--brand-ink);
   letter-spacing: 0.05em; text-transform: uppercase;
 }
-.swap-section-head svg { color: var(--orange); }
+.swap-section-head svg { color: var(--brand-ink); }
 .swap-section-head-mute { color: var(--label3); }
 .swap-list {
   padding: 0 16px 12px;
@@ -1137,16 +1138,16 @@ body {
 }
 .sugg-action-btn {
   flex: 1;
-  background: var(--orange); color: white;
+  background: var(--brand); color: white;
   border: none; cursor: pointer;
   border-radius: var(--radius-sm);
   padding: 12px 14px;
   font-family: var(--f); font-size: 13px; font-weight: 800;
   display: flex; align-items: center; justify-content: center; gap: 6px;
   transition: transform 0.12s, box-shadow 0.12s;
-  box-shadow: 0 2px 10px rgba(255,107,46,0.30);
+  box-shadow: 0 2px 10px rgba(248,124,0,0.30);
 }
-.sugg-action-btn:active { transform: scale(0.97); box-shadow: 0 1px 4px rgba(255,107,46,0.25); }
+.sugg-action-btn:active { transform: scale(0.97); box-shadow: 0 1px 4px rgba(248,124,0,0.25); }
 .sugg-action-btn.secondary {
   background: var(--paper-2); color: var(--ink);
   border: 1px solid var(--sep);
@@ -1199,7 +1200,7 @@ body {
 }
 .sugg-card-btn {
   flex: 1;
-  background: var(--orange); color: white;
+  background: var(--brand); color: white;
   border: none; cursor: pointer;
   border-radius: 8px;
   padding: 7px 8px;
@@ -1227,17 +1228,15 @@ body {
   letter-spacing: -0.5px;
   color: var(--ink); line-height: 0.9;
 }
-/* Variantes colorées : chaque card prend une couleur du logo en aplat.
+/* Variantes : neutre, sapin (fait), orange (coup de cœur).
    Le bord coloré gauche + un voile de la couleur en background donnent
    de la personnalité sans cogner la lisibilité du chiffre. */
-.stats-card-orange   { background: linear-gradient(135deg, rgba(255,107,46,0.10), rgba(255,107,46,0.04)); }
-.stats-card-orange   .stats-card-value { color: var(--orange-deep); }
-.stats-card-sapin    { background: linear-gradient(135deg, rgba(31,93,79,0.10), rgba(31,93,79,0.04)); }
-.stats-card-sapin    .stats-card-value { color: var(--sapin); }
-.stats-card-moutarde { background: linear-gradient(135deg, rgba(245,166,35,0.14), rgba(245,166,35,0.05)); }
-.stats-card-moutarde .stats-card-value { color: #C97F0C; }
-.stats-card-corail   { background: linear-gradient(135deg, rgba(226,91,74,0.10), rgba(226,91,74,0.04)); }
-.stats-card-corail   .stats-card-value { color: var(--corail); }
+.stats-card-neutral { background: var(--white); }
+.stats-card-neutral .stats-card-value { color: var(--ink); }
+.stats-card-sapin   { background: var(--sapin-soft); }
+.stats-card-sapin   .stats-card-value { color: var(--sapin); }
+.stats-card-brand   { background: var(--brand-soft); }
+.stats-card-brand   .stats-card-value { color: var(--brand-ink); }
 .stats-card-label svg { vertical-align: -1px; }
 .stats-card-label {
   font-size: 11px; font-weight: 800; color: var(--label3);
@@ -1283,8 +1282,8 @@ body {
   overflow: hidden;
 }
 .stats-top-count {
-  font-size: 11px; font-weight: 800; color: var(--orange-deep);
-  background: var(--orange-soft);
+  font-size: 11px; font-weight: 800; color: var(--brand-ink);
+  background: var(--brand-soft);
   padding: 4px 9px; border-radius: 8px;
   flex-shrink: 0; white-space: nowrap;
 }
@@ -1330,7 +1329,7 @@ body {
   height: 100%;
   /* Dégradé orange→corail subtil pour donner du relief, plutôt qu'un
      remplissage plat. Reste 100% dans la palette du logo. */
-  background: linear-gradient(90deg, var(--orange) 0%, var(--corail) 100%);
+  background: var(--brand);
   border-radius: 7px;
   transition: width 0.3s ease;
 }
@@ -1341,8 +1340,8 @@ body {
 .stats-empty {
   margin: 12px 16px;
   padding: 18px;
-  background: var(--corail);
-  color: var(--paper);
+  background: var(--sable);
+  color: var(--ink);
   border-radius: var(--radius);
   text-align: center;
   font-size: 14px;
@@ -1358,7 +1357,7 @@ body {
   display: none; position: fixed; inset: 0; z-index: 100;
   background: rgba(0,0,0,0); transition: background 0.28s;
 }
-.overlay.open { display: block; background: rgba(31, 61, 51, 0.55); }
+.overlay.open { display: block; background: rgba(22, 58, 51, 0.55); }
 
 .sheet {
   position: fixed; bottom: 0; left: 50%;
@@ -1371,7 +1370,7 @@ body {
   z-index: 101;
   transition: transform 0.32s cubic-bezier(0.32,0.72,0,1);
   will-change: transform;
-  box-shadow: 0 -8px 32px rgba(31, 61, 51, 0.20);
+  box-shadow: 0 -8px 32px rgba(22, 58, 51, 0.20);
 }
 .sheet.open { transform: translateX(-50%) translateY(0); }
 .sheet::-webkit-scrollbar { display: none; }
@@ -1465,8 +1464,8 @@ body {
 }
 .sheet-photo-change:active { transform: scale(0.9); }
 .sheet-photo-change.busy { opacity: 0.7; cursor: progress; }
-.sheet-photo-change.ok { background: #34C759; }
-.sheet-photo-change.err { background: #DC2626; }
+.sheet-photo-change.ok { background: var(--sapin); }
+.sheet-photo-change.err { background: var(--danger); }
 
 /* Bloc bas de la photo : tags + titre */
 .sheet-photo-content {
@@ -1498,7 +1497,7 @@ body {
   font-family: var(--f-display);
   font-size: 27px; font-weight: 400; color: white;
   letter-spacing: -0.5px; line-height: 0.95;
-  text-shadow: 0 2px 18px rgba(31, 61, 51, 0.55);
+  text-shadow: 0 2px 18px rgba(22, 58, 51, 0.55);
 }
 .sheet-section { padding: 18px 20px; border-top: 1px solid var(--sep); }
 .sheet-section-label {
@@ -1512,7 +1511,7 @@ body {
 .sheet-section-label::before {
   content: '';
   width: 14px; height: 2px;
-  background: var(--orange);
+  background: var(--brand);
   border-radius: 2px;
 }
 .sheet-section-text { font-size: 14px; line-height: 1.7; color: var(--ink-2); font-weight: 500; white-space: pre-line; }
@@ -1535,7 +1534,7 @@ body {
 
 /* LOADER */
 .loader-wrap { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 60px 20px; flex-direction: column; }
-.loader { width: 24px; height: 24px; border: 2.5px solid rgba(31, 61, 51, 0.12); border-top-color: var(--orange); border-radius: 50%; animation: spin 0.7s linear infinite; }
+.loader { width: 24px; height: 24px; border: 2.5px solid rgba(22, 58, 51, 0.12); border-top-color: var(--brand); border-radius: 50%; animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .loader-text { font-size: 13px; color: var(--label3); font-weight: 600; }
 @keyframes fadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
@@ -1551,7 +1550,7 @@ body {
   flex: 1; min-width: 0;
   padding: 12px 12px;
   border-radius: var(--radius-sm);
-  border: 1px dashed rgba(31, 61, 51, 0.22);
+  border: 1px dashed rgba(22, 58, 51, 0.22);
   background: var(--paper-3);
   font-family: var(--f); font-size: 13px; font-weight: 800;
   color: var(--ink-2);
@@ -1562,15 +1561,15 @@ body {
 }
 .sheet-action-btn:active { transform: scale(0.98); background: var(--paper); }
 .sheet-action-btn.primary {
-  background: var(--orange);
+  background: var(--brand);
   color: white;
-  border: 1px solid var(--orange);
-  box-shadow: 0 2px 10px rgba(255,107,46,0.30);
+  border: 1px solid var(--brand);
+  box-shadow: 0 2px 10px rgba(248,124,0,0.30);
 }
-.sheet-action-btn.primary:active { background: var(--orange-deep); box-shadow: 0 1px 4px rgba(255,107,46,0.25); }
+.sheet-action-btn.primary:active { background: var(--brand-deep); box-shadow: 0 1px 4px rgba(248,124,0,0.25); }
 .photo-edit-btn.busy { opacity: 0.6; cursor: progress; }
-.photo-edit-btn.ok { background: var(--sapin-soft); color: var(--sapin); border-color: rgba(31, 93, 79, 0.3); }
-.photo-edit-btn.err { background: var(--corail-soft); color: var(--corail); border-color: rgba(226, 91, 74, 0.3); }
+.photo-edit-btn.ok { background: var(--sapin-soft); color: var(--sapin); border-color: rgba(2, 104, 90, 0.3); }
+.photo-edit-btn.err { background: var(--danger-soft); color: var(--danger); border-color: rgba(200, 56, 47, 0.3); }
 
 /* ══════════════════════════
    FORMULAIRE recette
@@ -1598,7 +1597,7 @@ body {
   flex-shrink: 0;
 }
 .form-cancel { color: var(--label3); }
-.form-save { color: var(--orange); font-weight: 900; }
+.form-save { color: var(--brand-ink); font-weight: 900; }
 .form-save:disabled { opacity: 0.5; cursor: progress; }
 
 .form-body { padding: 6px 18px 12px; }
@@ -1633,7 +1632,7 @@ body {
   transition: border-color 0.15s, background 0.15s;
 }
 .form-input:focus, .form-textarea:focus {
-  border-color: var(--orange);
+  border-color: var(--brand);
   background: var(--white);
 }
 .form-textarea {
@@ -1665,10 +1664,10 @@ body {
    par défaut des variables). Toggle au click = la classe change,
    les variables s'appliquent immédiatement, pas besoin de re-render. */
 .form-chip.selected {
-  background:   var(--chip-active-bg, var(--orange));
+  background:   var(--chip-active-bg, var(--brand));
   color:        var(--chip-active-fg, white);
-  border-color: var(--chip-active-bg, var(--orange));
-  box-shadow:   0 2px 8px var(--chip-active-shadow, rgba(255,107,46,0.30));
+  border-color: var(--chip-active-bg, var(--brand));
+  box-shadow:   0 2px 8px var(--chip-active-shadow, rgba(248,124,0,0.30));
 }
 .form-chip.selected > svg { color: inherit; }
 /* heart et thumb-up remplis (vs juste contour) pour ressortir
@@ -1713,9 +1712,9 @@ body {
   font-size: 13px;
 }
 .form-photo-star.active {
-  background: var(--moutarde);
-  border-color: var(--moutarde);
-  box-shadow: 0 2px 8px rgba(245, 166, 35, 0.45);
+  background: var(--brand);
+  border-color: var(--brand);
+  box-shadow: 0 2px 8px rgba(248, 124, 0, 0.45);
 }
 .form-photo-star svg { transition: fill 0.2s; }
 .form-photo-star.active svg { fill: currentColor; }
@@ -1732,7 +1731,7 @@ body {
 .form-photo-add {
   aspect-ratio: 1;
   border-radius: 12px;
-  border: 2px dashed rgba(31, 61, 51, 0.22);
+  border: 2px dashed rgba(22, 58, 51, 0.22);
   background: var(--paper-3);
   font-size: 26px; color: var(--ink-3); font-weight: 300;
   display: flex; align-items: center; justify-content: center;
@@ -1746,9 +1745,9 @@ body {
    bien la distinguer du bouton "galerie" sans bouger la grille. */
 .form-photo-add-url {
   border-style: solid;
-  border-color: rgba(31, 93, 79, 0.30);
+  border-color: rgba(2, 104, 90, 0.30);
   color: var(--sapin);
-  background: rgba(31, 93, 79, 0.06);
+  background: rgba(2, 104, 90, 0.06);
 }
 
 /* Drag & drop des photos */
@@ -1785,8 +1784,8 @@ body {
 .form-delete-btn {
   width: 100%;
   background: none;
-  border: 1.5px solid rgba(226, 91, 74, 0.32);
-  color: var(--corail);
+  border: 1.5px solid rgba(200, 56, 47, 0.32);
+  color: var(--danger);
   font-family: var(--f); font-size: 13px; font-weight: 800;
   padding: 13px 14px;
   border-radius: var(--radius-sm);
@@ -1796,8 +1795,8 @@ body {
 }
 .form-delete-btn:active {
   transform: scale(0.98);
-  background: var(--corail-soft);
-  border-color: rgba(226, 91, 74, 0.55);
+  background: var(--danger-soft);
+  border-color: rgba(200, 56, 47, 0.55);
 }
 .form-delete-btn.busy { opacity: 0.6; cursor: progress; }
 
@@ -1826,9 +1825,9 @@ body {
 .form-chip-week.selected .form-chip-week-emoji { color: white !important; }
 .form-chip-week-num { font-size: 10px; font-weight: 800; color: var(--label2); letter-spacing: 0.02em; }
 .form-chip-week.selected {
-  background: var(--orange);
-  border-color: var(--orange);
-  box-shadow: 0 2px 8px rgba(255,107,46,0.30);
+  background: var(--brand);
+  border-color: var(--brand);
+  box-shadow: 0 2px 8px rgba(248,124,0,0.30);
 }
 .form-chip-week.selected .form-chip-week-num { color: white; }
 
@@ -1842,7 +1841,7 @@ body {
    interactifs, uniquement à la navigation clavier (:focus-visible,
    pas au tap tactile). */
 :focus-visible {
-  outline: 3px solid var(--orange);
+  outline: 3px solid var(--brand);
   outline-offset: 2px;
   border-radius: 4px;
 }

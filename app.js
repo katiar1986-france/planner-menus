@@ -32,15 +32,22 @@ function saison(w){
   if(w>=40 && w<=52) return 'Automne';
   return 'Hiver';
 }
-// Saisons : couleurs naturalistes + pictos évocateurs.
-// Hiver→bleu glacier, Printemps→vert clair, Été→jaune-orange, Automne→terracotta.
-// solidText = couleur du texte quand on pose une pill en aplat plein
-// (blanc partout sauf Été qui demande du texte sombre sur fond jaune).
+// Palette resserrée : miroir JS des tokens de styles.css (:root).
+// Les valeurs doivent rester en hex, hexToRgbTriplet() en dépend.
+const PAL={
+  brand:'#F87C00', onBrand:'#FFFFFF',
+  sapin:'#02685A',
+  sable:'#F1E7D6',
+  ink:'#163A33', ink3:'#8C9690',
+};
+// Saisons : plus d'aplats, seulement des repères. La couleur de la
+// saison ne vit que dans l'icône et le texte des pills, posés sur le
+// sable neutre (bgSolid). Contraste texte/sable ≥ 4.5.
 const SM={
-  Hiver:    {iconName:'snowflake', color:'#1E5F90', bg:'rgba(46, 123, 184, 0.16)', bgSolid:'#2E7BB8', solidText:'#FFFFFF'},
-  Printemps:{iconName:'flower',    color:'#3F7F23', bg:'rgba(111, 174, 61, 0.18)', bgSolid:'#6FAE3D', solidText:'#FFFFFF'},
-  Été:      {iconName:'sun',       color:'#B68500', bg:'rgba(242, 188, 26, 0.22)', bgSolid:'#F2BC1A', solidText:'#1F3D33'},
-  Automne:  {iconName:'mapleLeaf', color:'#9C4828', bg:'rgba(194, 100, 71, 0.16)', bgSolid:'#C26447', solidText:'#FFFFFF'},
+  Hiver:    {iconName:'snowflake', color:'#2A6494', bg:'rgba(42, 100, 148, 0.10)', bgSolid:PAL.sable, solidText:'#2A6494'},
+  Printemps:{iconName:'flower',    color:'#3F6F22', bg:'rgba(63, 111, 34, 0.10)',  bgSolid:PAL.sable, solidText:'#3F6F22'},
+  Été:      {iconName:'sun',       color:'#855B00', bg:'rgba(133, 91, 0, 0.10)',   bgSolid:PAL.sable, solidText:'#855B00'},
+  Automne:  {iconName:'mapleLeaf', color:'#A54A2E', bg:'rgba(165, 74, 46, 0.10)',  bgSolid:PAL.sable, solidText:'#A54A2E'},
 };
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -255,7 +262,8 @@ function imgOrPlaceholder(r, imgClass){
   return `<div class="${imgClass} img-placeholder" role="img" aria-label="${alt}"><span class="ph-emoji" aria-hidden="true">${recipeEmoji(r)}</span></div>`;
 }
 
-// Type de plat → emoji descriptif + APLAT plein (couleur saturée + texte blanc).
+// Type de plat → emoji descriptif sur tag sable neutre : l'emoji porte
+// la couleur, on ne multiplie plus les aplats.
 // Mapping demandé par Katia : on remet les emojis sur les types
 // (lecture fun et immédiate) tout en gardant les SVG sur les saisons
 // (signature visuelle large).
@@ -263,50 +271,42 @@ function imgOrPlaceholder(r, imgClass){
 function typeStyle(types){
   const ty = (types||[]).join(' ');
   if (ty.includes('Quiche') || ty.includes('Tarte') || ty.includes('Cake'))
-    return { label:'🥧 Quiche',   bg:'#F2BC1A', color:'#FFFFFF' };  // moutarde
+    return { label:'🥧 Quiche',   bg:PAL.sable, color:PAL.ink };
   if (ty.includes('Soupe'))
-    return { label:'🍲 Soupe',    bg:'#C26447', color:'#FFFFFF' };  // terracotta
+    return { label:'🍲 Soupe',    bg:PAL.sable, color:PAL.ink };
   if (ty.includes('Salade'))
-    return { label:'🥗 Salade',   bg:'#6FAE3D', color:'#FFFFFF' };  // vert clair
+    return { label:'🥗 Salade',   bg:PAL.sable, color:PAL.ink };
   if (ty.includes('Entrée') || ty.includes('Entree'))
-    return { label:'🥒 Entrée',   bg:'#94A66B', color:'#FFFFFF' };  // vert sauge
+    return { label:'🥒 Entrée',   bg:PAL.sable, color:PAL.ink };
   if (ty.includes('Dessert'))
-    return { label:'🍧 Dessert',  bg:'#D6403B', color:'#FFFFFF' };  // rouge
+    return { label:'🍧 Dessert',  bg:PAL.sable, color:PAL.ink };
   if (ty.includes('Tartine'))
-    return { label:'🥪 Tartines', bg:'#F2BC1A', color:'#FFFFFF' };  // moutarde
+    return { label:'🥪 Tartines', bg:PAL.sable, color:PAL.ink };
   if (ty.includes('Goûter') || ty.includes('Gouter'))
-    return { label:'🥞 Goûter',   bg:'#F2BC1A', color:'#FFFFFF' };  // moutarde
+    return { label:'🥞 Goûter',   bg:PAL.sable, color:PAL.ink };
   if (ty.includes('Mercredi'))
-    return { label:'🥩 Mercredi', bg:'#D6403B', color:'#FFFFFF' };  // rouge
+    return { label:'🥩 Mercredi', bg:PAL.sable, color:PAL.ink };
   if (ty.includes('Dimanche'))
-    return { label:'🥘 Dimanche', bg:'#C26447', color:'#FFFFFF' };  // terracotta
+    return { label:'🥘 Dimanche', bg:PAL.sable, color:PAL.ink };
   // "Plat", "Plat complet", "Plat complet végé/vegan" → tous mappés en 🍲 Plat.
-  return   { label:'🍲 Plat',     bg:'#FF6B2E', color:'#FFFFFF' };  // orange
+  return   { label:'🍲 Plat',     bg:PAL.sable, color:PAL.ink };
 }
-// Régime → APLAT plein (cf brief Katia).
-//   Végé    = vert clair    Vegan = vert sauge   Poisson = bleu
-//   Viande  = rouge          Flexi = orange
+// Régime : sapin pour le végétal (Végé, Vegan), sable neutre sinon.
 function regimeStyle(r){
-  const m = {
-    'Végé':    {bg:'#6FAE3D', c:'#FFFFFF'},
-    'Vegan':   {bg:'#94A66B', c:'#FFFFFF'},
-    'Poisson': {bg:'#2E7BB8', c:'#FFFFFF'},
-    'Viande':  {bg:'#D6403B', c:'#FFFFFF'},
-    'Flexi':   {bg:'#FF6B2E', c:'#FFFFFF'},
-  };
-  return m[r] || {bg:'#8C9690', c:'#FFFFFF'};
+  if (r === 'Végé' || r === 'Vegan') return {bg:PAL.sapin, c:'#FFFFFF'};
+  return {bg:PAL.sable, c:PAL.ink};
 }
 // Source unique de vérité pour les 4 avis. Tous les rendus (badge rond,
 // pill allongée, chip formulaire) se construisent à partir de avisInfo().
 function avisInfo(a){
   if (a === '❤️ Coup de coeur')
-    return { iconName:'heart',          label:'Coup de cœur',  bg:'#D6403B', color:'#FFFFFF',         cls:'avis-coeur'   };
+    return { iconName:'heart',          label:'Coup de cœur',  bg:PAL.brand, color:PAL.onBrand,       cls:'avis-coeur'   };
   if (a === '✅ Testé et approuvé')
-    return { iconName:'thumbUp',        label:'Testé',         bg:'#2E7BB8', color:'#FFFFFF',         cls:'avis-approuve'};
+    return { iconName:'thumbUp',        label:'Testé',         bg:PAL.sapin, color:'#FFFFFF',         cls:'avis-approuve'};
   if (a === '🤔 Ca passe toujours')
-    return { iconName:'questionSolid',  label:'Mitigé',        bg:'#F2BC1A', color:'#1F3D33',         cls:'avis-mitige'  };
+    return { iconName:'questionSolid',  label:'Mitigé',        bg:PAL.sable, color:PAL.ink,           cls:'avis-mitige'  };
   if (a === '🤢 A remplacer')
-    return { iconName:'faceFrown',      label:'À remplacer',   bg:'#8C9690', color:'#FFFFFF',         cls:'avis-rejet'   };
+    return { iconName:'faceFrown',      label:'À remplacer',   bg:PAL.ink3,  color:'#FFFFFF',         cls:'avis-rejet'   };
   return null;
 }
 // Badge rond 26-28px (vu sur cards de recette).
@@ -590,7 +590,7 @@ function buildSemaines(){
   const heroUrl = heroFromRecipe ? getPhoto(heroFromRecipe) : getSeasonPackPhoto(s, w);
   const heroMarkup = heroUrl
     ? `<img class="week-hero-img" src="${heroUrl}" alt="" loading="lazy" decoding="async">`
-    : `<div class="week-hero-img img-placeholder ph-season" style="background:${sm.bgSolid}">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
+    : `<div class="week-hero-img img-placeholder ph-season">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
   const label=weekLabel(w);
 
   // Eyebrow + sub (date)
@@ -674,7 +674,7 @@ function buildSemaines(){
           <div class="card-title">${escHtml(r.titre)}</div>
           <div class="card-meta">
             ${rs?`<span class="card-tag" style="background:${rs.bg};color:${rs.c}">${r.regime}</span>`:''}
-            ${r.cuisine?`<span class="card-tag" style="background:rgba(0,0,0,0.06);color:#555">${escHtml(r.cuisine)}</span>`:''}
+            ${r.cuisine?`<span class="card-tag" style="background:var(--sable);color:var(--ink-2)">${escHtml(r.cuisine)}</span>`:''}
           </div>
         </div>
       </div>`;
@@ -726,7 +726,7 @@ function buildCatalogue(){
 
 function renderCat(items){
   const g=document.getElementById('cat-grid');
-  if(!items.length){g.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px;color:#aaa;font-size:14px;font-weight:600">Aucune recette trouvée</div>';return;}
+  if(!items.length){g.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--label3);font-size:14px;font-weight:600">Aucune recette trouvée</div>';return;}
   g.innerHTML=items.map((r,i)=>{
     const ts=typeStyle(r.type_plat);
     const rs=r.regime?regimeStyle(r.regime):null;
@@ -1035,7 +1035,7 @@ async function uploadAndAppendPhoto(file, recetteId, currentPhotos){
 // ── Gestion des photos dans le formulaire ──────────────────────────────
 function formPhotosHTML(r, isNew){
   if (isNew) {
-    return `<div style="padding:14px;color:var(--label3);font-size:12px;text-align:center;background:#FAFAF6;border-radius:var(--radius-sm);border:1px dashed rgba(0,0,0,0.1)">
+    return `<div style="padding:14px;color:var(--label3);font-size:12px;text-align:center;background:var(--paper-3);border-radius:var(--radius-sm);border:1px dashed var(--sable-deep)">
       💡 Enregistre la recette d'abord, puis tu pourras ajouter des photos depuis la fiche
     </div>`;
   }
@@ -1994,10 +1994,10 @@ function renderYearCalendar(){
       // Donne à la grille annuelle 13×4 cellules colorées par saison.
       const imgMarkup = photoUrl
         ? `<img class="year-cell-img" src="${photoUrl}" loading="lazy">`
-        : `<div class="year-cell-empty" style="background:${sm.bgSolid}">${seasonIcon(s.name,{size:28,stroke:1.6,color:'rgba(255,255,255,0.85)'})}</div>`;
+        : `<div class="year-cell-empty" style="background:${sm.bgSolid}">${seasonIcon(s.name,{size:28,stroke:1.6,color:sm.color})}</div>`;
       // CSS variables saison sur chaque cellule → le rendu .current
       // utilise sa propre couleur (pas l'orange générique).
-      const cellVars = `--cell-tint:${sm.bgSolid};--cell-tint-dark:${sm.color}`;
+      const cellVars = `--cell-tint:${PAL.brand};--cell-tint-dark:${sm.color}`;
       html += `<button class="${cls.join(' ')}" style="${cellVars}" onclick="yearCellClick(${w})">
         <div class="year-cell-img-wrap">${imgMarkup}</div>
         <div class="year-cell-body">
@@ -2054,7 +2054,7 @@ function buildWeekSheetHTML(w){
   const heroUrl = heroFromRecipe ? getPhoto(heroFromRecipe) : getSeasonPackPhoto(s, w);
   const heroMarkup = heroUrl
     ? `<img class="week-hero-img" src="${heroUrl}" alt="" loading="lazy" decoding="async">`
-    : `<div class="week-hero-img img-placeholder ph-season" style="background:${sm.bgSolid}">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
+    : `<div class="week-hero-img img-placeholder ph-season">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
   const label = weekLabel(w);
   let eyebrow, sub;
   if (w === cur) {
@@ -2129,7 +2129,7 @@ function buildWeekSheetHTML(w){
           <div class="card-title">${escHtml(r.titre)}</div>
           <div class="card-meta">
             ${rs ? `<span class="card-tag" style="background:${rs.bg};color:${rs.c}">${r.regime}</span>` : ''}
-            ${r.cuisine ? `<span class="card-tag" style="background:rgba(0,0,0,0.06);color:#555">${escHtml(r.cuisine)}</span>` : ''}
+            ${r.cuisine ? `<span class="card-tag" style="background:var(--sable);color:var(--ink-2)">${escHtml(r.cuisine)}</span>` : ''}
           </div>
         </div>
       </div>`;
@@ -2347,22 +2347,22 @@ function renderStats(){
   function pct(n, total){ return total ? Math.round(n / total * 100) : 0; }
 
   let html = `<div class="stats-overview">
-    <div class="stats-card stats-card-orange">
+    <div class="stats-card stats-card-neutral">
       <div class="stats-card-value">${total}</div>
       <div class="stats-card-label">Recettes</div>
       <div class="stats-card-sub">dans le catalogue</div>
     </div>
-    <div class="stats-card stats-card-sapin">
+    <div class="stats-card stats-card-neutral">
       <div class="stats-card-value">${totalPlanifiees}</div>
       <div class="stats-card-label">Planifiées</div>
       <div class="stats-card-sub">${pct(totalPlanifiees, total)}% du catalogue</div>
     </div>
-    <div class="stats-card stats-card-moutarde">
+    <div class="stats-card stats-card-sapin">
       <div class="stats-card-value">${totalCuisinees}</div>
       <div class="stats-card-label">Cuisinées ${icon('check',{size:12,stroke:2.6})}</div>
       <div class="stats-card-sub">au moins 1 fois</div>
     </div>
-    <div class="stats-card stats-card-corail">
+    <div class="stats-card stats-card-brand">
       <div class="stats-card-value">${totalCoupsCoeur}</div>
       <div class="stats-card-label">${icon('heart',{size:12,stroke:1.4})} Coups de cœur</div>
       <div class="stats-card-sub">${coupsCoeurPrevus} prévus, ${totalCoupsCoeur - coupsCoeurPrevus} en attente</div>
@@ -2393,7 +2393,7 @@ function renderStats(){
   if (coupsAttente.length) {
     html += `<div class="stats-section">
       <div class="stats-section-head">
-        <span class="stats-section-title-ic">${icon('heart',{size:14,stroke:1.5,color:'#E25B4A'})}<span>Coups de cœur en attente</span></span>
+        <span class="stats-section-title-ic">${icon('heart',{size:14,stroke:1.5,color:PAL.brand})}<span>Coups de cœur en attente</span></span>
         <span class="stats-section-sub">${coupsAttente.length}</span>
       </div>
       <div class="stats-mini-cards">`;
@@ -2566,15 +2566,15 @@ function chipsHTML(field, options, selected, multi, kind){
 
       let iconHTML = '';
       // Couleurs cibles selon kind (fallback orange si rien ne matche).
-      let bg = '#FF6B2E', fg = '#FFFFFF', shadow = '255,107,46';
+      let bg = PAL.brand, fg = PAL.onBrand, shadow = hexToRgbTriplet(PAL.brand);
 
       if (kind === 'saison') {
         const sm = SM[value];
         if (sm) {
           iconHTML = seasonIcon(value, { size:13, stroke:2 });
-          bg = sm.bgSolid;
-          fg = sm.solidText;
-          shadow = hexToRgbTriplet(sm.bgSolid);
+          bg = PAL.sapin;
+          fg = '#FFFFFF';
+          shadow = hexToRgbTriplet(PAL.sapin);
         }
       } else if (kind === 'type') {
         const ts = typeStyle([value]);
@@ -2602,7 +2602,7 @@ function chipsHTML(field, options, selected, multi, kind){
   }</div>`;
 }
 
-// Petit helper : "#FF6B2E" → "255,107,46" pour bâtir des rgba() à la volée.
+// Petit helper : "#F87C00" → "255,107,46" pour bâtir des rgba() à la volée.
 function hexToRgbTriplet(hex){
   const h = (hex || '').replace('#','').trim();
   if (h.length === 3) {
