@@ -931,7 +931,7 @@ function openSheet(id){
       <div class="fiche-title">${escHtml(r.titre)}</div>
       <div class="fiche-stats">
         <div><span style="color:${tone.ink}">${icon('utensils',{size:20,stroke:1.7})}</span><b>${tone.label}</b>Type</div>
-        <div><span style="color:${rs?rs.bg:'var(--ink-3)'}">${icon('sparkles',{size:20,stroke:1.7})}</span><b>${escHtml(r.regime||'–')}</b>Régime</div>
+        <div><span style="color:${rs?rs.c:'var(--ink-3)'}">${icon('sparkles',{size:20,stroke:1.7})}</span><b>${escHtml(r.regime||'–')}</b>Régime</div>
         <div><span style="color:var(--brand)">${(r.saison||[])[0]&&SM[(r.saison||[])[0]]?seasonIcon((r.saison||[])[0],{size:20,stroke:1.7}):icon('calendar',{size:20,stroke:1.7})}</span><b>${escHtml((r.saison||[]).length>1?(r.saison||[]).length+' saisons':((r.saison||[])[0]||'Toute l\'année'))}</b>Saison</div>
         ${(()=>{const ai=avisInfo(r.avis);return `<div><span style="color:${ai?(ai.cls==='avis-mitige'?PAL.jaune.ink:ai.bg):'var(--ink-3)'}">${icon(ai?ai.iconName:'questionCircle',{size:20,stroke:1.7,cls:ai&&ai.iconName==='heart'?'fill-cur':''})}</span><b>${ai?ai.label:'Pas testé'}</b>Avis</div>`})()}
       </div>
