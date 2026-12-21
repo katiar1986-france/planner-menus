@@ -14,7 +14,10 @@
      L'orange du logo est la seule couleur d'action ; le noir porte
      le bouton +. Les couleurs de sens (saisons, types, régimes, avis)
      sont gardées mais rajeunies : vives en aplat, pastel en fond de
-     pastille. Chaque teinte a 3 tons : vif / -soft (fond) / -ink (texte). */
+     pastille. Chaque teinte a 3 tons : vif / -soft (fond) / -ink (texte).
+     Règle d'harmonie : une pastille (type, régime, saison) = fond -soft
+     + texte -ink, même forme partout ; un chip sélectionné = aplat vif.
+     Aucun ton marron : les -ink restent saturés. */
   --paper:    #F6F6F8;   /* fond app */
   --paper-2:  #FFFFFF;   /* surfaces / cards */
   --paper-3:  #F1F1F4;   /* zones inset (search, textareas) */
@@ -33,7 +36,7 @@
   /* Action : orange du logo */
   --brand:       #F87C00;
   --brand-deep:  #E06A00;
-  --brand-ink:   #A84E00;
+  --brand-ink:   #F06A00;  /* texte orange : reste orange, jamais marron */
   --brand-light: #FFB061;
   --brand-soft:  #FFF1E4;
   --on-brand:    #FFFFFF;
@@ -41,8 +44,8 @@
   /* Couleurs de sens */
   --bleu:   #2F7BEA; --bleu-soft:   #EAF2FE; --bleu-ink:   #1D5BB8;
   --vert:   #22A55A; --vert-soft:   #E6F6EC; --vert-ink:   #17793F;
-  --jaune:  #F5B70A; --jaune-soft:  #FFF5D6; --jaune-ink:  #8A6400;
-  --brique: #E5533A; --brique-soft: #FDECE7; --brique-ink: #B73A24;
+  --jaune:  #F5B70A; --jaune-soft:  #FFF4CC; --jaune-ink:  #C98F00;
+  --brique: #F2552C; --brique-soft: #FEEBE5; --brique-ink: #D9401A;
   --rose:   #EC4C8B; --rose-soft:   #FDE9F1; --rose-ink:   #B8306A;
   --violet: #8B5CF6; --violet-soft: #F1ECFE; --violet-ink: #6D3FD9;
   --teal:   #14A89B; --teal-soft:   #E3F6F4; --teal-ink:   #0E7C72;
@@ -192,7 +195,7 @@ body {
 #btn-semaines.active .nav-icon,  #btn-semaines.active .nav-label,
 #btn-planning.active .nav-icon,  #btn-planning.active .nav-label,
 #btn-courses.active .nav-icon,   #btn-courses.active .nav-label,
-#btn-catalogue.active .nav-icon, #btn-catalogue.active .nav-label { color: var(--brand-ink); }
+#btn-catalogue.active .nav-icon, #btn-catalogue.active .nav-label { color: var(--brand); }
 #btn-semaines.active::before, #btn-planning.active::before,
 #btn-courses.active::before,  #btn-catalogue.active::before      { background: var(--brand-soft); }
 
@@ -205,20 +208,18 @@ body {
 .fab {
   width: 52px; height: 52px;
   border-radius: 50%;
-  background: var(--noir);
+  background: var(--brand);
   border: none; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
-  /* Bouton + noir, comme les apps food actuelles : contraste net
-     avec l'orange de la nav active. */
   box-shadow:
-    0 6px 18px rgba(22,22,29,0.30),
+    0 6px 18px rgba(248,124,0,0.40),
     0 2px 6px rgba(22, 22, 29, 0.18),
     inset 0 1px 0 rgba(255,255,255,0.22);
   position: relative;
   top: -14px;
   transition: transform 0.12s, box-shadow 0.12s;
 }
-.fab:active { transform: scale(0.91); box-shadow: 0 2px 8px rgba(22,22,29,0.25); }
+.fab:active { transform: scale(0.91); box-shadow: 0 2px 8px rgba(248,124,0,0.3); }
 .fab svg { display: block; }
 
 /* ══════════════════════════
@@ -304,9 +305,8 @@ body {
 .week-hero-tags { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
 .saison-tag, .count-tag {
   display: inline-flex; align-items: center; gap: 5px;
-  padding: 5px 11px; border-radius: 20px;
-  font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 800; text-transform: none; letter-spacing: 0;
 }
 .saison-tag svg { flex-shrink: 0; }
 .count-tag {
@@ -528,9 +528,9 @@ body {
 .sheet-photo.img-placeholder .ph-emoji { font-size: 82px; }
 .card-type-badge {
   position: absolute; bottom: 12px; left: 12px;
-  padding: 5px 11px; border-radius: 10px;
-  font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.30);
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 800; text-transform: none; letter-spacing: 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.20);
 }
 .card-body { padding: 14px 16px 16px; }
 .card-title {
@@ -540,9 +540,8 @@ body {
 }
 .card-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .card-tag {
-  font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 8px;
-  text-transform: uppercase; letter-spacing: 0.04em;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 800; text-transform: none; letter-spacing: 0;
 }
 
 /* Empty state */
@@ -1161,7 +1160,7 @@ body {
   width: 100%; height: 100%; object-fit: cover;
   display: block; background: #eee;
 }
-.sugg-card-img.img-placeholder { background: linear-gradient(135deg, #F5E6D8 0%, #ECD4BC 60%, #E5C8A8 100%); }
+.sugg-card-img.img-placeholder { background: linear-gradient(135deg, #FFF6EC 0%, #FFE9D3 100%); }
 .sugg-card-img.img-placeholder .ph-emoji { font-size: 36px; opacity: 0.8; }
 .sugg-card-avis {
   position: absolute; top: 6px; right: 6px;
@@ -1471,8 +1470,8 @@ body {
   margin-bottom: 10px;
 }
 .sheet-photo-tag {
-  padding: 4px 10px; border-radius: 8px;
-  font-size: 11px; font-weight: 800;
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 800; text-transform: none; letter-spacing: 0;
   white-space: nowrap;
   background: rgba(255,255,255,0.96);
   color: var(--ink-2);
@@ -1481,7 +1480,7 @@ body {
   box-shadow: 0 1px 4px rgba(0,0,0,0.15);
 }
 .sheet-photo-tag svg { flex-shrink: 0; }
-/* Variante "aplat plein" : pill colorée saturée (type de plat + régime). */
+/* Variante colorée (type de plat + régime) : pastel, posée sur la photo. */
 .sheet-photo-tag.tag-solid {
   -webkit-backdrop-filter: none; backdrop-filter: none;
   box-shadow: 0 2px 6px rgba(0,0,0,0.25);
@@ -1518,9 +1517,8 @@ body {
 }
 .week-mini {
   display: inline-flex; align-items: center; justify-content: center;
-  padding: 4px 9px; border-radius: 8px;
-  font-size: 11px; font-weight: 900; letter-spacing: 0.04em;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.10);
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 800; text-transform: none; letter-spacing: 0;
   font-family: var(--f);
 }
 .sheet-pb { height: calc(var(--safe-bottom) + 24px); }

@@ -37,17 +37,17 @@ function saison(w){
 // ink (texte sur le pastel). Valeurs en hex : hexToRgbTriplet() en dépend.
 const C = (c, soft, ink) => ({c, soft, ink});
 const PAL={
-  brand:'#F87C00', onBrand:'#FFFFFF', brandSoft:'#FFF1E4', brandInk:'#A84E00',
+  brand:'#F87C00', onBrand:'#FFFFFF', brandSoft:'#FFF1E4', brandInk:'#F06A00',
   ink:'#16161D', ink3:'#A1A1AC', neutre:'#F1F1F4',
   bleu:   C('#2F7BEA','#EAF2FE','#1D5BB8'),
   vert:   C('#22A55A','#E6F6EC','#17793F'),
-  jaune:  C('#F5B70A','#FFF5D6','#8A6400'),
-  brique: C('#E5533A','#FDECE7','#B73A24'),
+  jaune:  C('#F5B70A','#FFF4CC','#C98F00'),
+  brique: C('#F2552C','#FEEBE5','#D9401A'),
   rose:   C('#EC4C8B','#FDE9F1','#B8306A'),
   violet: C('#8B5CF6','#F1ECFE','#6D3FD9'),
   teal:   C('#14A89B','#E3F6F4','#0E7C72'),
   rouge:  C('#E5484D','#FDEBEC','#B8282E'),
-  orange: C('#F87C00','#FFF1E4','#A84E00'),
+  orange: C('#F87C00','#FFF1E4','#F06A00'),
 };
 // Saisons : couleurs de sens conservées, rajeunies.
 // color = texte sur pastel, bg = pastel, bgSolid = aplat vif.
@@ -281,31 +281,33 @@ function imgOrPlaceholder(r, imgClass){
 function typeStyle(types){
   const ty = (types||[]).join(' ');
   if (ty.includes('Quiche') || ty.includes('Tarte') || ty.includes('Cake'))
-    return { label:'🥧 Quiche', bg:PAL.jaune.soft, color:PAL.jaune.ink };
+    return { label:'🥧 Quiche', bg:PAL.jaune.soft, color:PAL.jaune.ink, solid:PAL.jaune.c };
   if (ty.includes('Soupe'))
-    return { label:'🍲 Soupe', bg:PAL.brique.soft, color:PAL.brique.ink };
+    return { label:'🍲 Soupe', bg:PAL.brique.soft, color:PAL.brique.ink, solid:PAL.brique.c };
   if (ty.includes('Salade'))
-    return { label:'🥗 Salade', bg:PAL.vert.soft, color:PAL.vert.ink };
+    return { label:'🥗 Salade', bg:PAL.vert.soft, color:PAL.vert.ink, solid:PAL.vert.c };
   if (ty.includes('Entrée') || ty.includes('Entree'))
-    return { label:'🥒 Entrée', bg:PAL.teal.soft, color:PAL.teal.ink };
+    return { label:'🥒 Entrée', bg:PAL.teal.soft, color:PAL.teal.ink, solid:PAL.teal.c };
   if (ty.includes('Dessert'))
-    return { label:'🍧 Dessert', bg:PAL.rose.soft, color:PAL.rose.ink };
+    return { label:'🍧 Dessert', bg:PAL.rose.soft, color:PAL.rose.ink, solid:PAL.rose.c };
   if (ty.includes('Tartine'))
-    return { label:'🥪 Tartines', bg:PAL.jaune.soft, color:PAL.jaune.ink };
+    return { label:'🥪 Tartines', bg:PAL.jaune.soft, color:PAL.jaune.ink, solid:PAL.jaune.c };
   if (ty.includes('Goûter') || ty.includes('Gouter'))
-    return { label:'🥞 Goûter', bg:PAL.jaune.soft, color:PAL.jaune.ink };
+    return { label:'🥞 Goûter', bg:PAL.jaune.soft, color:PAL.jaune.ink, solid:PAL.jaune.c };
   if (ty.includes('Mercredi'))
-    return { label:'🥩 Mercredi', bg:PAL.rouge.soft, color:PAL.rouge.ink };
+    return { label:'🥩 Mercredi', bg:PAL.rouge.soft, color:PAL.rouge.ink, solid:PAL.rouge.c };
   if (ty.includes('Dimanche'))
-    return { label:'🥘 Dimanche', bg:PAL.violet.soft, color:PAL.violet.ink };
+    return { label:'🥘 Dimanche', bg:PAL.violet.soft, color:PAL.violet.ink, solid:PAL.violet.c };
   // "Plat", "Plat complet", "Plat complet végé/vegan" → tous mappés en 🍲 Plat.
-  return   { label:'🍲 Plat', bg:PAL.orange.soft, color:PAL.orange.ink };
+  return   { label:'🍲 Plat', bg:PAL.orange.soft, color:PAL.orange.ink, solid:PAL.orange.c };
 }
-// Régime → aplat vif, texte blanc.
+// Régime → même pastille que les types (fond soft, texte ink).
+// solid = aplat vif du chip sélectionné (filtres, formulaire).
 //   Végé = vert   Vegan = teal   Poisson = bleu   Viande = rouge   Flexi = violet
+const REGIME_TEINTE = {Végé:'vert', Vegan:'teal', Poisson:'bleu', Viande:'rouge', Flexi:'violet'};
 function regimeStyle(r){
-  const m = {Végé:'vert', Vegan:'teal', Poisson:'bleu', Viande:'rouge', Flexi:'violet'};
-  return m[r] ? {bg:PAL[m[r]].c, c:'#FFFFFF'} : {bg:PAL.ink3, c:'#FFFFFF'};
+  const t = PAL[REGIME_TEINTE[r]];
+  return t ? {bg:t.soft, c:t.ink, solid:t.c} : {bg:PAL.neutre, c:'#5F5F6B', solid:PAL.ink3};
 }
 // Source unique de vérité pour les 4 avis. Tous les rendus (badge rond,
 // pill allongée, chip formulaire) se construisent à partir de avisInfo().
@@ -637,7 +639,7 @@ function buildSemaines(){
         <div class="week-hero-title">${label}</div>
         <div class="week-hero-sub">${sub}</div>
         <div class="week-hero-tags">
-          <span class="saison-tag" style="background:${sm.bgSolid};color:${sm.solidText}">${seasonIcon(s,{size:11,stroke:2.2})}<span>${s}</span></span>
+          <span class="saison-tag" style="background:${sm.bg};color:${sm.color}">${seasonIcon(s,{size:11,stroke:2.2})}<span>${s}</span></span>
           ${items.length?`<span class="count-tag">${countLabel}</span>`:''}
         </div>
       </div>
@@ -870,7 +872,7 @@ function openSheet(id){
       <div class="sheet-pill-row">
         ${(r.saison||[]).length ? (r.saison||[]).map(s => {
           const psm = SM[s]; if (!psm) return '';
-          return `<span class="saison-tag" style="background:${psm.bgSolid};color:${psm.solidText}">${seasonIcon(s,{size:12,stroke:2})}<span>${s}</span></span>`;
+          return `<span class="saison-tag" style="background:${psm.bg};color:${psm.color}">${seasonIcon(s,{size:12,stroke:2})}<span>${s}</span></span>`;
         }).join('') : '<span class="sheet-pill-empty">Toutes saisons</span>'}
       </div>
     </div>
@@ -881,7 +883,7 @@ function openSheet(id){
           const w = WM[lbl] || parseInt((lbl.match(/\d+/) || [0])[0], 10);
           if (!w) return '';
           const ws = saison(w), wsm = SM[ws];
-          return `<span class="week-mini" style="background:${wsm.bgSolid};color:${wsm.solidText}" title="${ws}">S${String(w).padStart(2,'0')}</span>`;
+          return `<span class="week-mini" style="background:${wsm.bg};color:${wsm.color}" title="${ws}">S${String(w).padStart(2,'0')}</span>`;
         }).join('') : '<span class="sheet-pill-empty">Aucune semaine planifiée</span>'}
       </div>
     </div>
@@ -2096,7 +2098,7 @@ function buildWeekSheetHTML(w){
         <div class="week-hero-title">${label}</div>
         <div class="week-hero-sub">${sub}</div>
         <div class="week-hero-tags">
-          <span class="saison-tag" style="background:${sm.bgSolid};color:${sm.solidText}">${seasonIcon(s,{size:11,stroke:2.2})}<span>${s}</span></span>
+          <span class="saison-tag" style="background:${sm.bg};color:${sm.color}">${seasonIcon(s,{size:11,stroke:2.2})}<span>${s}</span></span>
           ${items.length ? `<span class="count-tag">${countLabel}</span>` : ''}
         </div>
       </div>
@@ -2590,12 +2592,12 @@ function chipsHTML(field, options, selected, multi, kind){
       } else if (kind === 'type') {
         const ts = typeStyle([value]);
         label = ts.label;  // emoji 🥧/🥗/... intégré
-        bg = ts.bg; fg = ts.color;
-        shadow = hexToRgbTriplet(ts.bg);
+        bg = ts.solid; fg = '#FFFFFF';
+        shadow = hexToRgbTriplet(ts.solid);
       } else if (kind === 'regime') {
         const rs = regimeStyle(value);
-        bg = rs.bg; fg = rs.c;
-        shadow = hexToRgbTriplet(rs.bg);
+        bg = rs.solid; fg = '#FFFFFF';
+        shadow = hexToRgbTriplet(rs.solid);
       } else if (kind === 'avis') {
         const info = avisInfo(value);
         if (info) {
