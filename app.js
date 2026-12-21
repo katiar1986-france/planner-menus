@@ -739,7 +739,7 @@ function buildCatalogue(){
 
 function renderCat(items){
   const g=document.getElementById('cat-grid');
-  if(!items.length){g.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--label3);font-size:14px;font-weight:600">Aucune recette trouvée</div>';return;}
+  if(!items.length){g.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--label3);font-size:var(--fs-small);font-weight:600">Aucune recette trouvée</div>';return;}
   g.innerHTML=items.map((r,i)=>{
     const ts=typeStyle(r.type_plat);
     const rs=r.regime?regimeStyle(r.regime):null;
@@ -1048,7 +1048,7 @@ async function uploadAndAppendPhoto(file, recetteId, currentPhotos){
 // ── Gestion des photos dans le formulaire ──────────────────────────────
 function formPhotosHTML(r, isNew){
   if (isNew) {
-    return `<div style="padding:14px;color:var(--label3);font-size:12px;text-align:center;background:var(--paper-3);border-radius:var(--radius-sm);border:1px dashed var(--sable-deep)">
+    return `<div style="padding:14px;color:var(--label3);font-size:var(--fs-micro);text-align:center;background:var(--paper-3);border-radius:var(--radius-sm);border:1px dashed var(--sable-deep)">
       💡 Enregistre la recette d'abord, puis tu pourras ajouter des photos depuis la fiche
     </div>`;
   }
@@ -2857,5 +2857,5 @@ async function saveRecipe(recetteId){
 
 init().catch(e=>{
   console.error(e);
-  document.getElementById('loader-s').innerHTML='<div style="padding:40px;text-align:center;color:red;font-size:13px;font-weight:600">Erreur de connexion</div>';
+  document.getElementById('loader-s').innerHTML='<div style="padding:40px;text-align:center;color:red;font-size:var(--fs-small);font-weight:600">Erreur de connexion</div>';
 });
