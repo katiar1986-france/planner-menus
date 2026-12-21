@@ -111,6 +111,7 @@ const ICONS = {
   faceFrown: '<path d="M15.182 16.318A4.486 4.486 0 0 0 12.016 15a4.486 4.486 0 0 0-3.198 1.318M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.008h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.008h-.008V9.75Z"/>',
   utensils: '<path d="M6 3v18m0-18c0 2 2 2 2 4v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7c0-2 2-2 2-4M18 3l-2 10h4l-2-10v18"/>',
   // Misc
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/>',
   search: '<path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>',
   arrowUpRight: '<path d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"/>',
   arrowLeft: '<path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>',
@@ -334,6 +335,54 @@ function avisPill(a){
   if (!info) return '';
   return `<span class="sheet-photo-tag tag-solid" style="background:${info.bg};color:${info.color}">${icon(info.iconName,{size:11,stroke: info.iconName==='thumbUp'?1.8:1.5, cls: info.iconCls || ''})}<span>${info.label}</span></span>`;
 }
+// ── Photos au centre : helpers communs (Semaine, Recettes, fiche) ──
+// Ton d'un type de plat : aplat vif (bandeau), pastel (fond), encre (texte).
+// Même mapping que typeStyle(), libellé sans emoji.
+function typeTone(types){
+  const ty = (types||[]).join(' ');
+  const pick = (k,l) => ({ key:k, label:l, c:PAL[k].c, soft:PAL[k].soft, ink:PAL[k].ink, on: k==='jaune' ? PAL.ink : '#FFFFFF' });
+  if (ty.includes('Quiche') || ty.includes('Tarte') || ty.includes('Cake')) return pick('jaune','Quiche');
+  if (ty.includes('Soupe'))   return pick('brique','Soupe');
+  if (ty.includes('Salade'))  return pick('vert','Salade');
+  if (ty.includes('Entrée') || ty.includes('Entree')) return pick('teal','Entrée');
+  if (ty.includes('Dessert')) return pick('rose','Dessert');
+  if (ty.includes('Tartine')) return pick('jaune','Tartines');
+  if (ty.includes('Goûter') || ty.includes('Gouter')) return pick('jaune','Goûter');
+  if (ty.includes('Mercredi')) return pick('rouge','Mercredi');
+  if (ty.includes('Dimanche')) return pick('violet','Dimanche');
+  return pick('orange','Plat');
+}
+// Catégories du catalogue (bulles) : clé = libellé de typeTone
+const CAT_ORDER = ['Plat','Soupe','Quiche','Salade','Entrée','Dimanche','Mercredi','Dessert','Tartines','Goûter'];
+const CAT_PLURAL = {Plat:'Plats',Soupe:'Soupes',Quiche:'Quiches',Salade:'Salades',Entrée:'Entrées',Dessert:'Desserts'};
+// Photo perso uniquement (pas de pack Unsplash) : sinon on affiche l'emoji.
+function ownPhoto(r){
+  if (r && Array.isArray(r.photos) && r.photos.length && r.photos[0]) return r.photos[0];
+  if (r && typeof r.photo_url === 'string' && r.photo_url.trim()) return r.photo_url.trim();
+  return '';
+}
+// Assiette ronde : la photo perso si elle existe, sinon l'emoji du plat
+// posé sur une assiette pastel de la couleur du type.
+function dishHTML(r, cls){
+  const u = ownPhoto(r), t = typeTone(r.type_plat);
+  const emo = `<span class="dish-emo" style="--dish-bg:${t.soft}"><span>${recipeEmoji(r)}</span></span>`;
+  if (!u) return `<div class="dish ${cls||''}">${emo}</div>`;
+  return `<div class="dish ${cls||''}"><img src="${escAttr(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">${emo}</div>`;
+}
+// Pastille régime : UN seul rendu partout (libellé complet, aplat vif).
+function regimePill(regime, cls){
+  if (!regime) return '';
+  const rs = regimeStyle(regime);
+  return `<span class="reg-pill ${cls||''}" style="background:${rs.bg};color:${rs.c}">${escHtml(regime)}</span>`;
+}
+// Avis en rond blanc, icône de la couleur de l'avis.
+function avisDot(a){
+  const info = avisInfo(a);
+  if (!info) return '';
+  const col = info.cls === 'avis-mitige' ? PAL.jaune.ink : info.bg;
+  return `<span class="avis-dot" style="color:${col}" title="${info.label}">${icon(info.iconName,{size:15,stroke:info.iconName==='thumbUp'?1.8:1.6, cls:(info.iconName==='heart'?'fill-cur ':'')+(info.iconCls||'')})}</span>`;
+}
+
 // Compat : avisIcon() renvoie juste l'icône SVG (pas le wrap).
 function avisIcon(a){
   const info = avisInfo(a);
@@ -668,25 +717,19 @@ function buildSemaines(){
   } else {
     html+=`<div class="recipes-list">`;
     items.forEach((r,j)=>{
-      const ts=typeStyle(r.type_plat);
-      const rs=r.regime?regimeStyle(r.regime):null;
-      const av=avisIcon(r.avis);
+      const t=typeTone(r.type_plat);
       const done=isDone(r.id,w);
-      html+=`<div class="recipe-card anim${done?' done':''}" style="animation-delay:${0.1+j*0.04}s" onclick="openSheet('${r.id}')">
-        <div class="card-img-wrap">
-          ${imgOrPlaceholder(r, 'card-img')}
-          <div class="card-img-overlay"></div>
-          <button class="card-swap" aria-label="Remplacer cette recette" onclick="openSwapSheet(event,'${r.id}',${w})">${icon('arrowsSwap',{size:15,stroke:2})}</button>
-          <button class="card-check${done?' checked':''}" aria-label="${done?'Décocher':'Marquer comme fait'}" onclick="toggleDone(event,'${r.id}',${w})">${icon('check',{size:14,stroke:2.6})}</button>
-          ${avisBadge(r.avis, 'card-avis')}
-          <div class="card-type-badge" style="background:${ts.bg};color:${ts.color}">${ts.label}</div>
+      const tonight = j===0 && !done && w===cur;
+      html+=`<div class="ban anim${done?' done':''}" style="animation-delay:${0.1+j*0.04}s;--ban:${t.c};--ban-on:${t.on}" onclick="openSheet('${r.id}')">
+        ${dishHTML(r,'dish-ban')}
+        <div class="ban-actions">
+          <button class="ban-btn" aria-label="Remplacer cette recette" onclick="openSwapSheet(event,'${r.id}',${w})">${icon('arrowsSwap',{size:16,stroke:2})}</button>
+          <button class="ban-btn ban-check${done?' checked':''}" aria-label="${done?'Décocher':'Marquer comme fait'}" onclick="toggleDone(event,'${r.id}',${w})">${icon('check',{size:16,stroke:2.6})}</button>
         </div>
-        <div class="card-body">
-          <div class="card-title">${escHtml(r.titre)}</div>
-          <div class="card-meta">
-            ${rs?`<span class="card-tag" style="background:${rs.bg};color:${rs.c}">${r.regime}</span>`:''}
-            ${r.cuisine?`<span class="card-tag" style="background:var(--paper-3);color:var(--ink-2)">${escHtml(r.cuisine)}</span>`:''}
-          </div>
+        <div class="ban-txt">
+          <span class="ban-tag">${tonight?'Ce soir':t.label}</span>
+          <div class="ban-title">${escHtml(r.titre)}</div>
+          <div class="ban-meta">${avisDot(r.avis)}${regimePill(r.regime)}</div>
         </div>
       </div>`;
     });
@@ -731,28 +774,57 @@ function buildSemaines(){
 function buildCatalogue(){
   document.getElementById('loader-c').style.display='none';
   const g=document.getElementById('cat-grid');
-  g.style.display='grid';
-  renderCat(all);
+  g.style.display='block';
+  renderCatBubbles();
+  filterCat();
+}
+
+// Bulles de catégories : une photo perso (ou l'emoji) par type de plat.
+let activeType='';
+function renderCatBubbles(){
+  const el=document.getElementById('cat-bubbles');
+  if(!el) return;
+  const groups={};
+  all.forEach(r=>{const k=typeTone(r.type_plat).label;(groups[k]=groups[k]||[]).push(r);});
+  const keys=CAT_ORDER.filter(k=>groups[k]);
+  el.innerHTML=keys.map(k=>{
+    const g=groups[k], rep=g.find(ownPhoto)||g[0], t=typeTone(rep.type_plat);
+    return `<button class="cat-bub${activeType===k?' active':''}" onclick="setTypeFilter('${k}')">
+      <span class="cat-bub-ring" style="--bub:${t.soft}">${dishHTML(rep,'dish-bub')}</span>
+      <span class="cat-bub-label">${CAT_PLURAL[k]||k}</span>
+      <span class="cat-bub-count">${g.length}</span>
+    </button>`;
+  }).join('');
+}
+function setTypeFilter(k){
+  activeType = activeType===k ? '' : k;
+  renderCatBubbles();
+  filterCat();
 }
 
 function renderCat(items){
   const g=document.getElementById('cat-grid');
-  if(!items.length){g.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--label3);font-size:14px;font-weight:600">Aucune recette trouvée</div>';return;}
-  g.innerHTML=items.map((r,i)=>{
-    const ts=typeStyle(r.type_plat);
-    const rs=r.regime?regimeStyle(r.regime):null;
-    return`<div class="cat-card" onclick="openSheet('${r.id}')">
-      <div class="cat-img-wrap">
-        ${imgOrPlaceholder(r, 'cat-img')}
-        ${avisBadge(r.avis, 'cat-avis')}
-      </div>
-      <div class="cat-body">
-        <div class="cat-name">${escHtml(r.titre)}</div>
-        <div class="cat-pills">
-          <span class="card-tag" style="background:${ts.bg};color:${ts.color}">${ts.label}</span>
-          ${rs?`<span class="card-tag" style="background:${rs.bg};color:${rs.c}">${r.regime}</span>`:''}
+  const n=document.getElementById('cat-count');
+  if(n) n.textContent=items.length;
+  if(!items.length){g.innerHTML='<div style="text-align:center;padding:40px;color:var(--label3);font-size:14px;font-weight:600">Aucune recette trouvée</div>';return;}
+  g.innerHTML=items.map(r=>{
+    const t=typeTone(r.type_plat);
+    const u=ownPhoto(r);
+    const sea=(r.saison||[])[0];
+    const av=avisInfo(r.avis);
+    const coeur=r.avis==='❤️ Coup de coeur';
+    return`<div class="rrow" onclick="openSheet('${r.id}')">
+      <div class="rrow-thumb" style="--thumb:${t.soft}">${u?`<img src="${escAttr(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span></div>
+      <div class="rrow-body">
+        <div class="rrow-title">${escHtml(r.titre)}</div>
+        <div class="rrow-pills"><span class="type-pill" style="background:${t.soft};color:${t.ink}">${t.label}</span>${regimePill(r.regime)}</div>
+        <div class="rrow-meta">
+          ${sea&&SM[sea]?`<span>${seasonIcon(sea,{size:14,stroke:1.8})}${escHtml(sea)}</span>`:''}
+          ${r.cuisine?`<span>${icon('globe',{size:14,stroke:1.7})}${escHtml(r.cuisine)}</span>`:''}
+          ${av&&!coeur?`<span>${icon(av.iconName,{size:14,stroke:1.7,cls:av.iconCls||''})}${av.label}</span>`:''}
         </div>
       </div>
+      <span class="rrow-heart${coeur?' on':''}" aria-label="${coeur?'Coup de cœur':''}">${icon('heart',{size:22,stroke:1.7})}</span>
     </div>`;
   }).join('');
 }
@@ -760,6 +832,7 @@ function renderCat(items){
 function filterCat(){
   const q=document.getElementById('search').value.toLowerCase();
   let items=all;
+  if(activeType) items=items.filter(r=>typeTone(r.type_plat).label===activeType);
   if(activeFilter==='❤️') items=items.filter(r=>r.avis==='❤️ Coup de coeur');
   else if(activeFilter) items=items.filter(r=>r.regime===activeFilter);
   // Saison : 'current' = saison de la semaine en cours, sinon nom direct.
@@ -827,25 +900,23 @@ function openSheet(id){
   let photoList = [];
   if (Array.isArray(r.photos) && r.photos.length) photoList = r.photos.filter(p => p && p.trim());
   else if (r.photo_url && r.photo_url.trim()) photoList = [r.photo_url];
-  if (!photoList.length) {
-    const packUrlFb = getPackPhoto(r);
-    if (packUrlFb) photoList = [packUrlFb];
-  }
+  // Pas de pack Unsplash ici : sans photo perso, on montre l'emoji du plat.
+  const tone = typeTone(r.type_plat);
 
   const slidesHTML = photoList.length
-    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><img class="sheet-photo" src="${u}" alt="Photo de ${escAttr(r.titre)}" loading="${i===0?`eager`:`lazy`}" decoding="async"></div>`).join('')
-    : `<div class="sheet-photo-slide"><div class="sheet-photo img-placeholder"><span class="ph-emoji">${recipeEmoji(r)}</span></div></div>`;
+    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><div class="dish dish-hero"><img class="sheet-photo" src="${escAttr(u)}" alt="Photo de ${escAttr(r.titre)}" loading="${i===0?`eager`:`lazy`}" decoding="async"></div></div>`).join('')
+    : `<div class="sheet-photo-slide">${dishHTML(r,'dish-hero')}</div>`;
 
   const dotsHTML = photoList.length > 1
     ? `<div class="sheet-photo-dots" id="sheet-photo-dots">${photoList.map((_, i) => `<span class="sheet-photo-dot${i===0?' active':''}"></span>`).join('')}</div>`
     : '';
 
   document.getElementById('sheet-body').innerHTML=`
-    <div class="sheet-photo-wrap">
+    <div class="sheet-photo-wrap fiche-hero" style="--hero:${tone.c};--hero-on:${tone.on}">
+      <div class="fiche-rings" aria-hidden="true"></div>
       <div class="sheet-photo-carousel" id="sheet-photo-carousel">
         ${slidesHTML}
       </div>
-      <div class="sheet-photo-overlay"></div>
       ${dotsHTML}
       <button class="sheet-modify-btn" type="button" onclick="openRecipeForm('${r.id}')">
         ${icon('pencil',{size:13,stroke:2})}<span>Modifier</span>
@@ -853,14 +924,19 @@ function openSheet(id){
       <button class="sheet-photo-change" id="photo-edit-btn" type="button" aria-label="Ajouter une photo">${icon('camera',{size:16,stroke:1.8})}</button>
       <input type="file" id="photo-input" accept="image/*" hidden>
       <button class="sheet-close" onclick="closeSheet()" aria-label="Fermer">${icon('xMark',{size:16,stroke:2.4})}</button>
-      <div class="sheet-photo-content">
-        <div class="sheet-photo-tags">
-          <span class="sheet-photo-tag tag-solid" style="background:${ts.bg};color:${ts.color}">${ts.label}</span>
-          ${rs?`<span class="sheet-photo-tag tag-solid" style="background:${rs.bg};color:${rs.c}">${r.regime}</span>`:''}
-          ${r.cuisine?`<span class="sheet-photo-tag">${escHtml(r.cuisine)}</span>`:''}
-          ${avisPill(r.avis)}
-        </div>
-        <div class="sheet-photo-title">${escHtml(r.titre)}</div>
+    </div>
+    <div class="fiche-head">
+      <div class="fiche-title">${escHtml(r.titre)}</div>
+      <div class="fiche-stats">
+        <div><span style="color:${tone.ink}">${icon('utensils',{size:20,stroke:1.7})}</span><b>${tone.label}</b>Type</div>
+        <div><span style="color:${rs?rs.bg:'var(--ink-3)'}">${icon('sparkles',{size:20,stroke:1.7})}</span><b>${escHtml(r.regime||'–')}</b>Régime</div>
+        <div><span style="color:var(--brand)">${(r.saison||[])[0]&&SM[(r.saison||[])[0]]?seasonIcon((r.saison||[])[0],{size:20,stroke:1.7}):icon('calendar',{size:20,stroke:1.7})}</span><b>${escHtml((r.saison||[]).length>1?(r.saison||[]).length+' saisons':((r.saison||[])[0]||'Toute l\'année'))}</b>Saison</div>
+        ${(()=>{const ai=avisInfo(r.avis);return `<div><span style="color:${ai?(ai.cls==='avis-mitige'?PAL.jaune.ink:ai.bg):'var(--ink-3)'}">${icon(ai?ai.iconName:'questionCircle',{size:20,stroke:1.7,cls:ai&&ai.iconName==='heart'?'fill-cur':''})}</span><b>${ai?ai.label:'Pas testé'}</b>Avis</div>`})()}
+      </div>
+      <div class="sheet-pill-row">
+        <span class="type-pill" style="background:${tone.soft};color:${tone.ink}">${tone.label}</span>
+        ${regimePill(r.regime)}
+        ${r.cuisine?`<span class="type-pill" style="background:var(--sable);color:var(--ink-2)">${icon('globe',{size:14,stroke:1.7})}${escHtml(r.cuisine)}</span>`:''}
       </div>
     </div>
     ${r.ingredients?`<div class="sheet-section"><div class="sheet-section-label">Ingrédients</div><div class="sheet-section-text">${escHtml(r.ingredients)}</div></div>`:''}
