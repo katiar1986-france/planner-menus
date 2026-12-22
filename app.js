@@ -105,6 +105,11 @@ function saisonTag(s){
   const k = Object.keys(SAISONS).find(x => sansAccent(x) === n);
   return k ? SAISONS[k] : null;
 }
+// Vrai si la recette convient à cette saison. Sans saison : toute l'année.
+function deSaison(r, s){
+  const list = (r && r.saison) || [];
+  return !list.length || list.some(x => sansAccent(x) === sansAccent(s));
+}
 // Saisons d'une recette, dans l'ordre de l'année et sans doublon.
 // Aucune saison ou les quatre : même sens, donc même pastille.
 function saisonTags(list){
@@ -547,7 +552,7 @@ function renderSwapListHTML(source, week){
   // commun avec la recette à remplacer (ou aucun type renseigné).
   const isCompat = (r) => {
     if (r.id === source.id) return false;
-    const seasonOK = !r.saison || r.saison.length === 0 || r.saison.includes(wseason);
+    const seasonOK = deSaison(r, wseason);
     const typeOK = !sourceTypes.length
       || !r.type_plat || r.type_plat.length === 0
       || r.type_plat.some(t => sourceTypes.includes(t));
@@ -2502,7 +2507,7 @@ function suggestionsFor(week, seed){
   // Recettes éligibles : bonne saison, pas "à remplacer"
   const eligible = (all || []).filter(r => {
     if (r.avis === '🤢 A remplacer') return false;
-    if (Array.isArray(r.saison) && r.saison.length && !r.saison.includes(s)) return false;
+    if (!deSaison(r, s)) return false;
     return true;
   });
   // Exclure recettes déjà dans semaines voisines (-1, current, +1)
