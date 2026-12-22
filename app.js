@@ -74,7 +74,7 @@ const TYPES = [
   [['Dimanche'],              tag('🥘','Grande tablée','violet')],
 ];
 // "Plat", "Plat complet", "Plat complet végé/vegan" et tout le reste.
-const TYPE_PLAT = tag('🍲','Plat','orange');
+const TYPE_PLAT = tag('🍽️','Plat','orange');
 function typeTag(types){
   const ty = (types||[]).join(' ');
   const hit = TYPES.find(([mots]) => mots.some(m => ty.includes(m)));
@@ -88,7 +88,7 @@ const REGIMES = {
   Viande:  tag('🍖','Viande','rouge'),
   Flexi:   tag('🥙','Flexi','violet'),
 };
-function regimeTag(r){ return r ? (REGIMES[r] || tag('🍽️', r, 'gris')) : null; }
+function regimeTag(r){ return r ? (REGIMES[r] || tag('🏷️', r, 'gris')) : null; }
 
 const SAISONS = {
   Hiver:     tag('❄️','Hiver','bleu'),
@@ -120,7 +120,7 @@ const AVIS = {
   '🤔 Ca passe toujours': tag('🤔','Mitigé','jaune'),
   '🤢 A remplacer':       tag('🤢','À remplacer','gris'),
 };
-const PAS_TESTE = tag('🍽️','Pas testé','gris');
+const PAS_TESTE = tag('🆕','Pas testé','gris');
 function avisTag(a){ return AVIS[a] || null; }
 
 function cuisineTag(c){ return c ? tag('🌍', c, 'gris') : null; }
@@ -1151,7 +1151,7 @@ function openSheet(id){
       <div class="fiche-title">${escHtml(r.titre)}</div>
       <div class="fiche-stats">
         ${stat('Type', [tone])}
-        ${stat('Régime', [regimeTag(r.regime) || tag('🍽️','Non précisé','gris')])}
+        ${stat('Régime', [regimeTag(r.regime) || tag('🏷️','Non précisé','gris')])}
         ${stat('Saison', saisonTags(r.saison))}
         ${stat('Avis', [avisTag(r.avis) || PAS_TESTE])}
       </div>
