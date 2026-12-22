@@ -2022,3 +2022,264 @@ body {
 }
 .fiche-stats > div + div { border-left: 1px solid var(--sep); }
 .fiche-stats b { font-size: var(--fs-small, 14px); line-height: 1.2; font-weight: 800; color: var(--ink); }
+
+/* ══════════════════════════════════════════════════════════════
+   UI v4 : barre du bas flottante, en-têtes, sélecteur de semaines,
+   filtres repliables et bascule Cartes / Liste.
+══════════════════════════════════════════════════════════════ */
+:root { --nav-h: 76px; }
+
+/* Barre du bas : pilule blanche flottante, onglet actif en orange */
+.bottom-nav {
+  bottom: calc(var(--safe-bottom-tight) + 10px);
+  width: calc(min(100vw, var(--app-max, 100vw)) - 28px);
+  height: 62px; padding: 0 8px;
+  border: 1px solid var(--sep); border-radius: 31px;
+  box-shadow: 0 10px 28px rgba(22, 22, 29, 0.14);
+  justify-content: space-around; align-items: center;
+}
+.bottom-nav::before, .bottom-nav::after { display: none; }
+.nav-btn {
+  flex: 0 0 auto; height: 46px; min-width: 46px; padding: 0 12px;
+  flex-direction: row; gap: 7px; border-radius: 23px;
+  transition: background 0.2s, transform 0.12s;
+}
+.nav-btn .nav-label { display: none; }
+.nav-btn.active::before { display: none; }
+.nav-btn.active { background: var(--brand); padding: 0 18px; }
+.nav-btn.active .nav-label { display: inline; font-size: var(--fs-small); font-weight: 800; }
+#btn-semaines.active .nav-icon,  #btn-semaines.active .nav-label,
+#btn-planning.active .nav-icon,  #btn-planning.active .nav-label,
+#btn-courses.active .nav-icon,   #btn-courses.active .nav-label,
+#btn-catalogue.active .nav-icon, #btn-catalogue.active .nav-label { color: #fff; }
+.nav-btn.active .nav-icon { transform: none; width: 21px; height: 21px; }
+
+/* Bouton rond (+, actions d'en-tête) */
+.round-btn {
+  width: 44px; height: 44px; border-radius: 50%; flex: none; padding: 0; cursor: pointer;
+  display: grid; place-items: center;
+  border: 1px solid var(--sep); background: var(--white); color: var(--ink);
+  transition: transform 0.12s;
+}
+.round-btn:active { transform: scale(0.92); }
+.round-btn.brand { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 6px 16px rgba(248,124,0,0.35); }
+
+/* ── Semaine : en-tête v4 ── */
+.wk-head { background: var(--white); padding: 16px 16px 4px; }
+.wk-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wk-eyebrow { font-size: var(--fs-small); font-weight: 700; color: var(--ink-3); }
+.wk-eyebrow::first-letter { text-transform: uppercase; }
+.wk-title {
+  font-family: var(--f-display); font-variation-settings: var(--f-display-axes, normal);
+  font-size: var(--fs-title); font-weight: 700; line-height: 1.05; color: var(--ink); margin-top: 2px;
+}
+.wk-title em { font-style: normal; color: var(--brand); }
+.wk-chips {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  margin: 16px -16px 0; padding: 0 16px 6px;
+}
+.wk-chips::-webkit-scrollbar { display: none; }
+.wk-chip {
+  flex: none; width: 50px; height: 64px; border-radius: 16px; border: none; cursor: pointer;
+  background: var(--paper-3); color: var(--ink-3);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font-family: var(--f); font-size: var(--fs-micro); font-weight: 700;
+  transition: background 0.15s, color 0.15s;
+}
+.wk-chip b { font-size: 18px; font-weight: 800; color: var(--ink); }
+.wk-chip.cur { box-shadow: inset 0 0 0 2px var(--brand); }
+.wk-chip.on { background: var(--brand); color: rgba(255,255,255,0.85); box-shadow: none; }
+.wk-chip.on b { color: #fff; }
+.wk-sec {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 18px 16px 0;
+}
+.wk-sec b { font-size: var(--fs-heading); font-weight: 800; color: var(--ink); }
+.wk-sec small { font-size: var(--fs-small); color: var(--ink-3); font-weight: 700; }
+.wk-link { border: none; background: none; cursor: pointer; font-family: var(--f); font-size: var(--fs-small); font-weight: 800; color: var(--brand-ink); padding: 4px 0; }
+.semaines-scroll { background: var(--white); }
+.semaines-scroll .recipes-list { padding-top: 12px; }
+
+/* ── Recettes : en-tête, filtres repliables, bascule ── */
+.catalogue-header { border-bottom: none; padding-bottom: 8px; }
+.catalogue-header::after { display: none; }
+.cat-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.cat-head-row .catalogue-title { margin-bottom: 0; }
+.search-input { padding-right: 76px; }
+.search-filter {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 34px; height: 34px; border-radius: 10px; border: none; cursor: pointer; padding: 0;
+  background: var(--white); color: var(--ink); display: grid; place-items: center;
+  box-shadow: 0 1px 3px rgba(22,22,29,0.08);
+}
+.search-filter.on { background: var(--ink); color: #fff; }
+.search-filter.has-active::after {
+  content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--brand); box-shadow: 0 0 0 2px var(--white);
+}
+.search-clear { right: 46px; }
+.cat-filters { display: none; background: var(--white); padding-bottom: 6px; }
+.cat-filters.open { display: block; }
+.cat-count-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.view-toggle { display: flex; background: var(--paper-3); border-radius: 99px; padding: 3px; }
+.view-toggle button {
+  height: 30px; padding: 0 12px; border-radius: 99px; border: none; cursor: pointer; background: none;
+  display: flex; align-items: center; gap: 5px;
+  font-family: var(--f); font-size: var(--fs-micro); font-weight: 800; color: var(--ink-2);
+}
+.view-toggle button.on { background: var(--brand); color: #fff; }
+.cat-grid.cards { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; padding-top: 8px; }
+.rcard { cursor: pointer; min-width: 0; }
+.rcard:active { opacity: 0.75; }
+.rcard-img {
+  position: relative; aspect-ratio: 1; border-radius: 20px; overflow: hidden;
+  background: var(--thumb); display: grid; place-items: center;
+}
+.rcard-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.rcard-img .rrow-emo { font-size: 64px; }
+.rcard-heart {
+  position: absolute; top: 8px; right: 8px; z-index: 2; width: 30px; height: 30px; border-radius: 50%;
+  background: #fff; color: var(--ink-3); display: grid; place-items: center;
+}
+.rcard-heart.on { color: var(--rouge); }
+.rcard-heart.on svg { fill: currentColor; }
+.rcard-title {
+  font-size: var(--fs-small); font-weight: 800; line-height: 1.25; color: var(--ink); margin-top: 8px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.cat-count-label { font-size: var(--fs-heading); font-weight: 900; color: var(--ink); }
+.cat-count-label span { font-size: var(--fs-small); font-weight: 700; color: var(--ink-3); margin-left: 4px; }
+
+/* ══════════════════════════════════════════════════════════════
+   Retouches v4 (22/12)
+══════════════════════════════════════════════════════════════ */
+/* Barre du bas : même marge (7px) autour des pastilles, en haut,
+   en bas et sur les côtés. Onglets répartis sur toute la largeur. */
+.bottom-nav { height: 60px; padding: 7px; gap: 4px; justify-content: space-between; }
+.nav-btn { flex: 1 1 0; min-width: 0; height: 100%; padding: 0; border-radius: 23px; justify-content: center; }
+.nav-btn.active { flex: 1.9 1 0; padding: 0 12px; }
+
+/* Bouton « + Ajouter » des en-têtes : pilule orange, bien visible */
+.add-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  height: 42px; padding: 0 16px 0 13px; border-radius: 21px; border: none; cursor: pointer;
+  background: var(--brand); color: #fff;
+  font-family: var(--f); font-size: var(--fs-small); font-weight: 800;
+  box-shadow: 0 6px 16px rgba(248,124,0,0.35);
+  transition: transform 0.12s;
+}
+.add-btn:active { transform: scale(0.95); }
+.hdr-actions { display: flex; align-items: center; gap: 6px; }
+.hdr-actions .ios-icon-btn { margin-bottom: 0; }
+.planning-header-row { align-items: center; }
+.planning-header-row .planning-title { margin-bottom: 0; }
+.planning-header-row { margin-bottom: 12px; }
+#screen-courses .planning-header-row { margin-bottom: 12px; }
+
+/* Fiche recette : photo pleine largeur */
+.sheet-photo-wrap.fiche-hero { height: 320px; background: var(--paper-3); }
+.fiche-hero .sheet-photo-slide { display: block; padding-top: 0; }
+.fiche-hero .sheet-photo { width: 100%; height: 100%; object-fit: cover; }
+.fiche-emo { width: 100%; height: 100%; display: grid; place-items: center; }
+.fiche-emo span { font-size: 120px; line-height: 1; filter: drop-shadow(0 8px 14px rgba(0,0,0,0.18)); }
+.fiche-hero .sheet-photo-dots { bottom: 40px; }
+.fiche-hero .sheet-close, .fiche-hero .sheet-photo-change { background: rgba(0,0,0,0.38); color: #fff; }
+
+/* ── Planning ── */
+.planning-header { background: var(--white); border-bottom: none; padding-bottom: 10px; }
+.planning-header::after { display: none; }
+.planning-tabs { background: var(--paper-3); border-radius: 99px; padding: 3px; gap: 2px; display: flex; }
+.planning-tab {
+  flex: 1; justify-content: center; border-bottom: none; margin-bottom: 0;
+  padding: 0 10px; height: 36px; border-radius: 99px; color: var(--ink-2);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.planning-tab.active { background: var(--brand); color: #fff; border-bottom: none; }
+.planning-tab.active .ptab-ic { color: #fff; }
+#planning-scroll { background: var(--white); }
+
+.ys-head { display: flex; align-items: center; gap: 12px; padding: 20px 16px 12px; }
+.ys-ic { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.ys-name {
+  font-family: var(--f-display); font-variation-settings: var(--f-display-axes, normal);
+  font-size: var(--fs-heading); font-weight: 700; color: var(--ink); line-height: 1.1;
+  display: flex; align-items: center; gap: 8px;
+}
+.ys-now {
+  font-family: var(--f); font-size: var(--fs-micro); font-weight: 800;
+  background: var(--brand); color: #fff; border-radius: 99px; padding: 3px 9px;
+}
+.ys-sub { font-size: var(--fs-small); font-weight: 600; color: var(--ink-3); margin-top: 2px; }
+.yw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; padding: 0 16px 8px; }
+.yw {
+  border: none; background: none; padding: 0; cursor: pointer; text-align: left; min-width: 0;
+  display: flex; flex-direction: column; gap: 2px; font-family: var(--f);
+}
+.yw:active { opacity: 0.75; }
+.yw-img {
+  position: relative; display: block; aspect-ratio: 1; border-radius: 18px; overflow: hidden;
+  background: var(--paper-3); margin-bottom: 6px;
+}
+.yw-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.yw-emo { position: absolute; inset: 0; display: grid; place-items: center; }
+.yw-emo span { font-size: 44px; line-height: 1; }
+.yw-empty {
+  position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-3);
+  border: 2px dashed var(--sable-deep); border-radius: 18px;
+}
+.yw-count {
+  position: absolute; top: 6px; right: 6px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px;
+  background: #fff; color: var(--ink); font-size: var(--fs-micro); font-weight: 800;
+  display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+.yw-tag {
+  position: absolute; left: 6px; bottom: 6px; right: 6px; text-align: center;
+  background: var(--brand); color: #fff; border-radius: 99px; padding: 3px 6px;
+  font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.yw.cur .yw-img { box-shadow: 0 0 0 3px var(--brand); }
+.yw-num { font-size: var(--fs-small); font-weight: 800; color: var(--ink); }
+.yw-sub { font-size: var(--fs-micro); font-weight: 600; color: var(--ink-3); }
+.yw.empty .yw-sub { color: var(--brand-ink); }
+
+/* ══════════════════════════
+   Retouches v4 bis (22/12) : barre du haut globale, photos multiples
+══════════════════════════ */
+.app-brand { justify-content: space-between; gap: 12px; position: relative; z-index: 20; }
+.app-brand-logo { height: 46px; }
+.brand-add {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 999px;
+  background: #fff; color: var(--brand-ink, #B35400);
+  font: 700 var(--fs-small, 14px)/1 var(--f); letter-spacing: .01em;
+  box-shadow: 0 2px 8px rgba(0,0,0,.14); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.brand-add svg { color: var(--brand); }
+.brand-add:active { transform: scale(.96); }
+@media (max-width: 360px){ .brand-add span { display: none; } .brand-add { width: 40px; padding: 0; justify-content: center; } }
+/* La barre porte déjà la zone de sécurité du haut */
+.catalogue-header, .planning-header { padding-top: 12px; }
+
+/* Fiche : on voit tout de suite qu'il y a plusieurs photos */
+.photo-count {
+  position: absolute; bottom: 40px; left: 14px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 999px;
+  background: rgba(20,20,24,.62); color: #fff;
+  font: 700 13px/1 var(--f); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+.photo-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 3;
+  width: 38px; height: 38px; border-radius: 50%; border: 0;
+  display: grid; place-items: center;
+  background: rgba(255,255,255,.92); color: var(--label, #1d1d1f);
+  box-shadow: 0 2px 10px rgba(0,0,0,.18); cursor: pointer;
+}
+.photo-nav[hidden] { display: none; }
+.photo-nav.prev { left: 12px; }
+.photo-nav.next { right: 12px; }
+.fiche-hero .sheet-photo-dots { bottom: 14px; gap: 6px; padding: 5px 8px; border-radius: 999px; background: rgba(20,20,24,.45); }
+.fiche-hero .sheet-photo-dot { width: 7px; height: 7px; background: rgba(255,255,255,.55); }
+.fiche-hero .sheet-photo-dot.active { width: 18px; background: #fff; border-radius: 999px; }

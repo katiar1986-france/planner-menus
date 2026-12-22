@@ -296,9 +296,9 @@ function typeStyle(types){
   if (ty.includes('Goûter') || ty.includes('Gouter'))
     return { label:'🥞 Goûter', bg:PAL.jaune.soft, color:PAL.jaune.ink, solid:PAL.jaune.c };
   if (ty.includes('Mercredi'))
-    return { label:'🥩 Mercredi', bg:PAL.rouge.soft, color:PAL.rouge.ink, solid:PAL.rouge.c };
+    return { label:'🥩 Midi des enfants', bg:PAL.rouge.soft, color:PAL.rouge.ink, solid:PAL.rouge.c };
   if (ty.includes('Dimanche'))
-    return { label:'🥘 Dimanche', bg:PAL.violet.soft, color:PAL.violet.ink, solid:PAL.violet.c };
+    return { label:'🥘 Grande tablée', bg:PAL.violet.soft, color:PAL.violet.ink, solid:PAL.violet.c };
   // "Plat", "Plat complet", "Plat complet végé/vegan" → tous mappés en 🍲 Plat.
   return   { label:'🍲 Plat', bg:PAL.orange.soft, color:PAL.orange.ink, solid:PAL.orange.c };
 }
@@ -350,12 +350,12 @@ function typeTone(types){
   if (ty.includes('Dessert')) return pick('rose','Dessert');
   if (ty.includes('Tartine')) return pick('jaune','Tartines');
   if (ty.includes('Goûter') || ty.includes('Gouter')) return pick('jaune','Goûter');
-  if (ty.includes('Mercredi')) return pick('rouge','Mercredi');
-  if (ty.includes('Dimanche')) return pick('violet','Dimanche');
+  if (ty.includes('Mercredi')) return pick('rouge','Midi des enfants');
+  if (ty.includes('Dimanche')) return pick('violet','Grande tablée');
   return pick('orange','Plat');
 }
 // Catégories du catalogue (bulles) : clé = libellé de typeTone
-const CAT_ORDER = ['Plat','Soupe','Quiche','Salade','Entrée','Dimanche','Mercredi','Dessert','Tartines','Goûter'];
+const CAT_ORDER = ['Plat','Soupe','Quiche','Salade','Entrée','Grande tablée','Midi des enfants','Dessert','Tartines','Goûter'];
 const CAT_PLURAL = {Plat:'Plats',Soupe:'Soupes',Quiche:'Quiches',Salade:'Salades',Entrée:'Entrées',Dessert:'Desserts'};
 // Photo perso uniquement (pas de pack Unsplash) : sinon on affiche l'emoji.
 function ownPhoto(r){
@@ -627,6 +627,24 @@ async function init(){
   buildCatalogue();
 }
 
+// Bandeau de recette (Semaine + sheet semaine du planning)
+function bannerHTML(r, w, j, canTonight){
+  const t=typeTone(r.type_plat);
+  const done=isDone(r.id,w);
+  return `<div class="ban anim${done?' done':''}" style="animation-delay:${0.1+j*0.04}s;--ban:${t.c};--ban-on:${t.on}" onclick="openSheet('${r.id}')">
+    ${dishHTML(r,'dish-ban')}
+    <div class="ban-actions">
+      <button class="ban-btn" aria-label="Remplacer cette recette" onclick="openSwapSheet(event,'${r.id}',${w})">${icon('arrowsSwap',{size:16,stroke:2})}</button>
+      <button class="ban-btn ban-check${done?' checked':''}" aria-label="${done?'Décocher':'Marquer comme fait'}" onclick="toggleDone(event,'${r.id}',${w})">${icon('check',{size:16,stroke:2.6})}</button>
+    </div>
+    <div class="ban-txt">
+      <span class="ban-tag">${t.label}</span>
+      <div class="ban-title">${escHtml(r.titre)}</div>
+      <div class="ban-meta">${avisDot(r.avis)}${regimePill(r.regime)}</div>
+    </div>
+  </div>`;
+}
+
 function buildSemaines(){
   const now=new Date(), cur=isoWeek(now);
   if(selectedWeek==null) selectedWeek=cur;
@@ -677,40 +695,29 @@ function buildSemaines(){
 
   let html='';
 
-  // ── HERO ─────────────────────────────────────────────────────
+  // ── EN-TÊTE v4 : titre + bouton +, sélecteur de semaines ─────
+  const seasonLabel = `${weekLabel(w)} · ${s}`;
+  const titleHTML = w===cur ? 'Au menu cette <em>semaine</em>'
+    : (eyebrow==='Semaine prochaine' ? 'Au menu la semaine <em>prochaine</em>'
+    : (eyebrow==='Semaine passée' ? 'Au menu la semaine <em>passée</em>' : `Au menu, <em>${weekLabel(w).toLowerCase()}</em>`));
   html+=`
-    <div class="week-hero anim">
-      ${heroMarkup}
-      <div class="week-hero-overlay"></div>
-      ${w!==cur?`<button class="today-pill" onclick="goToWeek(${cur})">Aujourd'hui ${icon('arrowUpRight',{size:13,stroke:2.2,cls:'today-pill-ic'})}</button>`:''}
-      <div class="week-hero-content">
-        <div class="week-hero-eyebrow">${eyebrow}</div>
-        <div class="week-hero-title">${label}</div>
-        <div class="week-hero-sub">${sub}</div>
-        <div class="week-hero-tags">
-          <span class="saison-tag" style="background:${sm.bg};color:${sm.color}">${seasonIcon(s,{size:11,stroke:2.2})}<span>${s}</span></span>
-          ${items.length?`<span class="count-tag">${countLabel}</span>`:''}
+    <div class="wk-head anim">
+      <div class="wk-head-row">
+        <div>
+          <div class="wk-eyebrow">${seasonLabel}</div>
+          <h1 class="wk-title">${titleHTML}</h1>
         </div>
       </div>
-    </div>`;
-
-  // ── NAVIGATION PRÉCÉDENTE / PROCHAINE ───────────────────────
-  html+=`
-    <div class="week-nav anim" style="animation-delay:0.05s">
-      <button class="week-nav-btn prev" onclick="goToWeek(${prevW})">
-        <span class="week-nav-arrow">${icon('arrowLeft',{size:16,stroke:2})}</span>
-        <span class="week-nav-label">
-          <span class="week-nav-eyebrow">Précédente</span>
-          <span class="week-nav-value">${weekLabel(prevW)}</span>
-        </span>
-      </button>
-      <button class="week-nav-btn next" onclick="goToWeek(${nextW})">
-        <span class="week-nav-label">
-          <span class="week-nav-eyebrow">Prochaine</span>
-          <span class="week-nav-value">${weekLabel(nextW)}</span>
-        </span>
-        <span class="week-nav-arrow">${icon('arrowRight',{size:16,stroke:2})}</span>
-      </button>
+      <div class="wk-chips" id="weeks-strip">`;
+  for(let i=1;i<=52;i++){
+    const cls=['wk-chip']; if(i===w) cls.push('on'); if(i===cur) cls.push('cur');
+    html+=`<button class="${cls.join(' ')}" data-week="${i}" onclick="goToWeek(${i})"><span>${i===cur?'Auj.':'Sem.'}</span><b>${i}</b></button>`;
+  }
+  html+=`</div>
+    </div>
+    <div class="wk-sec">
+      <b>${items.length} ${items.length>1?'repas':'repas'}${doneCount?` <small>· ${doneCount} ${doneCount>1?'faits':'fait'}</small>`:''}</b>
+      ${w!==cur?`<button class="wk-link" onclick="goToWeek(${cur})">Cette semaine</button>`:`<button class="wk-link" onclick="goTo('courses')">Courses</button>`}
     </div>`;
 
   // ── LISTE recettes ─────────────────────────────────────────
@@ -718,45 +725,9 @@ function buildSemaines(){
     html+=`<div class="empty-state anim" style="animation-delay:0.1s">Aucune recette planifiée pour cette semaine</div>`;
   } else {
     html+=`<div class="recipes-list">`;
-    items.forEach((r,j)=>{
-      const t=typeTone(r.type_plat);
-      const done=isDone(r.id,w);
-      const tonight = j===0 && !done && w===cur;
-      html+=`<div class="ban anim${done?' done':''}" style="animation-delay:${0.1+j*0.04}s;--ban:${t.c};--ban-on:${t.on}" onclick="openSheet('${r.id}')">
-        ${dishHTML(r,'dish-ban')}
-        <div class="ban-actions">
-          <button class="ban-btn" aria-label="Remplacer cette recette" onclick="openSwapSheet(event,'${r.id}',${w})">${icon('arrowsSwap',{size:16,stroke:2})}</button>
-          <button class="ban-btn ban-check${done?' checked':''}" aria-label="${done?'Décocher':'Marquer comme fait'}" onclick="toggleDone(event,'${r.id}',${w})">${icon('check',{size:16,stroke:2.6})}</button>
-        </div>
-        <div class="ban-txt">
-          <span class="ban-tag">${tonight?'Ce soir':t.label}</span>
-          <div class="ban-title">${escHtml(r.titre)}</div>
-          <div class="ban-meta">${avisDot(r.avis)}${regimePill(r.regime)}</div>
-        </div>
-      </div>`;
-    });
+    items.forEach((r,j)=>{ html+=bannerHTML(r, w, j, j===0 && w===cur); });
     html+=`</div>`;
   }
-
-  // ── STRIP toutes les semaines ───────────────────────────────
-  html+=`<div class="weeks-strip-head">Toutes les semaines</div>`;
-  html+=`<div class="weeks-strip" id="weeks-strip">`;
-  for(let i=1; i<=52; i++){
-    const cls=['week-chip'];
-    if(i===cur) cls.push('current');
-    if(i===w) cls.push('selected');
-    const ws = saison(i), wsm = SM[ws];
-    // Cards en BLANC + texte/picto dans la couleur foncée de la saison.
-    // --chip-tint reste sm.color, utilisé par .current pour le border
-    // qui souligne la semaine en cours.
-    const styles = `--chip-bg:#FFFFFF;--chip-fg:${wsm.color};--chip-tint:${wsm.color}`;
-    const emoji = weekEmoji(i, { plain: true });
-    html+=`<button class="${cls.join(' ')}" data-week="${i}" style="${styles}" onclick="goToWeek(${i})">
-      <span class="week-chip-emoji">${emoji}</span>
-      <span class="week-chip-num">S${String(i).padStart(2,'0')}</span>
-    </button>`;
-  }
-  html+=`</div>`;
 
   document.getElementById('loader-s').style.display='none';
   document.getElementById('semaines-content').innerHTML=html;
@@ -765,7 +736,7 @@ function buildSemaines(){
   requestAnimationFrame(()=>{
     const strip=document.getElementById('weeks-strip');
     if(!strip) return;
-    const sel=strip.querySelector(`.week-chip[data-week="${w}"]`);
+    const sel=strip.querySelector(`.wk-chip[data-week="${w}"]`);
     if(sel){
       const left=sel.offsetLeft-(strip.clientWidth-sel.clientWidth)/2;
       strip.scrollTo({ left: Math.max(0, left), behavior: 'instant' in window.scrollTo ? 'instant' : 'auto' });
@@ -778,9 +749,34 @@ function buildCatalogue(){
   const g=document.getElementById('cat-grid');
   g.style.display='block';
   renderCatBubbles();
+  syncCatViewButtons();
   filterCat();
 }
 
+// Affichage du catalogue : liste (défaut) ou cartes, mémorisé sur l'appareil.
+let catView = (()=>{ try { return localStorage.getItem('cat-view')==='cards' ? 'cards' : 'list'; } catch(e){ return 'list'; } })();
+function setCatView(v){
+  catView = v;
+  try { localStorage.setItem('cat-view', v); } catch(e){}
+  syncCatViewButtons();
+  filterCat();
+}
+function syncCatViewButtons(){
+  const c=document.getElementById('view-cards'), l=document.getElementById('view-list');
+  if(c) c.classList.toggle('on', catView==='cards');
+  if(l) l.classList.toggle('on', catView==='list');
+}
+// Filtres repliés derrière le bouton de la barre de recherche
+function toggleCatFilters(){
+  const f=document.getElementById('cat-filters'), b=document.getElementById('search-filter');
+  const open=!f.classList.contains('open');
+  f.classList.toggle('open', open);
+  if(b){ b.classList.toggle('on', open); b.setAttribute('aria-expanded', open); }
+}
+function syncFilterBadge(){
+  const b=document.getElementById('search-filter');
+  if(b) b.classList.toggle('has-active', !!(activeFilter||activeSeasonFilter));
+}
 // Bulles de catégories : une photo perso (ou l'emoji) par type de plat.
 let activeType='';
 function renderCatBubbles(){
@@ -809,6 +805,19 @@ function renderCat(items){
   const n=document.getElementById('cat-count');
   if(n) n.textContent=items.length;
   if(!items.length){g.innerHTML='<div style="text-align:center;padding:40px;color:var(--label3);font-size:var(--fs-small);font-weight:600">Aucune recette trouvée</div>';return;}
+  g.classList.toggle('cards', catView==='cards');
+  if(catView==='cards'){
+    g.innerHTML=items.map(r=>{
+      const t=typeTone(r.type_plat), u=ownPhoto(r), coeur=r.avis==='❤️ Coup de coeur';
+      return `<div class="rcard" onclick="openSheet('${r.id}')">
+        <div class="rcard-img" style="--thumb:${t.soft}">${u?`<img src="${escAttr(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span>
+          <span class="rcard-heart${coeur?' on':''}">${icon('heart',{size:16,stroke:1.8})}</span></div>
+        <div class="rcard-title">${escHtml(r.titre)}</div>
+        <div class="rrow-pills"><span class="type-pill" style="background:${t.soft};color:${t.ink}">${t.label}</span>${regimePill(r.regime)}</div>
+      </div>`;
+    }).join('');
+    return;
+  }
   g.innerHTML=items.map(r=>{
     const t=typeTone(r.type_plat);
     const u=ownPhoto(r);
@@ -851,6 +860,7 @@ function filterCat(){
     items = items.filter(r => Array.isArray(r.saison) && r.saison.some(s => norm(s) === targetN));
   }
   if(q) items=items.filter(r=>r.titre.toLowerCase().includes(q));
+  syncFilterBadge();
   renderCat(items);
 }
 // Réinitialise le champ de recherche du catalogue et relance le filtre.
@@ -906,16 +916,18 @@ function openSheet(id){
   const tone = typeTone(r.type_plat);
 
   const slidesHTML = photoList.length
-    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><div class="dish dish-hero"><img class="sheet-photo" src="${escAttr(u)}" alt="Photo de ${escAttr(r.titre)}" loading="${i===0?`eager`:`lazy`}" decoding="async"></div></div>`).join('')
-    : `<div class="sheet-photo-slide">${dishHTML(r,'dish-hero')}</div>`;
+    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><img class="sheet-photo" src="${escAttr(u)}" alt="Photo de ${escAttr(r.titre)}" loading="${i===0?`eager`:`lazy`}" decoding="async"></div>`).join('')
+    : `<div class="sheet-photo-slide"><div class="fiche-emo" style="background:${tone.soft}"><span>${recipeEmoji(r)}</span></div></div>`;
 
   const dotsHTML = photoList.length > 1
-    ? `<div class="sheet-photo-dots" id="sheet-photo-dots">${photoList.map((_, i) => `<span class="sheet-photo-dot${i===0?' active':''}"></span>`).join('')}</div>`
+    ? `<div class="sheet-photo-dots" id="sheet-photo-dots">${photoList.map((_, i) => `<span class="sheet-photo-dot${i===0?' active':''}"></span>`).join('')}</div>
+       <span class="photo-count" id="photo-count">${icon('camera',{size:14,stroke:2})}<span>1 / ${photoList.length}</span></span>
+       <button class="photo-nav prev" id="photo-prev" type="button" aria-label="Photo précédente" hidden>${icon('arrowLeft',{size:18,stroke:2.2})}</button>
+       <button class="photo-nav next" id="photo-next" type="button" aria-label="Photo suivante">${icon('arrowRight',{size:18,stroke:2.2})}</button>`
     : '';
 
   document.getElementById('sheet-body').innerHTML=`
     <div class="sheet-photo-wrap fiche-hero" style="--hero:${tone.c};--hero-on:${tone.on}">
-      <div class="fiche-rings" aria-hidden="true"></div>
       <div class="sheet-photo-carousel" id="sheet-photo-carousel">
         ${slidesHTML}
       </div>
@@ -996,10 +1008,18 @@ function bindCarouselDots(){
   if (!carousel || !dotsWrap) return;
   const dots = [...dotsWrap.querySelectorAll('.sheet-photo-dot')];
   if (!dots.length) return;
+  const count = document.getElementById('photo-count');
+  const prev = document.getElementById('photo-prev'), next = document.getElementById('photo-next');
   const update = () => {
     const idx = Math.round(carousel.scrollLeft / carousel.clientWidth);
     dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+    if (count) count.lastElementChild.textContent = `${idx + 1} / ${dots.length}`;
+    if (prev) prev.hidden = idx <= 0;
+    if (next) next.hidden = idx >= dots.length - 1;
   };
+  const go = d => { const idx = Math.round(carousel.scrollLeft / carousel.clientWidth); carousel.scrollTo({ left: (idx + d) * carousel.clientWidth, behavior: 'smooth' }); };
+  if (prev) prev.addEventListener('click', e => { e.stopPropagation(); go(-1); });
+  if (next) next.addEventListener('click', e => { e.stopPropagation(); go(1); });
   carousel.addEventListener('scroll', update, { passive: true });
 }
 
@@ -2063,37 +2083,27 @@ function renderYearCalendar(){
   for (const s of seasons) {
     const sm = SM[s.name];
     const isCurrentSeason = s.name === currentName;
-    // Banderole de section en aplat plein saison : marque visuellement
-    // chaque saison de l'année. Badge intégré transparent blanc.
-    html += `<div class="year-season-head" style="background:${sm.bgSolid};color:${sm.solidText}">
-      ${seasonIcon(s.name,{size:22,stroke:1.8})}
-      <span>${s.name}${isCurrentSeason ? ' · maintenant' : ''}</span>
-      <span class="year-season-badge">${s.weeks.length} sem</span>
+    const nbRec = s.weeks.reduce((n, w) => n + (bw[w] || []).length, 0);
+    const planned = s.weeks.filter(w => (bw[w] || []).length).length;
+    html += `<div class="ys-head">
+      <span class="ys-ic" style="background:${sm.bg};color:${sm.color}">${seasonIcon(s.name,{size:20,stroke:1.8})}</span>
+      <div class="ys-txt"><div class="ys-name">${s.name}${isCurrentSeason ? ' <span class="ys-now">Maintenant</span>' : ''}</div>
+        <div class="ys-sub">${planned}/${s.weeks.length} semaines planifiées · ${nbRec} recette${nbRec>1?'s':''}</div></div>
     </div>`;
-    html += `<div class="year-grid">`;
+    html += `<div class="yw-grid">`;
     for (const w of s.weeks) {
       const items = bw[w] || [];
-      const first = items.find(r => hasOwnPhoto(r)) || items[0];
-      const photoUrl = first ? getPhoto(first) : null;
-      const emoji = weekEmoji(w) || '';
+      const first = items.find(r => ownPhoto(r)) || items[0];
+      const u = first ? ownPhoto(first) : '';
+      const t = first ? typeTone(first.type_plat) : null;
       const isCur = w === cur;
-      const cls = ['year-cell'];
-      if (isCur) cls.push('current');
-      // Cellule vide = aplat couleur saison plein avec icône blanche.
-      // Donne à la grille annuelle 13×4 cellules colorées par saison.
-      const imgMarkup = photoUrl
-        ? `<img class="year-cell-img" src="${photoUrl}" loading="lazy">`
-        : `<div class="year-cell-empty" style="background:${sm.bg}">${seasonIcon(s.name,{size:28,stroke:1.6,color:sm.bgSolid})}</div>`;
-      // CSS variables saison sur chaque cellule → le rendu .current
-      // utilise sa propre couleur (pas l'orange générique).
-      const cellVars = `--cell-tint:${sm.bgSolid};--cell-tint-dark:${sm.color}`;
-      html += `<button class="${cls.join(' ')}" style="${cellVars}" onclick="yearCellClick(${w})">
-        <div class="year-cell-img-wrap">${imgMarkup}</div>
-        <div class="year-cell-body">
-          <span class="year-cell-emoji">${emoji}</span>
-          <span class="year-cell-num">S${String(w).padStart(2, '0')}</span>
-          <span class="year-cell-count">${items.length} recette${items.length > 1 ? 's' : ''}</span>
-        </div>
+      const visual = !first
+        ? `<span class="yw-empty">${icon('plus',{size:22,stroke:2})}</span>`
+        : (u ? `<img src="${escAttr(u)}" alt="" loading="lazy" decoding="async">` : `<span class="yw-emo" style="background:${t.soft}"><span>${recipeEmoji(first)}</span></span>`);
+      html += `<button class="yw${isCur ? ' cur' : ''}${first ? '' : ' empty'}" onclick="yearCellClick(${w})">
+        <span class="yw-img">${visual}${items.length > 1 ? `<span class="yw-count">${items.length}</span>` : ''}${isCur ? '<span class="yw-tag">Cette semaine</span>' : ''}</span>
+        <span class="yw-num">Semaine ${w}</span>
+        <span class="yw-sub">${items.length ? `${items.length} recette${items.length > 1 ? 's' : ''}` : 'À planifier'}</span>
       </button>`;
     }
     html += `</div>`;
@@ -2200,29 +2210,7 @@ function buildWeekSheetHTML(w){
     html += `<div class="empty-state">Aucune recette planifiée pour cette semaine</div>`;
   } else {
     html += `<div class="recipes-list">`;
-    items.forEach((r, j) => {
-      const ts = typeStyle(r.type_plat);
-      const rs = r.regime ? regimeStyle(r.regime) : null;
-      const av = avisIcon(r.avis);
-      const done = isDone(r.id, w);
-      html += `<div class="recipe-card${done ? ' done' : ''}" onclick="openSheet('${r.id}')">
-        <div class="card-img-wrap">
-          ${imgOrPlaceholder(r, 'card-img')}
-          <div class="card-img-overlay"></div>
-          <button class="card-swap" aria-label="Remplacer cette recette" onclick="openSwapSheet(event,'${r.id}',${w})">${icon('arrowsSwap',{size:15,stroke:2})}</button>
-          <button class="card-check${done ? ' checked' : ''}" aria-label="${done ? 'Décocher' : 'Marquer comme fait'}" onclick="toggleDone(event,'${r.id}',${w})">${icon('check',{size:14,stroke:2.6})}</button>
-          ${avisBadge(r.avis, 'card-avis')}
-          <div class="card-type-badge" style="background:${ts.bg};color:${ts.color}">${ts.label}</div>
-        </div>
-        <div class="card-body">
-          <div class="card-title">${escHtml(r.titre)}</div>
-          <div class="card-meta">
-            ${rs ? `<span class="card-tag" style="background:${rs.bg};color:${rs.c}">${r.regime}</span>` : ''}
-            ${r.cuisine ? `<span class="card-tag" style="background:var(--paper-3);color:var(--ink-2)">${escHtml(r.cuisine)}</span>` : ''}
-          </div>
-        </div>
-      </div>`;
-    });
+    items.forEach((r, j) => { html += bannerHTML(r, w, j, false); });
     html += `</div>`;
   }
   html += `<div class="sheet-pb"></div>`;
