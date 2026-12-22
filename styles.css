@@ -58,7 +58,7 @@
   --teal:   #14A89B; --teal-soft:   #E3F6F4; --teal-ink:   #0E7C72;
   --rouge:  #E5484D; --rouge-soft:  #FDEBEC; --rouge-ink:  #B8282E;
 
-  /* Neutre pour les tags sans sens (cuisine…) */
+  /* Neutre pour les tags sans sens (origine hors liste…) */
   --sable:      #F1F1F4;
   --sable-deep: #E4E4EA;
   --danger:      var(--rouge);
@@ -665,7 +665,9 @@ body {
   overflow-x: auto; scrollbar-width: none;
 }
 .filter-row::-webkit-scrollbar { display: none; }
-.filter-row-season { padding-top: 8px; padding-bottom: 4px; }
+.filter-row + .filter-row { padding-top: 8px; }
+.filter-row-season { padding-bottom: 4px; }
+.filter-chip-n { opacity: 0.65; font-variant-numeric: tabular-nums; }
 .filter-chip {
   flex-shrink: 0; padding: 8px 14px; border-radius: 20px;
   border: 1px solid var(--sep);
@@ -1750,7 +1752,7 @@ body {
 .dish-emo span { font-size: 46cqw; line-height: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.16)); }
 
 /* Pastille et rond : LES deux rendus d'une donnée (type, régime, saison,
-   avis, cuisine). Emoji et couleurs viennent de app.js (DONNÉES DE SENS). */
+   avis, origine). Emoji et couleurs viennent de app.js (DONNÉES DE SENS). */
 .emo { font-style: normal; line-height: 1; flex: none; }
 .tag-pill {
   display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px 0 8px;
