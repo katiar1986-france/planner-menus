@@ -26,14 +26,17 @@
 </head>
 <body>
 
+<!-- Barre du haut : logo + bouton Ajouter, sur tous les écrans -->
+<header class="app-brand">
+  <img src="logo-mark.svg" class="app-brand-logo" alt="OnMangeQuoiMaman?">
+  <button class="brand-add" onclick="openAddRecette()" aria-label="Ajouter une recette"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg><span>Ajouter une recette</span></button>
+</header>
+
 <!-- SCREEN SEMAINES -->
 <div class="screen active" id="screen-semaines">
   <!-- Brand bar : identité de l'app à l'ouverture. Affichée
        UNIQUEMENT sur la home (Semaine), pas sur les autres écrans
        qui ont leurs propres titres. -->
-  <header class="app-brand">
-    <img src="logo-mark.svg" class="app-brand-logo" alt="OnMangeQuoiMaman?">
-  </header>
   <div class="semaines-scroll" id="semaines-scroll">
     <div class="loader-wrap" id="loader-s">
       <div class="loader"></div>
@@ -48,7 +51,6 @@
   <div class="planning-header">
     <div class="planning-header-row">
       <div class="planning-title">Planning</div>
-      <button class="add-btn" onclick="openAddRecette()" aria-label="Ajouter une recette"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg><span>Ajouter</span></button>
     </div>
     <div class="planning-tabs">
       <button class="planning-tab active" data-ptab="annee" onclick="goPlanningTab('annee')"><svg class="ptab-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg><span>Année</span></button>
@@ -70,7 +72,7 @@
   <div class="planning-header">
     <div class="planning-header-row">
       <div class="planning-title">Courses</div>
-      <div class="hdr-actions"><button class="add-btn" onclick="openAddRecette()" aria-label="Ajouter une recette"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg><span>Ajouter</span></button>
+      <div class="hdr-actions">
       <button class="ios-icon-btn" onclick="shareShoppingList()" aria-label="Partager la liste de courses">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 3v13"/>
@@ -90,7 +92,6 @@
   <div class="catalogue-header">
     <div class="cat-head-row">
       <h1 class="catalogue-title">Nos recettes</h1>
-      <button class="add-btn" onclick="openAddRecette()" aria-label="Ajouter une recette"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg><span>Ajouter</span></button>
     </div>
     <div class="search-input-wrap">
       <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>

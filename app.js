@@ -296,9 +296,9 @@ function typeStyle(types){
   if (ty.includes('Goûter') || ty.includes('Gouter'))
     return { label:'🥞 Goûter', bg:PAL.jaune.soft, color:PAL.jaune.ink, solid:PAL.jaune.c };
   if (ty.includes('Mercredi'))
-    return { label:'🥩 Mercredi', bg:PAL.rouge.soft, color:PAL.rouge.ink, solid:PAL.rouge.c };
+    return { label:'🥩 Midi des enfants', bg:PAL.rouge.soft, color:PAL.rouge.ink, solid:PAL.rouge.c };
   if (ty.includes('Dimanche'))
-    return { label:'🥘 Dimanche', bg:PAL.violet.soft, color:PAL.violet.ink, solid:PAL.violet.c };
+    return { label:'🥘 Grande tablée', bg:PAL.violet.soft, color:PAL.violet.ink, solid:PAL.violet.c };
   // "Plat", "Plat complet", "Plat complet végé/vegan" → tous mappés en 🍲 Plat.
   return   { label:'🍲 Plat', bg:PAL.orange.soft, color:PAL.orange.ink, solid:PAL.orange.c };
 }
@@ -350,12 +350,12 @@ function typeTone(types){
   if (ty.includes('Dessert')) return pick('rose','Dessert');
   if (ty.includes('Tartine')) return pick('jaune','Tartines');
   if (ty.includes('Goûter') || ty.includes('Gouter')) return pick('jaune','Goûter');
-  if (ty.includes('Mercredi')) return pick('rouge','Mercredi');
-  if (ty.includes('Dimanche')) return pick('violet','Dimanche');
+  if (ty.includes('Mercredi')) return pick('rouge','Midi des enfants');
+  if (ty.includes('Dimanche')) return pick('violet','Grande tablée');
   return pick('orange','Plat');
 }
 // Catégories du catalogue (bulles) : clé = libellé de typeTone
-const CAT_ORDER = ['Plat','Soupe','Quiche','Salade','Entrée','Dimanche','Mercredi','Dessert','Tartines','Goûter'];
+const CAT_ORDER = ['Plat','Soupe','Quiche','Salade','Entrée','Grande tablée','Midi des enfants','Dessert','Tartines','Goûter'];
 const CAT_PLURAL = {Plat:'Plats',Soupe:'Soupes',Quiche:'Quiches',Salade:'Salades',Entrée:'Entrées',Dessert:'Desserts'};
 // Photo perso uniquement (pas de pack Unsplash) : sinon on affiche l'emoji.
 function ownPhoto(r){
@@ -631,7 +631,6 @@ async function init(){
 function bannerHTML(r, w, j, canTonight){
   const t=typeTone(r.type_plat);
   const done=isDone(r.id,w);
-  const tonight = canTonight && !done;
   return `<div class="ban anim${done?' done':''}" style="animation-delay:${0.1+j*0.04}s;--ban:${t.c};--ban-on:${t.on}" onclick="openSheet('${r.id}')">
     ${dishHTML(r,'dish-ban')}
     <div class="ban-actions">
@@ -639,7 +638,7 @@ function bannerHTML(r, w, j, canTonight){
       <button class="ban-btn ban-check${done?' checked':''}" aria-label="${done?'Décocher':'Marquer comme fait'}" onclick="toggleDone(event,'${r.id}',${w})">${icon('check',{size:16,stroke:2.6})}</button>
     </div>
     <div class="ban-txt">
-      <span class="ban-tag">${tonight?'Ce soir':t.label}</span>
+      <span class="ban-tag">${t.label}</span>
       <div class="ban-title">${escHtml(r.titre)}</div>
       <div class="ban-meta">${avisDot(r.avis)}${regimePill(r.regime)}</div>
     </div>
@@ -708,7 +707,6 @@ function buildSemaines(){
           <div class="wk-eyebrow">${seasonLabel}</div>
           <h1 class="wk-title">${titleHTML}</h1>
         </div>
-        <button class="add-btn" onclick="openAddRecette()" aria-label="Ajouter une recette">${icon('plus',{size:18,stroke:2.4})}<span>Ajouter</span></button>
       </div>
       <div class="wk-chips" id="weeks-strip">`;
   for(let i=1;i<=52;i++){
@@ -922,7 +920,10 @@ function openSheet(id){
     : `<div class="sheet-photo-slide"><div class="fiche-emo" style="background:${tone.soft}"><span>${recipeEmoji(r)}</span></div></div>`;
 
   const dotsHTML = photoList.length > 1
-    ? `<div class="sheet-photo-dots" id="sheet-photo-dots">${photoList.map((_, i) => `<span class="sheet-photo-dot${i===0?' active':''}"></span>`).join('')}</div>`
+    ? `<div class="sheet-photo-dots" id="sheet-photo-dots">${photoList.map((_, i) => `<span class="sheet-photo-dot${i===0?' active':''}"></span>`).join('')}</div>
+       <span class="photo-count" id="photo-count">${icon('camera',{size:14,stroke:2})}<span>1 / ${photoList.length}</span></span>
+       <button class="photo-nav prev" id="photo-prev" type="button" aria-label="Photo précédente" hidden>${icon('arrowLeft',{size:18,stroke:2.2})}</button>
+       <button class="photo-nav next" id="photo-next" type="button" aria-label="Photo suivante">${icon('arrowRight',{size:18,stroke:2.2})}</button>`
     : '';
 
   document.getElementById('sheet-body').innerHTML=`
@@ -1007,10 +1008,18 @@ function bindCarouselDots(){
   if (!carousel || !dotsWrap) return;
   const dots = [...dotsWrap.querySelectorAll('.sheet-photo-dot')];
   if (!dots.length) return;
+  const count = document.getElementById('photo-count');
+  const prev = document.getElementById('photo-prev'), next = document.getElementById('photo-next');
   const update = () => {
     const idx = Math.round(carousel.scrollLeft / carousel.clientWidth);
     dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+    if (count) count.lastElementChild.textContent = `${idx + 1} / ${dots.length}`;
+    if (prev) prev.hidden = idx <= 0;
+    if (next) next.hidden = idx >= dots.length - 1;
   };
+  const go = d => { const idx = Math.round(carousel.scrollLeft / carousel.clientWidth); carousel.scrollTo({ left: (idx + d) * carousel.clientWidth, behavior: 'smooth' }); };
+  if (prev) prev.addEventListener('click', e => { e.stopPropagation(); go(-1); });
+  if (next) next.addEventListener('click', e => { e.stopPropagation(); go(1); });
   carousel.addEventListener('scroll', update, { passive: true });
 }
 

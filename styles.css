@@ -2241,3 +2241,45 @@ body {
 .yw-num { font-size: var(--fs-small); font-weight: 800; color: var(--ink); }
 .yw-sub { font-size: var(--fs-micro); font-weight: 600; color: var(--ink-3); }
 .yw.empty .yw-sub { color: var(--brand-ink); }
+
+/* ══════════════════════════
+   Retouches v4 bis (22/12) : barre du haut globale, photos multiples
+══════════════════════════ */
+.app-brand { justify-content: space-between; gap: 12px; position: relative; z-index: 20; }
+.app-brand-logo { height: 46px; }
+.brand-add {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 999px;
+  background: #fff; color: var(--brand-ink, #B35400);
+  font: 700 var(--fs-small, 14px)/1 var(--f); letter-spacing: .01em;
+  box-shadow: 0 2px 8px rgba(0,0,0,.14); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.brand-add svg { color: var(--brand); }
+.brand-add:active { transform: scale(.96); }
+@media (max-width: 360px){ .brand-add span { display: none; } .brand-add { width: 40px; padding: 0; justify-content: center; } }
+/* La barre porte déjà la zone de sécurité du haut */
+.catalogue-header, .planning-header { padding-top: 12px; }
+
+/* Fiche : on voit tout de suite qu'il y a plusieurs photos */
+.photo-count {
+  position: absolute; bottom: 40px; left: 14px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 999px;
+  background: rgba(20,20,24,.62); color: #fff;
+  font: 700 13px/1 var(--f); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+.photo-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 3;
+  width: 38px; height: 38px; border-radius: 50%; border: 0;
+  display: grid; place-items: center;
+  background: rgba(255,255,255,.92); color: var(--label, #1d1d1f);
+  box-shadow: 0 2px 10px rgba(0,0,0,.18); cursor: pointer;
+}
+.photo-nav[hidden] { display: none; }
+.photo-nav.prev { left: 12px; }
+.photo-nav.next { right: 12px; }
+.fiche-hero .sheet-photo-dots { bottom: 14px; gap: 6px; padding: 5px 8px; border-radius: 999px; background: rgba(20,20,24,.45); }
+.fiche-hero .sheet-photo-dot { width: 7px; height: 7px; background: rgba(255,255,255,.55); }
+.fiche-hero .sheet-photo-dot.active { width: 18px; background: #fff; border-radius: 999px; }
