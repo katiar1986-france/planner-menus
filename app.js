@@ -21,16 +21,16 @@ function weekLabel(w){
 // 52 menus, calés sur les fêtes et non sur les numéros du calendrier :
 // menu 52 = la semaine du 25 décembre, menu 1 = la semaine du 1er janvier.
 // Ces deux semaines se suivent toujours (7 jours d'écart). Les années où il
-// reste une semaine de trop avant Noël (2028, 2034…), le menu 51 sert deux fois.
+// reste une semaine de trop avant Noël (2028, 2034…), le menu 52 sert deux
+// fois : la semaine d'avant Noël et celle de Noël. Il contient assez de plats.
 function lundi(d, semaines = 0){
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7 + semaines * 7);
 }
 function menuWeek(d){
   const debut = lundi(d);
   const an = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate() + 6).getFullYear();  // année du dimanche
-  if (+debut === +lundi(new Date(an, 11, 25))) return 52;
   const n = 1 + Math.round((debut - lundi(new Date(an, 0, 1))) / (7 * 86400000));   // arrondi : changements d'heure
-  return Math.min(n, 51);
+  return Math.min(n, 52);
 }
 // Nombre de semaines entre aujourd'hui et le menu w, au plus proche
 // (négatif = passé).
@@ -41,15 +41,22 @@ function weekOffset(w, now = new Date()){
   }
   return 0;
 }
-// Date du lundi où tombe le menu w (AAAA-MM-JJ) : range les coches par
+// Premier et dernier jour du menu w (deux semaines quand il sert deux fois).
+function menuDates(w){
+  const now = new Date();
+  let a = weekOffset(w, now), b = a;
+  while (menuWeek(lundi(now, a - 1)) === w) a--;
+  while (menuWeek(lundi(now, b + 1)) === w) b++;
+  const monday = lundi(now, a), sunday = lundi(now, b);
+  sunday.setDate(sunday.getDate() + 6);
+  return { monday, sunday };
+}
+// Date du lundi où commence le menu w (AAAA-MM-JJ) : range les coches par
 // semaine réelle, pour qu'un menu revienne vierge l'année suivante.
 function dateKey(d){
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 }
-function weekKey(w){
-  const now = new Date();
-  return dateKey(lundi(now, weekOffset(w, now)));
-}
+function weekKey(w){ return dateKey(menuDates(w).monday); }
 // Les anciennes coches n'avaient que le numéro de menu. Elles datent toutes de 2026.
 function weekKey2026(w){ return dateKey(lundi(new Date(2026, 0, 1), w - 1)); }
 function ww(w){return w<1?52+w:w>52?w-52:w;}
@@ -653,9 +660,7 @@ async function performSwap(event, oldId, newId, week){
 }
 
 function weekDates(w){
-  const now = new Date(), off = weekOffset(w, now);
-  const monday = lundi(now, off), sunday = lundi(now, off);
-  sunday.setDate(sunday.getDate() + 6);
+  const { monday, sunday } = menuDates(w);
   return `${fmtDateShort(monday)} → ${fmtDateShort(sunday)}`;
 }
 function fmtDateShort(d){
