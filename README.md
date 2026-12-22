@@ -52,14 +52,16 @@ faudra passer sur Supabase Auth** (magic link) et restreindre les RLS.
 - **Labels de semaines en DB** : format historique avec emoji
   (`"☀️ Semaine 22"`). `weekLabel(w)` retourne la version propre pour
   l'affichage ; `WL[w]` reste la valeur à écrire en DB.
-- **Palette saisons** : Hiver bleu `#2E7BB8`, Printemps vert `#6FAE3D`,
-  Été jaune-orange `#F2BC1A`, Automne terracotta `#C26447` (objet `SM`)
-- **Avis** : ❤️ rouge, 👍 Testé bleu, 🤔 Mitigé moutarde, 🤢 À remplacer gris
-  (source unique `avisInfo()` dans app.js)
+- **Type, régime, saison, avis, cuisine** : une donnée = un emoji, un
+  libellé et une couleur, les mêmes sur tous les écrans. Tout se décide
+  dans le bloc « DONNÉES DE SENS » de `app.js` (`TYPES`, `REGIMES`,
+  `SAISONS`, `AVIS`). Ne jamais écrire un emoji ou une couleur de donnée
+  dans un écran : passer par `tagPill()` (pastille), `tagDot()` (rond) ou
+  `tagVars()` (chip : pastel au repos, aplat vif une fois choisi)
 - **Orange chrome système** : `#f07b01` (orange du logo — theme-color +
   header), distinct de l'orange action `#FF6B2E`
-- **Icônes** : SVG line-art inline (table `ICONS` + helper `icon()`),
-  pas d'emoji système dans l'UI
+- **Icônes** : SVG line-art inline (table `ICONS` + helper `icon()`) pour
+  les actions et la navigation ; emojis pour les données
 - **Règles du planning** (cachées, appliquées par `renderSuggestions`) :
   min 5 recettes/sem, 1 quiche/tarte, 1 soupe/salade, 1 dimanche, 1 végé,
   pas de « À remplacer », pas de répétition à ±3 semaines, bonne saison
