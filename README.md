@@ -29,6 +29,9 @@ des conteneurs (`#semaines-content`, `#planning-content`, …).
   avis, cuisine, notes, ingredients, recette_ecrite, photo_url (legacy),
   photos text[], created_at, updated_at`
 - Storage : bucket public `recettes-photos` (une photo = `{recetteId}/{uniq}.{ext}`)
+- Affichage : toujours via `photoAttrs(url, largeur)`, qui passe par Vercel Image
+  Optimization (largeurs autorisées dans `vercel.json`), jamais l'original.
+  En local, les originaux sont servis tels quels
 - La clé `sb_publishable_…` dans `app.js` est la clé **anon publique** Supabase
   (conçue pour être exposée côté client).
 
