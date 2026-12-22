@@ -266,10 +266,40 @@ function getSeasonPackPhoto(season, weekNum){
   return id ? packUrl(id) : null;
 }
 
+// ── Photos redimensionnées ─────────────────────────────────────────────
+// Les originaux dans Storage pèsent 2 à 10 Mo : on ne les affiche jamais tels
+// quels. Vercel Image Optimization les sert en WebP à la bonne largeur, avec
+// cache CDN. Les largeurs et la qualité doivent exister dans vercel.json
+// (images.sizes / images.qualities), sinon l'API répond 400.
+const PHOTO_THUMB = 384;   // vignettes (jusqu'à ~128 px CSS en 3x)
+const PHOTO_LARGE = 1080;  // photo pleine largeur
+const PHOTO_BUCKET = `${SB}/storage/v1/object/public/recettes-photos/`;
+const PHOTO_RESIZE = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+
+function photoSrc(url, w){
+  if (PHOTO_RESIZE && url.startsWith(PHOTO_BUCKET)) {
+    return `/_vercel/image?url=${encodeURIComponent(url)}&w=${w}&q=75`;
+  }
+  if (url.startsWith('https://images.unsplash.com/')) return url.replace(/([?&]w=)\d+/, `$1${w}`);
+  return url;
+}
+// Attributs src + original de secours, à utiliser avec onerror="photoRetry(this)||…"
+function photoAttrs(url, w){
+  return `src="${escAttr(photoSrc(url, w))}" data-full="${escAttr(url)}"`;
+}
+// Si le redimensionnement échoue (quota, format non géré), on retente une fois
+// avec l'original. Retourne true si une nouvelle tentative est lancée.
+function photoRetry(img){
+  const full = img.dataset.full;
+  if (!full || img.getAttribute('src') === full) return false;
+  img.src = full;
+  return true;
+}
+
 function imgOrPlaceholder(r, imgClass){
   const url = getPhoto(r);
   const alt = escAttr((r && r.titre) || '');
-  if (url) return `<img class="${imgClass}" src="${url}" alt="${alt}" loading="lazy" decoding="async" onerror="this.parentNode.insertAdjacentHTML('beforeend','<div class=\\'${imgClass} img-placeholder\\'><span class=\\'ph-emoji\\'>${recipeEmoji(r)}</span></div>');this.remove()">`;
+  if (url) return `<img class="${imgClass}" ${photoAttrs(url, PHOTO_THUMB)} alt="${alt}" loading="lazy" decoding="async" onerror="if(photoRetry(this))return;this.parentNode.insertAdjacentHTML('beforeend','<div class=\\'${imgClass} img-placeholder\\'><span class=\\'ph-emoji\\'>${recipeEmoji(r)}</span></div>');this.remove()">`;
   return `<div class="${imgClass} img-placeholder" role="img" aria-label="${alt}"><span class="ph-emoji" aria-hidden="true">${recipeEmoji(r)}</span></div>`;
 }
 
@@ -369,7 +399,7 @@ function dishHTML(r, cls){
   const u = ownPhoto(r), t = typeTone(r.type_plat);
   const emo = `<span class="dish-emo" style="--dish-bg:${t.soft}"><span>${recipeEmoji(r)}</span></span>`;
   if (!u) return `<div class="dish ${cls||''}">${emo}</div>`;
-  return `<div class="dish ${cls||''}"><img src="${escAttr(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">${emo}</div>`;
+  return `<div class="dish ${cls||''}"><img ${photoAttrs(u, PHOTO_THUMB)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)||this.remove()">${emo}</div>`;
 }
 // Pastille régime : UN seul rendu partout (libellé complet, aplat vif).
 function regimePill(regime, cls){
@@ -669,7 +699,7 @@ function buildSemaines(){
   const heroFromRecipe = items.find(r => hasOwnPhoto(r));
   const heroUrl = heroFromRecipe ? getPhoto(heroFromRecipe) : getSeasonPackPhoto(s, w);
   const heroMarkup = heroUrl
-    ? `<img class="week-hero-img" src="${heroUrl}" alt="" loading="lazy" decoding="async">`
+    ? `<img class="week-hero-img" ${photoAttrs(heroUrl, PHOTO_LARGE)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)">`
     : `<div class="week-hero-img img-placeholder ph-season" style="background:${sm.bgSolid}">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
   const label=weekLabel(w);
 
@@ -810,7 +840,7 @@ function renderCat(items){
     g.innerHTML=items.map(r=>{
       const t=typeTone(r.type_plat), u=ownPhoto(r), coeur=r.avis==='❤️ Coup de coeur';
       return `<div class="rcard" onclick="openSheet('${r.id}')">
-        <div class="rcard-img" style="--thumb:${t.soft}">${u?`<img src="${escAttr(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span>
+        <div class="rcard-img" style="--thumb:${t.soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span>
           <span class="rcard-heart${coeur?' on':''}">${icon('heart',{size:16,stroke:1.8})}</span></div>
         <div class="rcard-title">${escHtml(r.titre)}</div>
         <div class="rrow-pills"><span class="type-pill" style="background:${t.soft};color:${t.ink}">${t.label}</span>${regimePill(r.regime)}</div>
@@ -825,7 +855,7 @@ function renderCat(items){
     const av=avisInfo(r.avis);
     const coeur=r.avis==='❤️ Coup de coeur';
     return`<div class="rrow" onclick="openSheet('${r.id}')">
-      <div class="rrow-thumb" style="--thumb:${t.soft}">${u?`<img src="${escAttr(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span></div>
+      <div class="rrow-thumb" style="--thumb:${t.soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span></div>
       <div class="rrow-body">
         <div class="rrow-title">${escHtml(r.titre)}</div>
         <div class="rrow-pills"><span class="type-pill" style="background:${t.soft};color:${t.ink}">${t.label}</span>${regimePill(r.regime)}</div>
@@ -916,7 +946,7 @@ function openSheet(id){
   const tone = typeTone(r.type_plat);
 
   const slidesHTML = photoList.length
-    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><img class="sheet-photo" src="${escAttr(u)}" alt="Photo de ${escAttr(r.titre)}" loading="${i===0?`eager`:`lazy`}" decoding="async"></div>`).join('')
+    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><img class="sheet-photo" ${photoAttrs(u, PHOTO_LARGE)} onerror="photoRetry(this)" alt="Photo de ${escAttr(r.titre)}" loading="${i===0?`eager`:`lazy`}" decoding="async"></div>`).join('')
     : `<div class="sheet-photo-slide"><div class="fiche-emo" style="background:${tone.soft}"><span>${recipeEmoji(r)}</span></div></div>`;
 
   const dotsHTML = photoList.length > 1
@@ -1104,7 +1134,7 @@ async function uploadPhotoOnly(file, recetteId){
       'Authorization': `Bearer ${KEY}`,
       'Content-Type': file.type || `image/${ext==='jpg'?'jpeg':ext}`,
       'x-upsert': 'true',
-      'Cache-Control': '3600'
+      'Cache-Control': 'max-age=31536000'  // chemin unique par photo : jamais modifiée
     },
     body: file
   });
@@ -1154,7 +1184,7 @@ function formPhotosHTML(r, isNew){
   let html = `<div class="form-photos" id="form-photos">`;
   photos.forEach((url, i) => {
     html += `<div class="form-photo-item" data-url="${escAttr(url)}">
-      <img class="form-photo-thumb" src="${url}" loading="lazy">
+      <img class="form-photo-thumb" ${photoAttrs(url, PHOTO_THUMB)} loading="lazy" decoding="async" onerror="photoRetry(this)">
       <button type="button" class="form-photo-star${i===0?' active':''}" aria-label="${i===0?'Photo de couverture':'Définir comme couverture'}" title="${i===0?'Photo de couverture':'Définir comme couverture'}" onclick="formSetCover(this)">${icon('star',{size:14,stroke:1.6})}</button>
       <button type="button" class="form-photo-del" aria-label="Supprimer" onclick="formRemovePhoto(this)">${icon('xMark',{size:13,stroke:2.4})}</button>
       ${i === 0 ? `<span class="form-photo-cover">Couverture</span>` : ''}
@@ -1191,7 +1221,7 @@ function formAddPhoto(btn){
         newItem.className = 'form-photo-item';
         newItem.dataset.url = url;
         newItem.innerHTML =
-          `<img class="form-photo-thumb" src="${url}" loading="lazy">` +
+          `<img class="form-photo-thumb" ${photoAttrs(url, PHOTO_THUMB)} loading="lazy" decoding="async" onerror="photoRetry(this)">` +
           `<button type="button" class="form-photo-del" aria-label="Supprimer" onclick="formRemovePhoto(this)">${icon('xMark',{size:13,stroke:2.4})}</button>` +
           (isFirst ? `<span class="form-photo-cover">Couverture</span>` : '');
         wrap.insertBefore(newItem, btn);
@@ -1271,7 +1301,7 @@ async function formAddPhotoFromURL(btn){
       newItem.className = 'form-photo-item';
       newItem.dataset.url = finalUrl;
       newItem.innerHTML =
-        `<img class="form-photo-thumb" src="${finalUrl}" loading="lazy">` +
+        `<img class="form-photo-thumb" ${photoAttrs(finalUrl, PHOTO_THUMB)} loading="lazy" decoding="async" onerror="photoRetry(this)">` +
         `<button type="button" class="form-photo-del" aria-label="Supprimer" onclick="formRemovePhoto(this)">${icon('xMark',{size:13,stroke:2.4})}</button>` +
         (isFirst ? `<span class="form-photo-cover">Couverture</span>` : '');
       wrap.insertBefore(newItem, btnAdd);
@@ -2099,7 +2129,7 @@ function renderYearCalendar(){
       const isCur = w === cur;
       const visual = !first
         ? `<span class="yw-empty">${icon('plus',{size:22,stroke:2})}</span>`
-        : (u ? `<img src="${escAttr(u)}" alt="" loading="lazy" decoding="async">` : `<span class="yw-emo" style="background:${t.soft}"><span>${recipeEmoji(first)}</span></span>`);
+        : (u ? `<img ${photoAttrs(u, PHOTO_THUMB)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)">` : `<span class="yw-emo" style="background:${t.soft}"><span>${recipeEmoji(first)}</span></span>`);
       html += `<button class="yw${isCur ? ' cur' : ''}${first ? '' : ' empty'}" onclick="yearCellClick(${w})">
         <span class="yw-img">${visual}${items.length > 1 ? `<span class="yw-count">${items.length}</span>` : ''}${isCur ? '<span class="yw-tag">Cette semaine</span>' : ''}</span>
         <span class="yw-num">Semaine ${w}</span>
@@ -2152,7 +2182,7 @@ function buildWeekSheetHTML(w){
   const heroFromRecipe = items.find(r => hasOwnPhoto(r));
   const heroUrl = heroFromRecipe ? getPhoto(heroFromRecipe) : getSeasonPackPhoto(s, w);
   const heroMarkup = heroUrl
-    ? `<img class="week-hero-img" src="${heroUrl}" alt="" loading="lazy" decoding="async">`
+    ? `<img class="week-hero-img" ${photoAttrs(heroUrl, PHOTO_LARGE)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)">`
     : `<div class="week-hero-img img-placeholder ph-season" style="background:${sm.bgSolid}">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
   const label = weekLabel(w);
   let eyebrow, sub;
