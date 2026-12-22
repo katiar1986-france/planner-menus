@@ -17,11 +17,29 @@ function weekLabel(w){
   return 'Semaine ' + String(w).padStart(2, '0');
 }
 
-function isoWeek(d) {
-  const dt = new Date(d); dt.setHours(0,0,0,0);
-  dt.setDate(dt.getDate() + 3 - (dt.getDay()+6)%7);
-  const w1 = new Date(dt.getFullYear(),0,4);
-  return 1 + Math.round(((dt-w1)/86400000 - 3 + (w1.getDay()+6)%7)/7);
+// ── Calendrier des menus ──────────────────────────────────────────────
+// 52 menus, calés sur les fêtes et non sur les numéros du calendrier :
+// menu 52 = la semaine du 25 décembre, menu 1 = la semaine du 1er janvier.
+// Ces deux semaines se suivent toujours (7 jours d'écart). Les années où il
+// reste une semaine de trop avant Noël (2028, 2034…), le menu 51 sert deux fois.
+function lundi(d, semaines = 0){
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7 + semaines * 7);
+}
+function menuWeek(d){
+  const debut = lundi(d);
+  const an = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate() + 6).getFullYear();  // année du dimanche
+  if (+debut === +lundi(new Date(an, 11, 25))) return 52;
+  const n = 1 + Math.round((debut - lundi(new Date(an, 0, 1))) / (7 * 86400000));   // arrondi : changements d'heure
+  return Math.min(n, 51);
+}
+// Nombre de semaines entre aujourd'hui et le menu w, au plus proche
+// (négatif = passé).
+function weekOffset(w, now = new Date()){
+  for (let i = 0; i <= 27; i++) {
+    if (menuWeek(lundi(now, i)) === w) return i;
+    if (menuWeek(lundi(now, -i)) === w) return -i;
+  }
+  return 0;
 }
 function ww(w){return w<1?52+w:w>52?w-52:w;}
 function saison(w){
@@ -353,7 +371,7 @@ async function warmPhotos(){
   const net = navigator.connection || {};
   if (!PHOTO_RESIZE || net.saveData || /2g/.test(net.effectiveType || '')) return;
   const run = ++warmRun;
-  const cur = isoWeek(new Date());
+  const cur = menuWeek(new Date());
   const dist = r => Math.min(99, ...(r.semaines || []).map(l => WM[l]).filter(Boolean).map(w => (w - cur + 53) % 52));  // semaine passée = 0
   const list = all.filter(ownPhoto).map(r => ({ url: ownPhoto(r), d: dist(r) })).sort((a, b) => a.d - b.d);
   const queue = [
@@ -623,21 +641,11 @@ async function performSwap(event, oldId, newId, week){
   }
 }
 
-function isoWeekMonday(year, week){
-  // Lundi de la semaine ISO donnée
-  const jan4 = new Date(year, 0, 4);
-  const jan4Day = (jan4.getDay() + 6) % 7; // 0 = lundi
-  const mondayWeek1 = new Date(jan4);
-  mondayWeek1.setDate(jan4.getDate() - jan4Day);
-  const monday = new Date(mondayWeek1);
-  monday.setDate(mondayWeek1.getDate() + (week - 1) * 7);
-  return monday;
-}
-function weekDateRange(year, week){
-  const monday = isoWeekMonday(year, week);
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  return { monday, sunday };
+function weekDates(w){
+  const now = new Date(), off = weekOffset(w, now);
+  const monday = lundi(now, off), sunday = lundi(now, off);
+  sunday.setDate(sunday.getDate() + 6);
+  return `${fmtDateShort(monday)} → ${fmtDateShort(sunday)}`;
 }
 function fmtDateShort(d){
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', '');
@@ -790,7 +798,7 @@ function bannerHTML(r, w, j, canTonight){
 // enter : 'load' (premier affichage), 1 / -1 (semaine suivante / précédente),
 // rien = mise à jour sur place, sans animation.
 function buildSemaines(enter){
-  const now=new Date(), cur=isoWeek(now);
+  const now=new Date(), cur=menuWeek(now);
   if(selectedWeek==null) selectedWeek=cur;
   const w=selectedWeek;
   const s=saison(w);
@@ -809,20 +817,15 @@ function buildSemaines(enter){
     return da-db;
   });
 
-  // Eyebrow + sub (date)
-  let eyebrow, sub;
+  let eyebrow;
   if(w===cur){
     eyebrow='Cette semaine';
-    sub=now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   } else {
-    const diff=((w-cur+52)%52);
-    const signed=diff>26?diff-52:diff;
+    const signed=weekOffset(w, now);
     if(signed===-1) eyebrow='Semaine passée';
     else if(signed===1) eyebrow='Semaine prochaine';
     else if(signed<0) eyebrow=`Il y a ${-signed} semaines`;
     else eyebrow=`Dans ${signed} semaines`;
-    const range=weekDateRange(now.getFullYear(), w);
-    sub=`${fmtDateShort(range.monday)} → ${fmtDateShort(range.sunday)}`;
   }
 
   const prevW=ww(w-1), nextW=ww(w+1);
@@ -854,7 +857,7 @@ function buildSemaines(enter){
     <div id="wk-list"></div>`;
     document.getElementById('semaines-content').innerHTML=head;
   }
-  document.getElementById('wk-eyebrow').innerHTML=`${weekLabel(w)} ${tagPill(saisonTag(s))}`;
+  document.getElementById('wk-eyebrow').innerHTML=`${weekLabel(w)} · ${weekDates(w)} ${tagPill(saisonTag(s))}`;
   const titleEl=document.getElementById('wk-title');
   titleEl.innerHTML=titleHTML;
   const strip=document.getElementById('weeks-strip');
@@ -1013,7 +1016,7 @@ function filterCat(animate){
   if(activeSeasonFilter){
     let target = activeSeasonFilter;
     if(activeSeasonFilter === 'current'){
-      target = saison(isoWeek(new Date()));
+      target = saison(menuWeek(new Date()));
     }
     const targetN = sansAccent(target);
     items = items.filter(r => Array.isArray(r.saison) && r.saison.some(s => sansAccent(s) === targetN));
@@ -1738,7 +1741,7 @@ function goTo(name){
 // dir : -1 / 1 = semaine précédente / suivante, 0 = changement de vue.
 function buildCourses(dir){
   if (!loaded) return;
-  const now = new Date(), cur = isoWeek(now);
+  const now = new Date(), cur = menuWeek(now);
   if (planningWeek == null) planningWeek = cur;
   const content = document.getElementById('courses-content');
   if (!content) return;
@@ -1782,7 +1785,7 @@ function syncPlanningTabs(){
 
 function buildPlanning(dir){
   if (!loaded) return;
-  const now = new Date(), cur = isoWeek(now);
+  const now = new Date(), cur = menuWeek(now);
   if (planningWeek == null) planningWeek = cur;
   const content = document.getElementById('planning-content');
   if (!content) return;
@@ -1823,7 +1826,7 @@ function weekPickerHTML(weekVar, options){
   const label = weekLabel(w);
   return `<div class="planning-week-picker">
     <button class="planning-week-picker-arrow" onclick="planningWeekShift(-1)" aria-label="Semaine précédente">${icon('arrowLeft',{size:16,stroke:2})}</button>
-    <div class="planning-week-picker-current">${label}</div>
+    <div class="planning-week-picker-current">${label}<small>${weekDates(w)}</small></div>
     <button class="planning-week-picker-arrow" onclick="planningWeekShift(1)" aria-label="Semaine suivante">${icon('arrowRight',{size:16,stroke:2})}</button>
     ${opts.showShare ? `<button class="planning-week-picker-share" onclick="shareShoppingList()" aria-label="Partager la liste">${icon('share',{size:16,stroke:2})}</button>` : ''}
   </div>`;
@@ -2252,10 +2255,7 @@ function buildShoppingExportText(week){
   const label = weekLabel(week);
   const s = saison(week);
   let txt = `🛒 Liste de courses\n${label}  ·  ${saisonTag(s).emoji} ${s}\n`;
-  try {
-    const range = weekDateRange(new Date().getFullYear(), week);
-    txt += `${fmtDateShort(range.monday)} → ${fmtDateShort(range.sunday)}\n`;
-  } catch {}
+  txt += `${weekDates(week)}\n`;
   txt += `\n${items.length} recette${items.length>1?'s':''} · ${aggregated.length} ingrédient${aggregated.length>1?'s':''}\n\n`;
   for (const agg of aggregated) {
     const qty = agg.quantityText ? `  —  ${agg.quantityText}` : '';
@@ -2341,7 +2341,7 @@ function applyShoppingChecked(w, set){
 
 // ── Tab 2 : Calendrier annuel ─────────────────────────────────────────
 function renderYearCalendar(){
-  const now = new Date(), cur = isoWeek(now);
+  const now = new Date(), cur = menuWeek(now);
   // Index des recettes par semaine
   const bw = {};
   (all || []).forEach(r => (r.semaines || []).forEach(sw => {
@@ -2419,7 +2419,7 @@ function openWeekSheet(w, top){
 }
 
 function buildWeekSheetHTML(w){
-  const now = new Date(), cur = isoWeek(now);
+  const now = new Date(), cur = menuWeek(now);
   const s = saison(w), st = saisonTag(s);
   const bw = {};
   (all || []).forEach(r => (r.semaines || []).forEach(sw => {
@@ -2439,14 +2439,12 @@ function buildWeekSheetHTML(w){
     eyebrow = 'Cette semaine';
     sub = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   } else {
-    const diff = ((w - cur + 52) % 52);
-    const signed = diff > 26 ? diff - 52 : diff;
+    const signed = weekOffset(w, now);
     if (signed === -1) eyebrow = 'Semaine passée';
     else if (signed === 1) eyebrow = 'Semaine prochaine';
     else if (signed < 0) eyebrow = `Il y a ${-signed} semaines`;
     else eyebrow = `Dans ${signed} semaines`;
-    const range = weekDateRange(now.getFullYear(), w);
-    sub = `${fmtDateShort(range.monday)} → ${fmtDateShort(range.sunday)}`;
+    sub = weekDates(w);
   }
   const prevW = ww(w - 1), nextW = ww(w + 1);
   const doneCount = items.filter(r => isDone(r.id, w)).length;
