@@ -54,6 +54,8 @@ faudra passer sur Supabase Auth** (magic link) et restreindre les RLS.
   les ans. Le numéro peut donc avoir une semaine d'avance sur le calendrier
   officiel (toute l'année 2027) : les dates sont affichées à côté. S'il y a
   une semaine de trop avant Noël (2028, 2034), le menu 51 sert deux fois
+- **Coches** (plats faits, courses) : dans `localStorage`, rangées par date du
+  lundi (`weekKey(w)`), donc remises à zéro d'une année sur l'autre
 - **Labels de semaines en DB** : format historique avec emoji
   (`"☀️ Semaine 22"`). `weekLabel(w)` retourne la version propre pour
   l'affichage ; `WL[w]` reste la valeur à écrire en DB.
