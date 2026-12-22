@@ -9,6 +9,7 @@ Planificateur de menus hebdomadaires familial — PWA installable (iOS / Android
 ```
 index.html      Structure des 5 écrans + éléments partagés (sheet, overlay, nav)
 styles.css      Tout le style (design system + composants)
+motion.js       Mouvement et retours : animations, messages (toast), dialogues (ask), attente
 app.js          Toute la logique (Supabase, rendu, parseur, suggestions)
 manifest.json   PWA (icônes, theme_color, standalone)
 vercel.json     Headers de sécurité (CSP, nosniff, frame-deny…)
@@ -59,6 +60,12 @@ faudra passer sur Supabase Auth** (magic link) et restreindre les RLS.
 - **Règles du planning** (cachées, appliquées par `renderSuggestions`) :
   min 5 recettes/sem, 1 quiche/tarte, 1 soupe/salade, 1 dimanche, 1 végé,
   pas de « À remplacer », pas de répétition à ±3 semaines, bonne saison
+- **Mouvement** : trois courbes dans `:root` (`--spring` pour ce que le doigt
+  déplace, `--ease-out` pour ce qui apparaît, `--ease-drawer` pour la sheet).
+  Passer par les helpers de `motion.js`, qui respectent « réduire les
+  animations ». Jamais d'animation pendant la frappe
+- **Retours utilisateur** : `toast()` et `ask()`, jamais `alert()`,
+  `confirm()` ou `prompt()`. Proposer « Annuler » quand l'action est réversible
 - **Commits** : un par fonctionnalité, message en français
 
 ## Scripts utilitaires (Node ≥ 18)
