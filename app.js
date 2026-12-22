@@ -41,6 +41,17 @@ function weekOffset(w, now = new Date()){
   }
   return 0;
 }
+// Date du lundi où tombe le menu w (AAAA-MM-JJ) : range les coches par
+// semaine réelle, pour qu'un menu revienne vierge l'année suivante.
+function dateKey(d){
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
+function weekKey(w){
+  const now = new Date();
+  return dateKey(lundi(now, weekOffset(w, now)));
+}
+// Les anciennes coches n'avaient que le numéro de menu. Elles datent toutes de 2026.
+function weekKey2026(w){ return dateKey(lundi(new Date(2026, 0, 1), w - 1)); }
 function ww(w){return w<1?52+w:w>52?w-52:w;}
 function saison(w){
   // 4 saisons de 13 semaines chacune, en continu (Hiver pas coupé en 2)
@@ -436,13 +447,13 @@ let doneSet=new Set();
 function loadDone(){
   try {
     const raw=localStorage.getItem(DONE_KEY);
-    doneSet=new Set(raw?JSON.parse(raw):[]);
+    doneSet=new Set((raw?JSON.parse(raw):[]).map(k=>k.replace(/__(\d{1,2})$/, (_, w)=>`__${weekKey2026(+w)}`)));
   } catch { doneSet=new Set(); }
 }
 function saveDone(){
   try { localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet])); } catch {}
 }
-function doneKey(recetteId, week){ return `${recetteId}__${week}`; }
+function doneKey(recetteId, week){ return `${recetteId}__${weekKey(week)}`; }
 function isDone(recetteId, week){ return doneSet.has(doneKey(recetteId, week)); }
 function toggleDone(event, recetteId, week){
   event.stopPropagation();
@@ -701,6 +712,7 @@ let loaded = false;   // les recettes sont arrivées : on peut dessiner les écr
 
 async function init(){
   loadDone();
+  migrateShopping();
   bindSheetSwipe();
   bindPhotoDragOnce();
   bindWeekSwipe();
@@ -1841,7 +1853,19 @@ function planningWeekShift(delta){
 // v2 : on stocke par clé d'agrégation (nom normalisé), pas par ligne brute.
 // Comme ça le coché reste cohérent entre vue agg et vue par recette,
 // et entre des écritures différentes du même ingrédient.
-function shoppingStorageKey(week){ return `shopping-${week}-v2`; }
+function shoppingStorageKey(week){ return `shopping-${weekKey(week)}-v2`; }
+// Reprend les listes d'avant, rangées par numéro de menu (shopping-52-v2).
+function migrateShopping(){
+  try {
+    for (let w = 1; w <= 53; w++) {
+      const old = `shopping-${w}-v2`, raw = localStorage.getItem(old);
+      if (raw == null) continue;
+      const key = `shopping-${weekKey2026(w)}-v2`;
+      if (localStorage.getItem(key) == null) localStorage.setItem(key, raw);
+      localStorage.removeItem(old);
+    }
+  } catch {}
+}
 function loadShoppingChecked(week){
   try { const raw = localStorage.getItem(shoppingStorageKey(week)); return new Set(raw ? JSON.parse(raw) : []); }
   catch { return new Set(); }
