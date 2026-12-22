@@ -60,10 +60,12 @@ faudra passer sur Supabase Auth** (magic link) et restreindre les RLS.
 - **Labels de semaines en DB** : format historique avec emoji
   (`"☀️ Semaine 22"`). `weekLabel(w)` retourne la version propre pour
   l'affichage ; `WL[w]` reste la valeur à écrire en DB.
-- **Type, régime, saison, avis, cuisine** : une donnée = un emoji, un
+- **Type, régime, saison, avis, origine** : une donnée = un emoji, un
   libellé et une couleur, les mêmes sur tous les écrans. Tout se décide
   dans le bloc « DONNÉES DE SENS » de `app.js` (`TYPES`, `REGIMES`,
-  `SAISONS`, `AVIS`). Ne jamais écrire un emoji ou une couleur de donnée
+  `SAISONS`, `AVIS`, `ORIGINES`). L'origine est la colonne `cuisine` en base ;
+  ses écritures historiques (« Tradition », « USA ») sont reconnues sans
+  toucher aux données. Ne jamais écrire un emoji ou une couleur de donnée
   dans un écran : passer par `tagPill()` (pastille), `tagDot()` (rond) ou
   `tagVars()` (chip : pastel au repos, aplat vif une fois choisi)
 - **Orange chrome système** : `#f07b01` (orange du logo — theme-color +

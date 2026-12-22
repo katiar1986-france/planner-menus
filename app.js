@@ -88,7 +88,7 @@ const PAL={
 };
 
 // ═══════════════════════════════════════════════════════════════════════
-// DONNÉES DE SENS : type, régime, saison, avis, cuisine
+// DONNÉES DE SENS : type, régime, saison, avis, origine
 // SEUL endroit où se décident leur emoji, leur libellé et leur couleur.
 // Tous les écrans passent par ces tables et par les trois rendus
 // tagPill (pastille), tagDot (rond) et tagChip (choix cliquable).
@@ -159,7 +159,40 @@ const AVIS = {
 const PAS_TESTE = tag('🆕','Pas testé','gris');
 function avisTag(a){ return AVIS[a] || null; }
 
-function cuisineTag(c){ return c ? tag('🌍', c, 'gris') : null; }
+// Origine d'un plat (colonne « cuisine » en base).
+// [valeurs reconnues en base, pastille]. La première valeur est celle qu'on
+// écrit pour une nouvelle recette ; les autres sont des écritures historiques.
+const ORIGINES = [
+  [['Français','Tradition'],         tag('🥖','Français','bleu')],
+  [['Italien'],                      tag('🍝','Italien','vert')],
+  [['Méditerranéen','Méditéranéen'], tag('🫒','Méditerranéen','teal')],
+  [['Oriental'],                     tag('🫖','Oriental','violet')],
+  [['Asiatique'],                    tag('🥢','Asiatique','rouge')],
+  [['Indien'],                       tag('🍛','Indien','jaune')],
+  [['Latino'],                       tag('🌮','Latino','brique')],
+  [['Créole'],                       tag('🌴','Créole','rose')],
+  [['Américain','USA','Barbeucue'],  tag('🍔','Américain','orange')],
+  [['Nordique'],                     tag('🦌','Nordique','bleu')],
+];
+// Une origine hors liste garde son nom, avec une pastille neutre.
+function origineTag(c){
+  if (!c) return null;
+  const n = sansAccent(c);
+  const hit = ORIGINES.find(([vals]) => vals.some(v => sansAccent(v) === n));
+  return hit ? hit[1] : tag('🌍', c, 'gris');
+}
+// Origines portées par au moins une recette, dans l'ordre de la table puis
+// les origines hors liste : [{ t, n }].
+function originesPresentes(){
+  const map = new Map(ORIGINES.map(([, t]) => [t.label, { t, n: 0 }]));
+  for (const r of all) {
+    const t = origineTag(r.cuisine);
+    if (!t) continue;
+    if (!map.has(t.label)) map.set(t.label, { t, n: 0 });
+    map.get(t.label).n++;
+  }
+  return [...map.values()].filter(e => e.n);
+}
 
 // Les trois rendus. Un tag absent (null) ne rend rien.
 function tagPill(t){
@@ -182,7 +215,7 @@ function saisonPills(list){
 // ═══════════════════════════════════════════════════════════════════════
 // ICÔNES — SVG line-art inline (style Heroicons v2 outline)
 // Pour les ACTIONS et la navigation uniquement. Les données (type, régime,
-// saison, avis, cuisine) sont en emoji : voir DONNÉES DE SENS plus haut.
+// saison, avis, origine) sont en emoji : voir DONNÉES DE SENS plus haut.
 // Paths copiés depuis heroicons.com (MIT License) ou custom mêmes specs.
 // Spec : viewBox 24×24, stroke="currentColor", fill="none", stroke-width 1.7.
 // ═══════════════════════════════════════════════════════════════════════
@@ -446,7 +479,7 @@ function dishHTML(r, cls){
   if (!u) return `<div class="dish ${cls||''}">${emo}</div>`;
   return `<div class="dish ${cls||''}"><img ${photoAttrs(u, PHOTO_THUMB, cls==='dish-ban')} alt="" onerror="photoRetry(this)||this.remove()">${emo}</div>`;
 }
-let all=[], activeFilter='', activeSeasonFilter='', selectedWeek=null;
+let all=[], activeFilter='', activeSeasonFilter='', activeOrigine='', selectedWeek=null;
 
 // ── État "recette terminée" (persistance locale, multi-device viendra plus tard)
 const DONE_KEY='planner-menus-done-v1';
@@ -511,6 +544,7 @@ function refreshWeekSheet(){
 // Met à jour tous les écrans après un changement de planification.
 function refreshViews(){
   buildSemaines();
+  renderOrigineFilter();
   filterCat();
   refreshWeekSheet();
   if (currentPlanningTab === 'annee' && document.getElementById('screen-planning').classList.contains('active')) {
@@ -928,6 +962,7 @@ function buildCatalogue(){
   const g=document.getElementById('cat-grid');
   g.style.display='block';
   renderCatBubbles();
+  renderOrigineFilter();
   syncCatViewButtons();
   filterCat();
 }
@@ -955,7 +990,7 @@ function toggleCatFilters(){
 }
 function syncFilterBadge(){
   const b=document.getElementById('search-filter');
-  if(b) b.classList.toggle('has-active', !!(activeFilter||activeSeasonFilter));
+  if(b) b.classList.toggle('has-active', !!(activeFilter||activeSeasonFilter||activeOrigine));
 }
 // Bulles de catégories : une photo perso (ou l'emoji) par type de plat.
 let activeType='';
@@ -1012,7 +1047,7 @@ function renderCat(items, animate){
       <div class="rrow-thumb" style="--thumb:${t.soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span></div>
       <div class="rrow-body">
         <div class="rrow-title">${escHtml(r.titre)}</div>
-        <div class="rrow-pills">${tagPill(t)}${tagPill(regimeTag(r.regime))}${saisonPills(r.saison)}${tagPill(cuisineTag(r.cuisine))}</div>
+        <div class="rrow-pills">${tagPill(t)}${tagPill(regimeTag(r.regime))}${saisonPills(r.saison)}${tagPill(origineTag(r.cuisine))}</div>
       </div>
       ${tagDot(avisTag(r.avis), 'rrow-avis')}
     </div>`;
@@ -1038,13 +1073,14 @@ function filterCat(animate){
     const targetN = sansAccent(target);
     items = items.filter(r => Array.isArray(r.saison) && r.saison.some(s => sansAccent(s) === targetN));
   }
+  if(activeOrigine) items=items.filter(r=>(origineTag(r.cuisine)||{}).label===activeOrigine);
   if(q) items=items.filter(r=>r.titre.toLowerCase().includes(q));
   syncFilterBadge();
   renderCat(items, animate===true);
 }
 // Sortie de l'état vide : on retire recherche et filtres d'un coup.
 function resetCatalogue(){
-  activeFilter = activeSeasonFilter = activeType = '';
+  activeFilter = activeSeasonFilter = activeOrigine = activeType = '';
   document.getElementById('search').value = '';
   document.querySelectorAll('.filter-row').forEach(row =>
     row.querySelectorAll('.filter-chip').forEach((b,i)=>b.classList.toggle('active', i===0)));
@@ -1059,6 +1095,26 @@ function clearSearch(){
   input.value = '';
   filterCat();
   input.focus();
+}
+
+// Filtre par origine : seulement celles qui ont des recettes, avec leur
+// nombre. Refait à chaque chargement des recettes.
+function renderOrigineFilter(){
+  const el = document.getElementById('filter-origine');
+  if (!el) return;
+  const list = originesPresentes();
+  // La dernière recette de l'origine choisie a pu être modifiée ou supprimée.
+  if (activeOrigine && !list.some(({ t }) => t.label === activeOrigine)) activeOrigine = '';
+  el.innerHTML =
+    `<button class="filter-chip${activeOrigine ? '' : ' active'}" data-origine="" onclick="setOrigineFilter(this)">Toutes origines</button>` +
+    list.map(({ t, n }) =>
+      `<button class="filter-chip${t.label === activeOrigine ? ' active' : ''}" data-origine="${escAttr(t.label)}" style="${tagVars(t)}" onclick="setOrigineFilter(this)"><i class="emo" aria-hidden="true">${t.emoji}</i>${escHtml(t.label)} <span class="filter-chip-n">${n}</span></button>`
+    ).join('');
+}
+function setOrigineFilter(btn){
+  activeOrigine = btn.dataset.origine;
+  btn.closest('.filter-row').querySelectorAll('.filter-chip').forEach(b=>b.classList.toggle('active', b===btn));
+  filterCat(true);
 }
 
 // Filtres du catalogue, construits depuis les mêmes tables que les pastilles.
@@ -1178,7 +1234,7 @@ function openSheet(id){
       <div class="sheet-pill-row">
         ${tagPill(tone)}
         ${tagPill(regimeTag(r.regime))}
-        ${tagPill(cuisineTag(r.cuisine))}
+        ${tagPill(origineTag(r.cuisine))}
       </div>
     </div>
     ${r.ingredients?`<div class="sheet-section"><div class="sheet-section-label">Ingrédients</div><div class="sheet-section-text">${escHtml(r.ingredients)}</div></div>`:''}
@@ -2725,7 +2781,7 @@ function renderStats(){
   // Comptages pour graphiques
   // Regroupés par libellé affiché : « Plat » et « Plat complet » comptent
   // ensemble, une seule fois par recette.
-  const byType = new Map(), byRegime = new Map(), bySaison = new Map(), byCuisine = new Map(), byAvis = new Map();
+  const byType = new Map(), byRegime = new Map(), bySaison = new Map(), byOrigine = new Map(), byAvis = new Map();
   const add = (map, t) => {
     if (!t) return;
     const e = map.get(t.label) || { t, n: 0 };
@@ -2735,7 +2791,7 @@ function renderStats(){
     new Set((r.type_plat || []).filter(Boolean).map(t => typeTag([t]))).forEach(t => add(byType, t));
     add(byRegime, regimeTag(r.regime));
     new Set((r.saison || []).map(saisonTag)).forEach(t => add(bySaison, t));
-    add(byCuisine, cuisineTag(r.cuisine));
+    add(byOrigine, origineTag(r.cuisine));
     add(byAvis, avisTag(r.avis));
   }
 
@@ -2846,7 +2902,7 @@ function renderStats(){
   html += barChart('Par type de plat', byType);
   html += barChart('Par régime', byRegime);
   html += barChart('Par saison', bySaison);
-  html += barChart('Par cuisine', byCuisine, PAL.brand);
+  html += barChart('Par origine', byOrigine);
   html += barChart('Par avis', byAvis);
 
   html += `<div style="height:20px"></div>`;
@@ -2912,16 +2968,6 @@ const FORM_TYPES = [
 function escAttr(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
 function escHtml(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-function distinctValues(field){
-  const set = new Set();
-  for (const r of all) {
-    const v = r[field];
-    if (Array.isArray(v)) v.forEach(x => { if (x) set.add(x); });
-    else if (v) set.add(v);
-  }
-  return [...set];
-}
-
 // options = [{ value, t, values? }]. Le chip porte ses couleurs en variables
 // CSS : toggleChip() n'a qu'à ajouter ou retirer la classe .selected.
 // values : valeurs d'origine en base quand plusieurs partagent un libellé.
@@ -2943,6 +2989,16 @@ function typeOptions(current){
     const own = (current || []).filter(v => v && typeTag([v]) === t);
     return own.length ? { value, t, values: own } : { value, t };
   });
+}
+// Un chip par origine. L'écriture déjà en base est gardée telle quelle ;
+// une origine hors liste reste proposée.
+function origineOptions(current){
+  const cur = origineTag(current);
+  const opts = ORIGINES.map(([vals, t]) => ({ value: t === cur ? current : vals[0], t }));
+  originesPresentes().forEach(({ t }) => {
+    if (!opts.some(o => o.t.label === t.label)) opts.push({ value: t.label, t });
+  });
+  return opts;
 }
 const tagOptions = table => Object.entries(table).map(([value, t]) => ({ value, t }));
 
@@ -2993,7 +3049,6 @@ function toggleChip(btn){
 function buildRecipeFormHTML(r){
   const isNew = !r || !r.id;
   const d = r || {};
-  const cuisinesList = distinctValues('cuisine');
   const titreId = isNew ? '' : d.id;
   return `
     <div class="form-header">
@@ -3029,11 +3084,8 @@ function buildRecipeFormHTML(r){
       </div>
 
       <div class="form-section">
-        <label class="form-label">Cuisine</label>
-        <input class="form-input" type="text" name="cuisine" list="form-cuisines-list" placeholder="Ex. Italien, Asiatique…" value="${escAttr(d.cuisine)}">
-        <datalist id="form-cuisines-list">
-          ${cuisinesList.map(c => `<option value="${escAttr(c)}">`).join('')}
-        </datalist>
+        <label class="form-label">Origine</label>
+        ${chipsHTML('cuisine', origineOptions(d.cuisine), d.cuisine, false)}
       </div>
 
       <div class="form-section">
@@ -3098,7 +3150,7 @@ function collectFormData(){
     type_plat: chipsVals('type_plat'),
     regime: chipVal('regime'),
     saison: chipsVals('saison'),
-    cuisine: text('input[name="cuisine"]') || null,
+    cuisine: chipVal('cuisine'),
     avis: chipVal('avis'),
     ingredients: (get('textarea[name="ingredients"]') || {}).value || null,
     recette_ecrite: (get('textarea[name="recette_ecrite"]') || {}).value || null,
