@@ -3,16 +3,17 @@
 // Chargé AVANT app.js. Aucune dépendance : Web Animations API + CSS.
 //
 // Règles :
-//  - les courbes vivent dans styles.css (--spring, --ease-out, --ease-drawer),
+//  - les courbes vivent dans styles.css (--spring, --glide, --ease-out, --ease-drawer),
 //    on les lit ici pour n'avoir qu'une source ;
 //  - ressort = ce que le doigt déplace (pastilles, coches, cartes) ;
 //    ease-out = ce qui apparaît (listes, écrans, messages) ;
-//  - on n'anime que transform / opacity (sauf la largeur de la pastille) ;
+//  - on n'anime que transform / opacity : le navigateur les joue hors du fil
+//    principal, donc sans saccade même quand l'appli travaille ;
 //  - « réduire les animations » : on garde les fondus, plus aucun déplacement.
 // ═══════════════════════════════════════════════════════════════════════
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
 const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const EASE = { spring: cssVar('--spring'), out: cssVar('--ease-out') };
+const EASE = { spring: cssVar('--spring'), glide: cssVar('--glide'), out: cssVar('--ease-out') };
 
 function motion(el, frames, opts){
   if (!el || !el.animate) return null;
@@ -72,9 +73,9 @@ function movePill(btn, from){
   const now = pill.getBoundingClientRect();
   if (!old || !old.width || !now.width || Math.abs(old.left - now.left) < 1) return;
   motion(pill,
-    [{ transform: `translateX(${old.left - now.left}px)`, width: `${old.width}px` },
-     { transform: 'none', width: `${now.width}px` }],
-    { duration: 460, easing: EASE.spring });
+    [{ transform: `translateX(${old.left - now.left}px) scaleX(${old.width / now.width})` },
+     { transform: 'translateX(0) scaleX(1)' }],
+    { duration: 420, easing: EASE.glide });
 }
 function pillRect(group){
   const pill = group && group.querySelector('.pill');
@@ -229,8 +230,9 @@ function setBusy(btn){
 const seenPhotos = new Set();
 document.addEventListener('load', e => {
   const img = e.target;
-  if (img.tagName !== 'IMG' || !img.dataset.full || img.classList.contains('sheet-photo')) return;
-  if (seenPhotos.has(img.src)) return;
+  if (img.tagName !== 'IMG' || !img.dataset.full) return;
+  img.dataset.ready = '';
+  if (img.classList.contains('sheet-photo') || seenPhotos.has(img.src)) return;
   seenPhotos.add(img.src);
   motion(img, [{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: 380 });
 }, true);

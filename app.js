@@ -284,8 +284,44 @@ function photoSrc(url, w){
   return url;
 }
 // Attributs src + original de secours, à utiliser avec onerror="photoRetry(this)||…"
-function photoAttrs(url, w){
-  return `src="${escAttr(photoSrc(url, w))}" data-full="${escAttr(url)}"`;
+// Photo déjà en mémoire : décodage immédiat, sinon elle clignote à chaque
+// re-rendu. `eager` : photo visible dès l'ouverture, à ne pas différer.
+function photoAttrs(url, w, eager){
+  const src = photoSrc(url, w);
+  const seen = seenPhotos.has(new URL(src, location.href).href);
+  return `src="${escAttr(src)}" data-full="${escAttr(url)}" loading="${seen || eager ? 'eager' : 'lazy'}" decoding="${seen ? 'sync' : 'async'}"${seen ? ' data-ready' : ''}`;
+}
+
+// Prépare les photos en arrière-plan. Une vignette jamais demandée est
+// fabriquée à la volée par Vercel (0,3 à 1,5 s) : on les demande donc avant
+// que l'utilisateur n'arrive dessus, les semaines proches d'abord.
+let warmRun = 0;
+async function warmPhotos(){
+  const net = navigator.connection || {};
+  if (!PHOTO_RESIZE || net.saveData || /2g/.test(net.effectiveType || '')) return;
+  const run = ++warmRun;
+  const cur = isoWeek(new Date());
+  const dist = r => Math.min(99, ...(r.semaines || []).map(l => WM[l]).filter(Boolean).map(w => (w - cur + 53) % 52));  // semaine passée = 0
+  const list = all.filter(ownPhoto).map(r => ({ url: ownPhoto(r), d: dist(r) })).sort((a, b) => a.d - b.d);
+  const queue = [
+    ...list.filter(x => x.d <= 3).map(x => photoSrc(x.url, PHOTO_THUMB)),
+    ...list.filter(x => x.d === 1).map(x => photoSrc(x.url, PHOTO_LARGE)),   // fiches de la semaine en cours
+    ...list.filter(x => x.d > 3).map(x => photoSrc(x.url, PHOTO_THUMB)),
+  ].map(u => new URL(u, location.href).href).filter(u => !seenPhotos.has(u));
+  const worker = async () => {
+    while (queue.length && run === warmRun) {
+      if (document.hidden) { await new Promise(r => document.addEventListener('visibilitychange', r, { once: true })); continue; }
+      const src = queue.shift();
+      const img = new Image();
+      img.fetchPriority = 'low';   // passe après ce qui est à l'écran
+      await new Promise(done => {
+        img.onload = () => { seenPhotos.add(src); done(); };
+        img.onerror = done;
+        img.src = src;
+      });
+    }
+  };
+  for (let i = 0; i < 4; i++) worker();
 }
 // Si le redimensionnement échoue (quota, format non géré), on retente une fois
 // avec l'original. Retourne true si une nouvelle tentative est lancée.
@@ -299,7 +335,7 @@ function photoRetry(img){
 function imgOrPlaceholder(r, imgClass){
   const url = getPhoto(r);
   const alt = escAttr((r && r.titre) || '');
-  if (url) return `<img class="${imgClass}" ${photoAttrs(url, PHOTO_THUMB)} alt="${alt}" loading="lazy" decoding="async" onerror="if(photoRetry(this))return;this.parentNode.insertAdjacentHTML('beforeend','<div class=\\'${imgClass} img-placeholder\\'><span class=\\'ph-emoji\\'>${recipeEmoji(r)}</span></div>');this.remove()">`;
+  if (url) return `<img class="${imgClass}" ${photoAttrs(url, PHOTO_THUMB)} alt="${alt}" onerror="if(photoRetry(this))return;this.parentNode.insertAdjacentHTML('beforeend','<div class=\\'${imgClass} img-placeholder\\'><span class=\\'ph-emoji\\'>${recipeEmoji(r)}</span></div>');this.remove()">`;
   return `<div class="${imgClass} img-placeholder" role="img" aria-label="${alt}"><span class="ph-emoji" aria-hidden="true">${recipeEmoji(r)}</span></div>`;
 }
 
@@ -399,7 +435,7 @@ function dishHTML(r, cls){
   const u = ownPhoto(r), t = typeTone(r.type_plat);
   const emo = `<span class="dish-emo" style="--dish-bg:${t.soft}"><span>${recipeEmoji(r)}</span></span>`;
   if (!u) return `<div class="dish ${cls||''}">${emo}</div>`;
-  return `<div class="dish ${cls||''}"><img ${photoAttrs(u, PHOTO_THUMB)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)||this.remove()">${emo}</div>`;
+  return `<div class="dish ${cls||''}"><img ${photoAttrs(u, PHOTO_THUMB, cls==='dish-ban')} alt="" onerror="photoRetry(this)||this.remove()">${emo}</div>`;
 }
 // Pastille régime : UN seul rendu partout (libellé complet, aplat vif).
 function regimePill(regime, cls){
@@ -507,6 +543,7 @@ async function setSemaines(changes){
     refreshViews();
   };
   apply(changes);
+  writes++;
   try {
     const res = await Promise.all(changes.map(c => fetch(`${SB}/rest/v1/recettes?id=eq.${c.id}`, {
       method: 'PATCH',
@@ -732,18 +769,49 @@ async function init(){
   await loadRecipes();
 }
 
+// Mémoire locale : le menu de la dernière visite s'affiche tout de suite,
+// puis la version à jour le remplace si elle a changé.
+const CACHE_KEY = 'planner-menus-recettes-v1';
+let writes = 0;   // nombre d'écritures en base lancées depuis l'ouverture
+function readCache(){
+  try { const l = JSON.parse(localStorage.getItem(CACHE_KEY)); return Array.isArray(l) && l.length ? l : null; } catch { return null; }
+}
+function saveCache(){
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(all)); } catch {}   // quota plein : on s'en passe
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && loaded) saveCache(); });
+
 async function loadRecipes(){
   document.querySelectorAll('.load-error').forEach(el => el.remove());
-  document.querySelectorAll('.skel').forEach(el => { el.style.display = ''; });
+  const cached = loaded ? null : readCache();
+  if (cached) { all = cached; showRecipes(); }
+  else document.querySelectorAll('.skel').forEach(el => { el.style.display = ''; });
   try {
-    const res = await fetch(`${SB}/rest/v1/recettes?select=*&limit=300`, { headers: { 'apikey': KEY, 'Authorization': `Bearer ${KEY}` } });
-    if (!res.ok) throw new Error(`DB ${res.status}`);
-    all = await res.json();
+    let fresh, before;
+    do {
+      // Une modification faite pendant le chargement rendrait la réponse
+      // périmée : dans ce cas on redemande.
+      if (before != null) await new Promise(r => setTimeout(r, 2000));
+      before = writes;
+      const res = await fetch(`${SB}/rest/v1/recettes?select=*&limit=300`, { headers: { 'apikey': KEY, 'Authorization': `Bearer ${KEY}` } });
+      if (!res.ok) throw new Error(`DB ${res.status}`);
+      fresh = await res.json();
+    } while (before !== writes);
+    const changed = !loaded || JSON.stringify(fresh) !== JSON.stringify(all);
+    all = fresh;
+    if (!loaded) showRecipes();
+    else if (changed) { refreshViews(); renderCatBubbles(); }
+    saveCache();
   } catch (e) {
     console.error('Chargement:', e);
-    showLoadError();
+    if (loaded) toast('Pas de connexion : voici le menu de ta dernière visite', { type: 'error' });
+    else showLoadError();
     return;
   }
+  warmPhotos();
+}
+
+function showRecipes(){
   loaded = true;
   document.querySelectorAll('.skel').forEach(el => { el.style.display = 'none'; });
   buildSemaines('load');
@@ -814,7 +882,7 @@ function buildSemaines(enter){
   const heroFromRecipe = items.find(r => hasOwnPhoto(r));
   const heroUrl = heroFromRecipe ? getPhoto(heroFromRecipe) : getSeasonPackPhoto(s, w);
   const heroMarkup = heroUrl
-    ? `<img class="week-hero-img" ${photoAttrs(heroUrl, PHOTO_LARGE)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)">`
+    ? `<img class="week-hero-img" ${photoAttrs(heroUrl, PHOTO_LARGE)} alt="" onerror="photoRetry(this)">`
     : `<div class="week-hero-img img-placeholder ph-season" style="background:${sm.bgSolid}">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
   const label=weekLabel(w);
 
@@ -986,7 +1054,7 @@ function renderCat(items, animate){
     g.innerHTML=items.map(r=>{
       const t=typeTone(r.type_plat), u=ownPhoto(r), coeur=r.avis==='❤️ Coup de coeur';
       return `<div class="rcard" onclick="openSheet('${r.id}')">
-        <div class="rcard-img" style="--thumb:${t.soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span>
+        <div class="rcard-img" style="--thumb:${t.soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span>
           <span class="rcard-heart${coeur?' on':''}">${icon('heart',{size:16,stroke:1.8})}</span></div>
         <div class="rcard-title">${escHtml(r.titre)}</div>
         <div class="rrow-pills"><span class="type-pill" style="background:${t.soft};color:${t.ink}">${t.label}</span>${regimePill(r.regime)}</div>
@@ -1002,7 +1070,7 @@ function renderCat(items, animate){
     const av=avisInfo(r.avis);
     const coeur=r.avis==='❤️ Coup de coeur';
     return`<div class="rrow" onclick="openSheet('${r.id}')">
-      <div class="rrow-thumb" style="--thumb:${t.soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span></div>
+      <div class="rrow-thumb" style="--thumb:${t.soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span></div>
       <div class="rrow-body">
         <div class="rrow-title">${escHtml(r.titre)}</div>
         <div class="rrow-pills"><span class="type-pill" style="background:${t.soft};color:${t.ink}">${t.label}</span>${regimePill(r.regime)}</div>
@@ -1130,7 +1198,7 @@ function openSheet(id){
   const tone = typeTone(r.type_plat);
 
   const slidesHTML = photoList.length
-    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><img class="sheet-photo" style="background-image:url('${escAttr(photoSrc(u, PHOTO_THUMB)).replace(/'/g, '%27')}')" ${photoAttrs(u, PHOTO_LARGE)} onerror="photoRetry(this)" alt="Photo de ${escAttr(r.titre)}" loading="${i===0?`eager`:`lazy`}" decoding="async"></div>`).join('')
+    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><img class="sheet-photo" style="background-image:url('${escAttr(photoSrc(u, PHOTO_THUMB)).replace(/'/g, '%27')}')" ${photoAttrs(u, PHOTO_LARGE, i===0)} onerror="photoRetry(this)" alt="Photo de ${escAttr(r.titre)}"></div>`).join('')
     : `<div class="sheet-photo-slide"><div class="fiche-emo" style="background:${tone.soft}"><span>${recipeEmoji(r)}</span></div></div>`;
 
   const dotsHTML = photoList.length > 1
@@ -1310,6 +1378,7 @@ async function uploadAndAppendPhoto(file, recetteId, currentPhotos){
   const publicUrl = await uploadPhotoOnly(file, recetteId);
   const newPhotos = [...currentPhotos, publicUrl];
   const payload = { photos: newPhotos, photo_url: newPhotos[0] };
+  writes++;
   const patchRes = await fetch(`${SB}/rest/v1/recettes?id=eq.${recetteId}`, {
     method: 'PATCH',
     headers: {
@@ -1355,7 +1424,7 @@ function formPhotosHTML(r, isNew){
 
 function formPhotoInner(url, isCover){
   const label = isCover ? 'Photo de couverture' : 'Définir comme couverture';
-  return `<img class="form-photo-thumb" ${photoAttrs(url, PHOTO_THUMB)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)">
+  return `<img class="form-photo-thumb" ${photoAttrs(url, PHOTO_THUMB)} alt="" onerror="photoRetry(this)">
       <button type="button" class="form-photo-star${isCover?' active':''}" aria-label="${label}" title="${label}" onclick="formSetCover(this)">${icon('star',{size:14,stroke:1.6})}</button>
       <button type="button" class="form-photo-del" aria-label="Supprimer" onclick="formRemovePhoto(this)">${icon('xMark',{size:13,stroke:2.4})}</button>
       ${isCover ? `<span class="form-photo-cover">Couverture</span>` : ''}`;
@@ -1692,47 +1761,55 @@ function bindSheetSwipe(){
 }
 
 const TABS = ['semaines','planning','courses','catalogue'];
+let goToRun = 0;
 function goTo(name){
-  const prev=(document.querySelector('.screen.active')||{}).id;
   const next=document.getElementById('screen-'+name);
-  if(prev===next.id && loaded){
+  const btn=document.getElementById('btn-'+name);
+  const same=btn.classList.contains('active');
+  if(same && loaded){
     // Onglet déjà ouvert : on remonte en haut, comme dans les applis natives
     const sc=next.querySelector('.semaines-scroll, .planning-scroll, .catalogue-scroll');
     if(sc && sc.scrollTop>0){ sc.scrollTo({ top:0, behavior: REDUCED.matches?'auto':'smooth' }); return; }
   }
-  if(prev!==next.id) hideToast();
   const nav=document.querySelector('.bottom-nav');
-  const icons=[...nav.querySelectorAll('.nav-icon')];
-  const oldX=icons.map(i=>i.getBoundingClientRect().left);
+  const prevBtn=nav.querySelector('.nav-btn.active');
+  const dir=TABS.indexOf(name) < TABS.indexOf(prevBtn.id.replace('btn-','')) ? -1 : 1;
 
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  nav.querySelectorAll('.nav-btn').forEach(b=>{
-    b.classList.remove('active');
-    b.removeAttribute('aria-current');
-  });
-  next.classList.add('active');
-  const btn=document.getElementById('btn-'+name);
-  if(btn){
+  if(!same){
+    hideToast();
+    // Le menu d'abord, seul. On lit toutes les positions, puis on anime :
+    // uniquement des transform, que le navigateur joue hors du fil principal.
+    const icons=[...nav.querySelectorAll('.nav-icon')];
+    const oldX=icons.map(i=>i.getBoundingClientRect().left);
+    const from=pillRect(nav);
+    prevBtn.classList.remove('active');
+    prevBtn.removeAttribute('aria-current');
     btn.classList.add('active');
     btn.setAttribute('aria-current', 'page');  // lecteurs d'écran : onglet actif
-    movePill(btn);
+    icons.forEach(i=>i.getAnimations && i.getAnimations().forEach(a=>a.cancel()));
+    const delta=icons.map((ic,i)=>oldX[i]-ic.getBoundingClientRect().left);
+    movePill(btn, from);
+    icons.forEach((ic,i)=>{
+      if(Math.abs(delta[i])>1) motion(ic, [{transform:`translateX(${delta[i]}px)`},{transform:'translateX(0)'}], {duration:420, easing:EASE.glide});
+    });
+    motion(btn.querySelector('.nav-label'), [{opacity:0, transform:'translateX(-8px)'},{opacity:1, transform:'translateX(0)'}], {delay:60, fill:'backwards'});
   }
-  if(name==='planning') buildPlanning();
-  else if(name==='courses') buildCourses();
-  else if(name==='semaines') centerWeekStrip(false);
-  if(prev===next.id) return;
 
-  // Les icônes glissent vers leur nouvelle place, le libellé apparaît,
-  // et l'écran arrive du côté de l'onglet touché.
-  icons.forEach((ic,i)=>{
-    const d=oldX[i]-ic.getBoundingClientRect().left;
-    if(Math.abs(d)>1) motion(ic, [{transform:`translateX(${d}px)`},{transform:'none'}], {duration:460, easing:EASE.spring});
-  });
-  if(btn) motion(btn.querySelector('.nav-label'), [{opacity:0, transform:'translateX(-8px)'},{opacity:1, transform:'none'}], {delay:60, fill:'backwards'});
-  const dir=TABS.indexOf(name) < TABS.indexOf((prev||'').replace('screen-','')) ? -1 : 1;
-  motion(next, [{opacity:0, transform:`translateX(${dir*18}px)`},{opacity:1, transform:'none'}], {duration:220});
-  if(name==='catalogue') movePill(document.querySelector('.view-toggle .on'));
-  if(name==='planning') movePill(document.querySelector('.planning-tab.active'));
+  // L'écran ensuite, une fois l'animation du menu lancée : le dessiner dans
+  // la même image la ferait démarrer en retard, avec une saccade.
+  const run=++goToRun;
+  const show=()=>{
+    if(run!==goToRun) return;
+    document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s===next));
+    if(name==='planning') buildPlanning();
+    else if(name==='courses') buildCourses();
+    else if(name==='semaines') centerWeekStrip(false);
+    if(name==='catalogue') movePill(document.querySelector('.view-toggle .on'));
+    if(name==='planning') movePill(document.querySelector('.planning-tab.active'));
+    if(!same) motion(next, [{opacity:0, transform:`translateX(${dir*18}px)`},{opacity:1, transform:'translateX(0)'}], {duration:220});
+  };
+  if(same) show();
+  else requestAnimationFrame(()=>setTimeout(show, 0));
 }
 
 // dir : -1 / 1 = semaine précédente / suivante, 0 = changement de vue.
@@ -2382,7 +2459,7 @@ function renderYearCalendar(){
       const isCur = w === cur;
       const visual = !first
         ? `<span class="yw-empty">${icon('plus',{size:22,stroke:2})}</span>`
-        : (u ? `<img ${photoAttrs(u, PHOTO_THUMB)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)">` : `<span class="yw-emo" style="background:${t.soft}"><span>${recipeEmoji(first)}</span></span>`);
+        : (u ? `<img ${photoAttrs(u, PHOTO_THUMB)} alt="" onerror="photoRetry(this)">` : `<span class="yw-emo" style="background:${t.soft}"><span>${recipeEmoji(first)}</span></span>`);
       html += `<button class="yw${isCur ? ' cur' : ''}${first ? '' : ' empty'}" onclick="yearCellClick(${w})">
         <span class="yw-img">${visual}${items.length > 1 ? `<span class="yw-count">${items.length}</span>` : ''}${isCur ? '<span class="yw-tag">Cette semaine</span>' : ''}</span>
         <span class="yw-num">Semaine ${w}</span>
@@ -2433,7 +2510,7 @@ function buildWeekSheetHTML(w){
   const heroFromRecipe = items.find(r => hasOwnPhoto(r));
   const heroUrl = heroFromRecipe ? getPhoto(heroFromRecipe) : getSeasonPackPhoto(s, w);
   const heroMarkup = heroUrl
-    ? `<img class="week-hero-img" ${photoAttrs(heroUrl, PHOTO_LARGE)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)">`
+    ? `<img class="week-hero-img" ${photoAttrs(heroUrl, PHOTO_LARGE)} alt="" onerror="photoRetry(this)">`
     : `<div class="week-hero-img img-placeholder ph-season" style="background:${sm.bgSolid}">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
   const label = weekLabel(w);
   let eyebrow, sub;
@@ -2840,6 +2917,7 @@ async function deleteRecipe(recetteId){
   });
   if (!sure) return;
   const done = setBusy(document.getElementById('form-delete-btn'));
+  writes++;
   try {
     const res = await fetch(`${SB}/rest/v1/recettes?id=eq.${recetteId}`, {
       method: 'DELETE',
@@ -3161,6 +3239,7 @@ async function saveRecipe(recetteId){
   const btn = document.getElementById('form-save-btn');
   hideToast();
   const done = setBusy(btn);
+  writes++;
 
   try {
     let savedId = recetteId;

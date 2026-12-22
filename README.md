@@ -32,7 +32,10 @@ des conteneurs (`#semaines-content`, `#planning-content`, …).
 - Storage : bucket public `recettes-photos` (une photo = `{recetteId}/{uniq}.{ext}`)
 - Affichage : toujours via `photoAttrs(url, largeur)`, qui passe par Vercel Image
   Optimization (largeurs autorisées dans `vercel.json`), jamais l'original.
-  En local, les originaux sont servis tels quels
+  En local, les originaux sont servis tels quels. `warmPhotos()` demande les
+  vignettes en arrière-plan, semaines proches d'abord
+- Recettes gardées dans `localStorage` : affichage immédiat, puis mise à jour.
+  Toute écriture en base incrémente `writes`
 - La clé `sb_publishable_…` dans `app.js` est la clé **anon publique** Supabase
   (conçue pour être exposée côté client).
 
@@ -60,8 +63,8 @@ faudra passer sur Supabase Auth** (magic link) et restreindre les RLS.
 - **Règles du planning** (cachées, appliquées par `renderSuggestions`) :
   min 5 recettes/sem, 1 quiche/tarte, 1 soupe/salade, 1 dimanche, 1 végé,
   pas de « À remplacer », pas de répétition à ±3 semaines, bonne saison
-- **Mouvement** : trois courbes dans `:root` (`--spring` pour ce que le doigt
-  déplace, `--ease-out` pour ce qui apparaît, `--ease-drawer` pour la sheet).
+- **Mouvement** : les courbes dans `:root` (`--spring` pour ce que le doigt
+  déplace, `--glide` pour les pastilles d'onglets, `--ease-out` pour ce qui apparaît, `--ease-drawer` pour la sheet).
   Passer par les helpers de `motion.js`, qui respectent « réduire les
   animations ». Jamais d'animation pendant la frappe
 - **Retours utilisateur** : `toast()` et `ask()`, jamais `alert()`,
