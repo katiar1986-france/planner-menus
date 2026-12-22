@@ -284,8 +284,44 @@ function photoSrc(url, w){
   return url;
 }
 // Attributs src + original de secours, à utiliser avec onerror="photoRetry(this)||…"
-function photoAttrs(url, w){
-  return `src="${escAttr(photoSrc(url, w))}" data-full="${escAttr(url)}"`;
+// Photo déjà en mémoire : décodage immédiat, sinon elle clignote à chaque
+// re-rendu. `eager` : photo visible dès l'ouverture, à ne pas différer.
+function photoAttrs(url, w, eager){
+  const src = photoSrc(url, w);
+  const seen = seenPhotos.has(new URL(src, location.href).href);
+  return `src="${escAttr(src)}" data-full="${escAttr(url)}" loading="${seen || eager ? 'eager' : 'lazy'}" decoding="${seen ? 'sync' : 'async'}"${seen ? ' data-ready' : ''}`;
+}
+
+// Prépare les photos en arrière-plan. Une vignette jamais demandée est
+// fabriquée à la volée par Vercel (0,3 à 1,5 s) : on les demande donc avant
+// que l'utilisateur n'arrive dessus, les semaines proches d'abord.
+let warmRun = 0;
+async function warmPhotos(){
+  const net = navigator.connection || {};
+  if (!PHOTO_RESIZE || net.saveData || /2g/.test(net.effectiveType || '')) return;
+  const run = ++warmRun;
+  const cur = isoWeek(new Date());
+  const dist = r => Math.min(99, ...(r.semaines || []).map(l => WM[l]).filter(Boolean).map(w => (w - cur + 53) % 52));  // semaine passée = 0
+  const list = all.filter(ownPhoto).map(r => ({ url: ownPhoto(r), d: dist(r) })).sort((a, b) => a.d - b.d);
+  const queue = [
+    ...list.filter(x => x.d <= 3).map(x => photoSrc(x.url, PHOTO_THUMB)),
+    ...list.filter(x => x.d === 1).map(x => photoSrc(x.url, PHOTO_LARGE)),   // fiches de la semaine en cours
+    ...list.filter(x => x.d > 3).map(x => photoSrc(x.url, PHOTO_THUMB)),
+  ].map(u => new URL(u, location.href).href).filter(u => !seenPhotos.has(u));
+  const worker = async () => {
+    while (queue.length && run === warmRun) {
+      if (document.hidden) { await new Promise(r => document.addEventListener('visibilitychange', r, { once: true })); continue; }
+      const src = queue.shift();
+      const img = new Image();
+      img.fetchPriority = 'low';   // passe après ce qui est à l'écran
+      await new Promise(done => {
+        img.onload = () => { seenPhotos.add(src); done(); };
+        img.onerror = done;
+        img.src = src;
+      });
+    }
+  };
+  for (let i = 0; i < 4; i++) worker();
 }
 // Si le redimensionnement échoue (quota, format non géré), on retente une fois
 // avec l'original. Retourne true si une nouvelle tentative est lancée.
@@ -299,7 +335,7 @@ function photoRetry(img){
 function imgOrPlaceholder(r, imgClass){
   const url = getPhoto(r);
   const alt = escAttr((r && r.titre) || '');
-  if (url) return `<img class="${imgClass}" ${photoAttrs(url, PHOTO_THUMB)} alt="${alt}" loading="lazy" decoding="async" onerror="if(photoRetry(this))return;this.parentNode.insertAdjacentHTML('beforeend','<div class=\\'${imgClass} img-placeholder\\'><span class=\\'ph-emoji\\'>${recipeEmoji(r)}</span></div>');this.remove()">`;
+  if (url) return `<img class="${imgClass}" ${photoAttrs(url, PHOTO_THUMB)} alt="${alt}" onerror="if(photoRetry(this))return;this.parentNode.insertAdjacentHTML('beforeend','<div class=\\'${imgClass} img-placeholder\\'><span class=\\'ph-emoji\\'>${recipeEmoji(r)}</span></div>');this.remove()">`;
   return `<div class="${imgClass} img-placeholder" role="img" aria-label="${alt}"><span class="ph-emoji" aria-hidden="true">${recipeEmoji(r)}</span></div>`;
 }
 
@@ -399,7 +435,7 @@ function dishHTML(r, cls){
   const u = ownPhoto(r), t = typeTone(r.type_plat);
   const emo = `<span class="dish-emo" style="--dish-bg:${t.soft}"><span>${recipeEmoji(r)}</span></span>`;
   if (!u) return `<div class="dish ${cls||''}">${emo}</div>`;
-  return `<div class="dish ${cls||''}"><img ${photoAttrs(u, PHOTO_THUMB)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)||this.remove()">${emo}</div>`;
+  return `<div class="dish ${cls||''}"><img ${photoAttrs(u, PHOTO_THUMB, cls==='dish-ban')} alt="" onerror="photoRetry(this)||this.remove()">${emo}</div>`;
 }
 // Pastille régime : UN seul rendu partout (libellé complet, aplat vif).
 function regimePill(regime, cls){
@@ -447,31 +483,88 @@ function toggleDone(event, recetteId, week){
   if (wasDone) doneSet.delete(k); else doneSet.add(k);
   saveDone();
 
-  // Feedback visuel immédiat sur le bouton cliqué : on bascule la
-  // classe AVANT de re-rendre la liste, et on déclenche l'animation
-  // de pop quand on coche (pas quand on décoche, ça serait perturbant).
+  // Feedback immédiat sur le bandeau touché, AVANT de réordonner la liste.
   const btn = event.currentTarget;
   if (btn) {
     btn.classList.toggle('checked', willBeDone);
-    if (willBeDone) {
-      btn.classList.add('just-checked');
+    btn.classList.toggle('just-checked', willBeDone);
+    const ban = btn.closest('.ban');
+    if (ban) ban.classList.toggle('done', willBeDone);
+  }
+  if (willBeDone) {
+    buzz();
+    // Dernier repas de la semaine coché : petite fête avec les plats du menu.
+    const label = WL[week];
+    const menu = all.filter(r => (r.semaines || []).includes(label));
+    if (menu.length > 1 && menu.every(r => isDone(r.id, week))) {
+      burst(btn, [...new Set(menu.map(recipeEmoji))]);
+      toast(`Semaine bouclée : ${menu.length} repas sur ${menu.length}`);
     }
   }
 
-  // Délai de 420ms quand on coche → laisse voir l'animation de pop
-  // avant que la card glisse en bas. Quand on décoche, re-render
-  // immédiat (pas d'animation à attendre).
+  // Quand on coche, on laisse voir la coche se dessiner avant que le
+  // bandeau glisse en bas. Les bandeaux glissent vers leur nouvelle place.
   const reRender = () => {
-    buildSemaines();
-    if (sheetWeek != null) {
-      const sheet = document.getElementById('sheet');
-      const top = sheet.scrollTop;
-      document.getElementById('sheet-body').innerHTML = buildWeekSheetHTML(sheetWeek);
-      sheet.scrollTop = top;
-    }
+    flipList(document.getElementById('wk-list'), '.ban', () => buildSemaines());
+    if (sheetWeek != null) flipList(document.getElementById('sheet-body'), '.ban', refreshWeekSheet);
   };
-  if (willBeDone) setTimeout(reRender, 420);
-  else reRender();
+  setTimeout(reRender, willBeDone ? 420 : 0);
+}
+
+// Re-rend la sheet semaine sur place, sans perdre la position de lecture.
+function refreshWeekSheet(){
+  if (sheetWeek == null) return;
+  const sheet = document.getElementById('sheet');
+  const top = sheet.scrollTop;
+  document.getElementById('sheet-body').innerHTML = buildWeekSheetHTML(sheetWeek);
+  sheet.scrollTop = top;
+}
+
+// Met à jour tous les écrans après un changement de planification.
+function refreshViews(){
+  buildSemaines();
+  filterCat();
+  refreshWeekSheet();
+  if (currentPlanningTab === 'annee' && document.getElementById('screen-planning').classList.contains('active')) {
+    const sc = document.getElementById('planning-scroll'), top = sc.scrollTop;
+    buildPlanning();
+    sc.scrollTop = top;
+  }
+}
+
+// Change les semaines de plusieurs recettes : affichage immédiat, puis
+// écriture en base, retour en arrière si elle échoue.
+// changes : [{ id, semaines }]. Retourne l'état d'avant (pour « Annuler »).
+async function setSemaines(changes){
+  const find = id => all.find(r => String(r.id) === String(id));
+  const before = changes.map(c => ({ id: c.id, semaines: (find(c.id) || {}).semaines || null }));
+  const apply = list => {
+    list.forEach(c => { const r = find(c.id); if (r) r.semaines = c.semaines; });
+    refreshViews();
+  };
+  apply(changes);
+  writes++;
+  try {
+    const res = await Promise.all(changes.map(c => fetch(`${SB}/rest/v1/recettes?id=eq.${c.id}`, {
+      method: 'PATCH',
+      headers: {
+        'apikey': KEY,
+        'Authorization': `Bearer ${KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ semaines: c.semaines })
+    })));
+    const ko = res.find(r => !r.ok);
+    if (ko) throw new Error(`DB ${ko.status}`);
+  } catch (e) {
+    apply(before);
+    throw e;
+  }
+  return before;
+}
+function saveErrorToast(e, what){
+  console.error(what, e);
+  toast(`${what}. Vérifie ta connexion et réessaie.`, { type: 'error' });
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -487,17 +580,11 @@ function openSwapSheet(event, recetteId, week){
   // Si on vient du sheet semaine (Année → semaine), on empile la
   // semaine pour pouvoir y revenir à la fermeture du swap.
   if (sheetWeek != null) {
-    sheetStack.push({ type: 'week', w: sheetWeek });
+    sheetStack.push({ type: 'week', w: sheetWeek, top: document.getElementById('sheet').scrollTop });
     sheetWeek = null;
   }
   currentSheetId = null;
-  const html = renderSwapListHTML(source, week);
-  const body = document.getElementById('sheet-body');
-  if (!body) return;
-  body.innerHTML = html;
-  document.getElementById('overlay').classList.add('open');
-  document.getElementById('sheet').classList.add('open');
-  body.scrollTop = 0;
+  showSheet(renderSwapListHTML(source, week));
 }
 
 function renderSwapListHTML(source, week){
@@ -573,35 +660,19 @@ async function performSwap(event, oldId, newId, week){
   const newSemaines = [...(newR.semaines || [])];
   if (!newSemaines.includes(weekValue)) newSemaines.push(weekValue);
 
-  // Optimistic UI : on met à jour `all` localement, on re-render, puis
-  // on patche en base. Si erreur DB, on rollback et on alerte.
-  const oldOldSemaines = oldR.semaines;
-  const oldNewSemaines = newR.semaines;
-  oldR.semaines = oldSemaines;
-  newR.semaines = newSemaines;
+  const changes = [{ id: oldR.id, semaines: oldSemaines }, { id: newR.id, semaines: newSemaines }];
   closeSheet();
-  buildSemaines();
-  filterCat();
-
+  buzz();
   try {
-    const patch = (id, semaines) => fetch(`${SB}/rest/v1/recettes?id=eq.${id}`, {
-      method: 'PATCH',
-      headers: {
-        'apikey': KEY,
-        'Authorization': `Bearer ${KEY}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ semaines })
+    const saving = setSemaines(changes);   // l'affichage change tout de suite
+    document.querySelectorAll(`.ban[data-key="${newR.id}"]`).forEach(pop);
+    const before = await saving;
+    toast(`« ${newR.titre} » prend la place`, {
+      action: 'Annuler',
+      onAction: () => setSemaines(before).catch(e => saveErrorToast(e, 'Annulation impossible')),
     });
-    const [r1, r2] = await Promise.all([patch(oldId, oldSemaines), patch(newId, newSemaines)]);
-    if (!r1.ok || !r2.ok) throw new Error('DB patch failed');
   } catch (e) {
-    console.error('Swap:', e);
-    oldR.semaines = oldOldSemaines;
-    newR.semaines = oldNewSemaines;
-    buildSemaines();
-    filterCat();
-    alert('Erreur lors du remplacement : ' + e.message);
+    saveErrorToast(e, 'Remplacement non enregistré');
   }
 }
 
@@ -641,27 +712,137 @@ function weekEmoji(w, opts){
 }
 
 function goToWeek(w){
+  const from = selectedWeek;
   selectedWeek = ww(w);
-  buildSemaines();
+  const diff = (selectedWeek - from + 52) % 52;
+  buildSemaines(diff === 0 ? null : diff <= 26 ? 1 : -1);
   const sc = document.getElementById('semaines-scroll');
   if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+// Balayage horizontal sur la liste : semaine suivante / précédente.
+// La liste suit le doigt ; `touch-action: pan-y` (CSS) laisse le
+// défilement vertical au navigateur.
+function bindWeekSwipe(){
+  const zone = document.getElementById('semaines-content');
+  let x0 = 0, y0 = 0, t0 = 0, list = null, axis = null, dx = 0;
+  zone.addEventListener('touchstart', e => {
+    list = e.touches.length === 1 && e.target.closest('#wk-list') ? document.getElementById('wk-list') : null;
+    if (!list) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); axis = null; dx = 0;
+  }, { passive: true });
+  zone.addEventListener('touchmove', e => {
+    if (!list) return;
+    dx = e.touches[0].clientX - x0;
+    const dy = e.touches[0].clientY - y0;
+    if (!axis && Math.max(Math.abs(dx), Math.abs(dy)) > 10) axis = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'x' : 'y';
+    if (axis !== 'x') return;
+    list.style.transform = `translateX(${dx * 0.55}px)`;
+    list.style.opacity = String(1 - Math.min(0.5, Math.abs(dx) / 500));
+  }, { passive: true });
+  const end = e => {
+    const el = list;
+    list = null;
+    if (!el || axis !== 'x') return;
+    const from = { transform: el.style.transform || 'none', opacity: el.style.opacity || 1 };
+    el.style.transform = ''; el.style.opacity = '';
+    const flick = Math.abs(dx) / (Date.now() - t0) > 0.35 && Math.abs(dx) > 30;
+    if (e.type === 'touchend' && (Math.abs(dx) > 90 || flick)) {
+      buzz();
+      goToWeek(selectedWeek + (dx < 0 ? 1 : -1));
+    } else {
+      motion(el, [from, { transform: 'none', opacity: 1 }], { duration: 460, easing: EASE.spring });
+    }
+  };
+  zone.addEventListener('touchend', end, { passive: true });
+  zone.addEventListener('touchcancel', end, { passive: true });
+}
+
+let loaded = false;   // les recettes sont arrivées : on peut dessiner les écrans
 
 async function init(){
   loadDone();
   bindSheetSwipe();
   bindPhotoDragOnce();
-  const res=await fetch(`${SB}/rest/v1/recettes?select=*&limit=300`,{headers:{'apikey':KEY,'Authorization':`Bearer ${KEY}`}});
-  all=await res.json();
-  buildSemaines();
+  bindWeekSwipe();
+  document.querySelectorAll('[data-pill] .active, [data-pill] .on').forEach(b => movePill(b));
+  await loadRecipes();
+}
+
+// Mémoire locale : le menu de la dernière visite s'affiche tout de suite,
+// puis la version à jour le remplace si elle a changé.
+const CACHE_KEY = 'planner-menus-recettes-v1';
+let writes = 0;   // nombre d'écritures en base lancées depuis l'ouverture
+function readCache(){
+  try { const l = JSON.parse(localStorage.getItem(CACHE_KEY)); return Array.isArray(l) && l.length ? l : null; } catch { return null; }
+}
+function saveCache(){
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(all)); } catch {}   // quota plein : on s'en passe
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && loaded) saveCache(); });
+
+async function loadRecipes(){
+  document.querySelectorAll('.load-error').forEach(el => el.remove());
+  const cached = loaded ? null : readCache();
+  if (cached) { all = cached; showRecipes(); }
+  else document.querySelectorAll('.skel').forEach(el => { el.style.display = ''; });
+  try {
+    let fresh, before;
+    do {
+      // Une modification faite pendant le chargement rendrait la réponse
+      // périmée : dans ce cas on redemande.
+      if (before != null) await new Promise(r => setTimeout(r, 2000));
+      before = writes;
+      const res = await fetch(`${SB}/rest/v1/recettes?select=*&limit=300`, { headers: { 'apikey': KEY, 'Authorization': `Bearer ${KEY}` } });
+      if (!res.ok) throw new Error(`DB ${res.status}`);
+      fresh = await res.json();
+    } while (before !== writes);
+    const changed = !loaded || JSON.stringify(fresh) !== JSON.stringify(all);
+    all = fresh;
+    if (!loaded) showRecipes();
+    else if (changed) { refreshViews(); renderCatBubbles(); }
+    saveCache();
+  } catch (e) {
+    console.error('Chargement:', e);
+    if (loaded) toast('Pas de connexion : voici le menu de ta dernière visite', { type: 'error' });
+    else showLoadError();
+    return;
+  }
+  warmPhotos();
+}
+
+function showRecipes(){
+  loaded = true;
+  document.querySelectorAll('.skel').forEach(el => { el.style.display = 'none'; });
+  buildSemaines('load');
   buildCatalogue();
+  // L'utilisateur a pu changer d'onglet pendant le chargement.
+  if (document.getElementById('screen-planning').classList.contains('active')) buildPlanning(0);
+  if (document.getElementById('screen-courses').classList.contains('active')) buildCourses(0);
+}
+
+function showLoadError(){
+  document.querySelectorAll('.skel').forEach(el => {
+    el.style.display = 'none';
+    el.insertAdjacentHTML('afterend', emptyHTML('🔌', 'Le menu n\'arrive pas', 'Vérifie ta connexion, puis réessaie.', 'Réessayer', 'loadRecipes()', 'load-error'));
+  });
+}
+
+// État vide ou erreur : un emoji, une phrase, une sortie.
+function emptyHTML(emoji, title, text, action, onclick, cls){
+  return `<div class="empty ${cls || ''}">
+    <div class="empty-emo" aria-hidden="true">${emoji}</div>
+    <div class="empty-title">${title}</div>
+    ${text ? `<div class="empty-text">${text}</div>` : ''}
+    ${action ? `<button class="empty-btn" type="button" onclick="${onclick}">${action}</button>` : ''}
+  </div>`;
 }
 
 // Bandeau de recette (Semaine + sheet semaine du planning)
 function bannerHTML(r, w, j, canTonight){
   const t=typeTone(r.type_plat);
   const done=isDone(r.id,w);
-  return `<div class="ban anim${done?' done':''}" style="animation-delay:${0.1+j*0.04}s;--ban:${t.c};--ban-on:${t.on}" onclick="openSheet('${r.id}')">
+  return `<div class="ban${done?' done':''}" data-key="${r.id}" style="--ban:${t.c};--ban-on:${t.on}" onclick="openSheet('${r.id}')">
     ${dishHTML(r,'dish-ban')}
     <div class="ban-actions">
       <button class="ban-btn" aria-label="Remplacer cette recette" onclick="openSwapSheet(event,'${r.id}',${w})">${icon('arrowsSwap',{size:16,stroke:2})}</button>
@@ -675,7 +856,9 @@ function bannerHTML(r, w, j, canTonight){
   </div>`;
 }
 
-function buildSemaines(){
+// enter : 'load' (premier affichage), 1 / -1 (semaine suivante / précédente),
+// rien = mise à jour sur place, sans animation.
+function buildSemaines(enter){
   const now=new Date(), cur=isoWeek(now);
   if(selectedWeek==null) selectedWeek=cur;
   const w=selectedWeek;
@@ -699,7 +882,7 @@ function buildSemaines(){
   const heroFromRecipe = items.find(r => hasOwnPhoto(r));
   const heroUrl = heroFromRecipe ? getPhoto(heroFromRecipe) : getSeasonPackPhoto(s, w);
   const heroMarkup = heroUrl
-    ? `<img class="week-hero-img" ${photoAttrs(heroUrl, PHOTO_LARGE)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)">`
+    ? `<img class="week-hero-img" ${photoAttrs(heroUrl, PHOTO_LARGE)} alt="" onerror="photoRetry(this)">`
     : `<div class="week-hero-img img-placeholder ph-season" style="background:${sm.bgSolid}">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
   const label=weekLabel(w);
 
@@ -728,54 +911,78 @@ function buildSemaines(){
   // ── EN-TÊTE v4 : titre + bouton +, sélecteur de semaines ─────
   const seasonLabel = `${weekLabel(w)} · ${s}`;
   const titleHTML = w===cur ? 'Au menu cette <em>semaine</em>'
-    : (eyebrow==='Semaine prochaine' ? 'Au menu la semaine <em>prochaine</em>'
-    : (eyebrow==='Semaine passée' ? 'Au menu la semaine <em>passée</em>' : `Au menu, <em>${weekLabel(w).toLowerCase()}</em>`));
-  html+=`
-    <div class="wk-head anim">
+    : (eyebrow==='Semaine prochaine' ? 'La semaine <em>prochaine</em>'
+    : (eyebrow==='Semaine passée' ? 'La semaine <em>passée</em>' : `Au menu, <em>${weekLabel(w).toLowerCase()}</em>`));
+  // L'en-tête et la frise des 52 semaines ne sont créés qu'une fois :
+  // les recréer couperait le défilement et les transitions de la frise.
+  if(!document.getElementById('weeks-strip')){
+    let head=`
+    <div class="wk-head">
       <div class="wk-head-row">
         <div>
-          <div class="wk-eyebrow">${seasonLabel}</div>
-          <h1 class="wk-title">${titleHTML}</h1>
+          <div class="wk-eyebrow" id="wk-eyebrow"></div>
+          <h1 class="wk-title" id="wk-title"></h1>
         </div>
       </div>
       <div class="wk-chips" id="weeks-strip">`;
-  for(let i=1;i<=52;i++){
-    const cls=['wk-chip']; if(i===w) cls.push('on'); if(i===cur) cls.push('cur');
-    html+=`<button class="${cls.join(' ')}" data-week="${i}" onclick="goToWeek(${i})"><span>${i===cur?'Auj.':'Sem.'}</span><b>${i}</b></button>`;
-  }
-  html+=`</div>
+    for(let i=1;i<=52;i++) head+=`<button class="wk-chip" data-week="${i}" onclick="goToWeek(${i})"><span></span><b>${i}</b></button>`;
+    head+=`</div>
     </div>
-    <div class="wk-sec">
-      <b>${items.length} ${items.length>1?'repas':'repas'}${doneCount?` <small>· ${doneCount} ${doneCount>1?'faits':'fait'}</small>`:''}</b>
-      ${w!==cur?`<button class="wk-link" onclick="goToWeek(${cur})">Cette semaine</button>`:`<button class="wk-link" onclick="goTo('courses')">Courses</button>`}
-    </div>`;
+    <div class="wk-sec" id="wk-sec"></div>
+    <div id="wk-list"></div>`;
+    document.getElementById('semaines-content').innerHTML=head;
+  }
+  document.getElementById('wk-eyebrow').textContent=seasonLabel;
+  const titleEl=document.getElementById('wk-title');
+  titleEl.innerHTML=titleHTML;
+  const strip=document.getElementById('weeks-strip');
+  strip.querySelectorAll('.wk-chip').forEach(c=>{
+    const i=+c.dataset.week;
+    c.classList.toggle('on', i===w);
+    c.classList.toggle('cur', i===cur);
+    c.firstElementChild.textContent = i===cur?'Auj.':'Sem.';
+  });
+  document.getElementById('wk-sec').innerHTML=`
+      <b>${items.length} repas${doneCount?` <small>· ${doneCount} ${doneCount>1?'faits':'fait'}</small>`:''}</b>
+      ${w!==cur?`<button class="wk-link" onclick="goToWeek(${cur})">Cette semaine</button>`:`<button class="wk-link" onclick="goTo('courses')">Courses</button>`}`;
 
   // ── LISTE recettes ─────────────────────────────────────────
   if(!items.length){
-    html+=`<div class="empty-state anim" style="animation-delay:0.1s">Aucune recette planifiée pour cette semaine</div>`;
+    html+=emptyHTML('🍽️','Rien au menu','Aucune recette planifiée pour cette semaine.','Voir des idées',`openSuggestions(${w})`);
   } else {
     html+=`<div class="recipes-list">`;
     items.forEach((r,j)=>{ html+=bannerHTML(r, w, j, j===0 && w===cur); });
     html+=`</div>`;
   }
+  const list=document.getElementById('wk-list');
+  list.innerHTML=html;
 
-  document.getElementById('loader-s').style.display='none';
-  document.getElementById('semaines-content').innerHTML=html;
+  // Recentre la semaine choisie dans la frise (glissé si on vient de la choisir)
+  if(enter) centerWeekStrip(enter!=='load');
 
-  // Recentre la chip sélectionnée dans le strip
-  requestAnimationFrame(()=>{
-    const strip=document.getElementById('weeks-strip');
-    if(!strip) return;
-    const sel=strip.querySelector(`.wk-chip[data-week="${w}"]`);
-    if(sel){
-      const left=sel.offsetLeft-(strip.clientWidth-sel.clientWidth)/2;
-      strip.scrollTo({ left: Math.max(0, left), behavior: 'instant' in window.scrollTo ? 'instant' : 'auto' });
-    }
-  });
+  if(enter){
+    const x = enter==='load' ? 0 : enter*36;
+    staggerIn(list.querySelectorAll('.ban, .empty'), { x, y: x ? 0 : 16 });
+    if(x) motion(titleEl, [{opacity:0, transform:`translateX(${x/3}px)`},{opacity:1, transform:'none'}]);
+  }
+}
+
+function centerWeekStrip(smooth){
+  const strip=document.getElementById('weeks-strip');
+  const sel=strip && strip.querySelector('.wk-chip.on');
+  if(sel) strip.scrollTo({ left: Math.max(0, sel.offsetLeft-(strip.clientWidth-sel.clientWidth)/2), behavior: smooth && !REDUCED.matches ? 'smooth' : 'auto' });
+}
+
+// Depuis une semaine vide : ouvre les suggestions sur cette semaine.
+function openSuggestions(w){
+  planningWeek = w;
+  currentPlanningTab = 'suggest';
+  syncPlanningTabs();
+  if(document.getElementById('screen-planning').classList.contains('active')) buildPlanning(1);
+  else goTo('planning');
 }
 
 function buildCatalogue(){
-  document.getElementById('loader-c').style.display='none';
   const g=document.getElementById('cat-grid');
   g.style.display='block';
   renderCatBubbles();
@@ -789,12 +996,13 @@ function setCatView(v){
   catView = v;
   try { localStorage.setItem('cat-view', v); } catch(e){}
   syncCatViewButtons();
-  filterCat();
+  filterCat(true);
 }
 function syncCatViewButtons(){
   const c=document.getElementById('view-cards'), l=document.getElementById('view-list');
   if(c) c.classList.toggle('on', catView==='cards');
   if(l) l.classList.toggle('on', catView==='list');
+  movePill(catView==='cards'?c:l);
 }
 // Filtres repliés derrière le bouton de la barre de recherche
 function toggleCatFilters(){
@@ -817,7 +1025,7 @@ function renderCatBubbles(){
   const keys=CAT_ORDER.filter(k=>groups[k]);
   el.innerHTML=keys.map(k=>{
     const g=groups[k], rep=g.find(ownPhoto)||g[0], t=typeTone(rep.type_plat);
-    return `<button class="cat-bub${activeType===k?' active':''}" onclick="setTypeFilter('${k}')">
+    return `<button class="cat-bub${activeType===k?' active':''}" data-type="${k}" onclick="setTypeFilter('${k}')">
       <span class="cat-bub-ring" style="--bub:${t.soft}">${dishHTML(rep,'dish-bub')}</span>
       <span class="cat-bub-label">${CAT_PLURAL[k]||k}</span>
       <span class="cat-bub-count">${g.length}</span>
@@ -826,26 +1034,33 @@ function renderCatBubbles(){
 }
 function setTypeFilter(k){
   activeType = activeType===k ? '' : k;
-  renderCatBubbles();
-  filterCat();
+  document.querySelectorAll('.cat-bub').forEach(b=>b.classList.toggle('active', b.dataset.type===activeType));
+  filterCat(true);
 }
 
-function renderCat(items){
+// animate : cascade d'entrée (changement de filtre). Jamais pendant la
+// frappe dans la recherche : le résultat doit être instantané.
+function renderCat(items, animate){
   const g=document.getElementById('cat-grid');
   const n=document.getElementById('cat-count');
-  if(n) n.textContent=items.length;
-  if(!items.length){g.innerHTML='<div style="text-align:center;padding:40px;color:var(--label3);font-size:var(--fs-small);font-weight:600">Aucune recette trouvée</div>';return;}
+  if(n) countUp(n, items.length, animate ? (+n.textContent||0) : items.length);
+  if(!items.length){
+    g.classList.remove('cards');
+    g.innerHTML=emptyHTML('🔍','Rien dans le placard','Aucune recette ne correspond à cette recherche.','Tout afficher','resetCatalogue()');
+    return;
+  }
   g.classList.toggle('cards', catView==='cards');
   if(catView==='cards'){
     g.innerHTML=items.map(r=>{
       const t=typeTone(r.type_plat), u=ownPhoto(r), coeur=r.avis==='❤️ Coup de coeur';
       return `<div class="rcard" onclick="openSheet('${r.id}')">
-        <div class="rcard-img" style="--thumb:${t.soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span>
+        <div class="rcard-img" style="--thumb:${t.soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span>
           <span class="rcard-heart${coeur?' on':''}">${icon('heart',{size:16,stroke:1.8})}</span></div>
         <div class="rcard-title">${escHtml(r.titre)}</div>
         <div class="rrow-pills"><span class="type-pill" style="background:${t.soft};color:${t.ink}">${t.label}</span>${regimePill(r.regime)}</div>
       </div>`;
     }).join('');
+    if(animate) staggerIn(g.children, { step: 25 });
     return;
   }
   g.innerHTML=items.map(r=>{
@@ -855,7 +1070,7 @@ function renderCat(items){
     const av=avisInfo(r.avis);
     const coeur=r.avis==='❤️ Coup de coeur';
     return`<div class="rrow" onclick="openSheet('${r.id}')">
-      <div class="rrow-thumb" style="--thumb:${t.soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span></div>
+      <div class="rrow-thumb" style="--thumb:${t.soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span></div>
       <div class="rrow-body">
         <div class="rrow-title">${escHtml(r.titre)}</div>
         <div class="rrow-pills"><span class="type-pill" style="background:${t.soft};color:${t.ink}">${t.label}</span>${regimePill(r.regime)}</div>
@@ -868,9 +1083,10 @@ function renderCat(items){
       <span class="rrow-heart${coeur?' on':''}" aria-label="${coeur?'Coup de cœur':''}">${icon('heart',{size:22,stroke:1.7})}</span>
     </div>`;
   }).join('');
+  if(animate) staggerIn(g.children, { step: 25 });
 }
 
-function filterCat(){
+function filterCat(animate){
   const q=document.getElementById('search').value.toLowerCase();
   let items=all;
   if(activeType) items=items.filter(r=>typeTone(r.type_plat).label===activeType);
@@ -891,7 +1107,16 @@ function filterCat(){
   }
   if(q) items=items.filter(r=>r.titre.toLowerCase().includes(q));
   syncFilterBadge();
-  renderCat(items);
+  renderCat(items, animate===true);
+}
+// Sortie de l'état vide : on retire recherche et filtres d'un coup.
+function resetCatalogue(){
+  activeFilter = activeSeasonFilter = activeType = '';
+  document.getElementById('search').value = '';
+  document.querySelectorAll('.filter-row').forEach(row =>
+    row.querySelectorAll('.filter-chip').forEach((b,i)=>b.classList.toggle('active', i===0)));
+  document.querySelectorAll('.cat-bub').forEach(b=>b.classList.remove('active'));
+  filterCat(true);
 }
 // Réinitialise le champ de recherche du catalogue et relance le filtre.
 // Appelée par la croix à droite du champ.
@@ -909,14 +1134,41 @@ function setFilter(f,btn){
   const row = btn.closest('.filter-row');
   if(row) row.querySelectorAll('.filter-chip').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  filterCat();
+  filterCat(true);
 }
 function setSeasonFilter(value,btn){
   activeSeasonFilter=value;
   const row = btn.closest('.filter-row');
   if(row) row.querySelectorAll('.filter-chip').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  filterCat();
+  filterCat(true);
+}
+
+// Affiche un contenu dans la sheet. Fermée : elle monte. Déjà ouverte :
+// le contenu se fond, et la sheet grandit en douceur si besoin.
+let sheetResetTimer = null;
+function showSheet(html, top){
+  const sheet = document.getElementById('sheet'), overlay = document.getElementById('overlay');
+  const body = document.getElementById('sheet-body');
+  const wasOpen = sheet.classList.contains('open');
+  const oldTop = sheet.getBoundingClientRect().top;
+  clearTimeout(sheetResetTimer);
+  body.innerHTML = html;
+  sheet.scrollTop = top || 0;
+  sheet.style.transition = '';
+  sheet.style.transform = '';
+  overlay.style.transition = '';
+  overlay.style.opacity = '';
+  if (wasOpen) {
+    motion(body, [{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+    const grow = oldTop - sheet.getBoundingClientRect().top;
+    if (grow > 1) motion(sheet, [{ transform: `translateX(-50%) translateY(${grow}px)` }, { transform: 'translateX(-50%) translateY(0)' }], { duration: 320 });
+    return;
+  }
+  requestAnimationFrame(() => {
+    sheet.classList.add('open');
+    overlay.classList.add('open');
+  });
 }
 
 // ── Sheet : on stocke l'id courant pour éviter les conflits
@@ -928,7 +1180,7 @@ function openSheet(id){
   // Si la sheet affiche actuellement une semaine, on pousse cet état dans la pile
   // pour pouvoir y revenir à la fermeture de la fiche recette.
   if (sheetWeek != null) {
-    sheetStack.push({ type: 'week', w: sheetWeek });
+    sheetStack.push({ type: 'week', w: sheetWeek, top: document.getElementById('sheet').scrollTop });
     sheetWeek = null;
   }
   currentSheetId=id;
@@ -946,7 +1198,7 @@ function openSheet(id){
   const tone = typeTone(r.type_plat);
 
   const slidesHTML = photoList.length
-    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><img class="sheet-photo" ${photoAttrs(u, PHOTO_LARGE)} onerror="photoRetry(this)" alt="Photo de ${escAttr(r.titre)}" loading="${i===0?`eager`:`lazy`}" decoding="async"></div>`).join('')
+    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><img class="sheet-photo" style="background-image:url('${escAttr(photoSrc(u, PHOTO_THUMB)).replace(/'/g, '%27')}')" ${photoAttrs(u, PHOTO_LARGE, i===0)} onerror="photoRetry(this)" alt="Photo de ${escAttr(r.titre)}"></div>`).join('')
     : `<div class="sheet-photo-slide"><div class="fiche-emo" style="background:${tone.soft}"><span>${recipeEmoji(r)}</span></div></div>`;
 
   const dotsHTML = photoList.length > 1
@@ -956,7 +1208,7 @@ function openSheet(id){
        <button class="photo-nav next" id="photo-next" type="button" aria-label="Photo suivante">${icon('arrowRight',{size:18,stroke:2.2})}</button>`
     : '';
 
-  document.getElementById('sheet-body').innerHTML=`
+  showSheet(`
     <div class="sheet-photo-wrap fiche-hero" style="--hero:${tone.c};--hero-on:${tone.on}">
       <div class="sheet-photo-carousel" id="sheet-photo-carousel">
         ${slidesHTML}
@@ -1006,15 +1258,7 @@ function openSheet(id){
       </div>
     </div>
     <div class="sheet-pb"></div>
-  `;
-
-  // Force reflow before adding class
-  const sheet=document.getElementById('sheet');
-  sheet.scrollTop=0;
-  requestAnimationFrame(()=>{
-    sheet.classList.add('open');
-    document.getElementById('overlay').classList.add('open');
-  });
+  `);
 
   // Bind photo edit
   const photoBtn=document.getElementById('photo-edit-btn');
@@ -1054,38 +1298,21 @@ function bindCarouselDots(){
 }
 
 async function handlePhotoUpload(file, recetteId, btn){
-  btn.classList.remove('ok','err');
-  btn.classList.add('busy');
-  btn.disabled=true;
-  btn.innerHTML='⏳';
+  const r=all.find(x=>String(x.id)===String(recetteId));
+  const currentPhotos = (r && Array.isArray(r.photos)) ? r.photos.slice() : (r && r.photo_url ? [r.photo_url] : []);
+  if (currentPhotos.length >= 10) { toast('Maximum 10 photos par recette', { type: 'error' }); return; }
+  const done = setBusy(btn);
   try{
-    const r=all.find(x=>String(x.id)===String(recetteId));
-    const currentPhotos = (r && Array.isArray(r.photos)) ? r.photos.slice() : (r && r.photo_url ? [r.photo_url] : []);
-    if (currentPhotos.length >= 10) {
-      throw new Error('Maximum 10 photos par recette');
-    }
-    const url = await uploadAndAppendPhoto(file, recetteId, currentPhotos);
-    btn.classList.remove('busy');
-    btn.classList.add('ok');
-    btn.innerHTML=icon('check',{size:16,stroke:2.5});
-    // Re-render la fiche complète pour afficher le nouveau carrousel
-    openSheet(recetteId);
+    await uploadAndAppendPhoto(file, recetteId, currentPhotos);
+    // Re-render la fiche pour afficher le nouveau carrousel, sauf si
+    // l'utilisateur est passé à autre chose pendant l'envoi.
+    if (btn.isConnected) openSheet(recetteId);
     buildSemaines();
     filterCat();
-    setTimeout(()=>{
-      const b=document.getElementById('photo-edit-btn');
-      if(b){ b.classList.remove('ok'); b.innerHTML=icon('camera',{size:16,stroke:1.8}); b.disabled=false; }
-    }, 1500);
+    toast('Photo ajoutée');
   } catch(err){
-    console.error('Upload photo:', err);
-    btn.classList.remove('busy');
-    btn.classList.add('err');
-    btn.innerHTML=icon('exclamation',{size:16,stroke:2});
-    btn.disabled=false;
-    setTimeout(()=>{
-      btn.classList.remove('err');
-      btn.innerHTML=icon('camera',{size:16,stroke:1.8});
-    }, 2200);
+    done();
+    saveErrorToast(err, 'Photo non envoyée');
   }
 }
 
@@ -1151,6 +1378,7 @@ async function uploadAndAppendPhoto(file, recetteId, currentPhotos){
   const publicUrl = await uploadPhotoOnly(file, recetteId);
   const newPhotos = [...currentPhotos, publicUrl];
   const payload = { photos: newPhotos, photo_url: newPhotos[0] };
+  writes++;
   const patchRes = await fetch(`${SB}/rest/v1/recettes?id=eq.${recetteId}`, {
     method: 'PATCH',
     headers: {
@@ -1183,12 +1411,7 @@ function formPhotosHTML(r, isNew){
     : (r.photo_url ? [r.photo_url] : []);
   let html = `<div class="form-photos" id="form-photos">`;
   photos.forEach((url, i) => {
-    html += `<div class="form-photo-item" data-url="${escAttr(url)}">
-      <img class="form-photo-thumb" ${photoAttrs(url, PHOTO_THUMB)} loading="lazy" decoding="async" onerror="photoRetry(this)">
-      <button type="button" class="form-photo-star${i===0?' active':''}" aria-label="${i===0?'Photo de couverture':'Définir comme couverture'}" title="${i===0?'Photo de couverture':'Définir comme couverture'}" onclick="formSetCover(this)">${icon('star',{size:14,stroke:1.6})}</button>
-      <button type="button" class="form-photo-del" aria-label="Supprimer" onclick="formRemovePhoto(this)">${icon('xMark',{size:13,stroke:2.4})}</button>
-      ${i === 0 ? `<span class="form-photo-cover">Couverture</span>` : ''}
-    </div>`;
+    html += `<div class="form-photo-item" data-url="${escAttr(url)}">${formPhotoInner(url, i === 0)}</div>`;
   });
   html += `<button type="button" class="form-photo-add" id="form-photo-add" onclick="formAddPhoto(this)" aria-label="Ajouter depuis la galerie" title="Depuis ma galerie">${icon('plus',{size:24,stroke:2})}</button>`;
   html += `<button type="button" class="form-photo-add form-photo-add-url" id="form-photo-add-url" onclick="formAddPhotoFromURL(this)" aria-label="Ajouter depuis une URL (Unsplash, Dropbox...)" title="Depuis une URL (Unsplash, Dropbox...)">${icon('link',{size:20,stroke:2})}</button>`;
@@ -1199,40 +1422,58 @@ function formPhotosHTML(r, isNew){
   return html;
 }
 
-function formAddPhoto(btn){
+function formPhotoInner(url, isCover){
+  const label = isCover ? 'Photo de couverture' : 'Définir comme couverture';
+  return `<img class="form-photo-thumb" ${photoAttrs(url, PHOTO_THUMB)} alt="" onerror="photoRetry(this)">
+      <button type="button" class="form-photo-star${isCover?' active':''}" aria-label="${label}" title="${label}" onclick="formSetCover(this)">${icon('star',{size:14,stroke:1.6})}</button>
+      <button type="button" class="form-photo-del" aria-label="Supprimer" onclick="formRemovePhoto(this)">${icon('xMark',{size:13,stroke:2.4})}</button>
+      ${isCover ? `<span class="form-photo-cover">Couverture</span>` : ''}`;
+}
+
+// Vignette posée tout de suite dans la grille, avec un voile « envoi en
+// cours ». `work` renvoie l'URL finale. preview : aperçu local (facultatif).
+async function formInsertPhoto(work, preview){
+  const wrap = document.getElementById('form-photos');
+  const btnAdd = document.getElementById('form-photo-add');
+  if (!wrap || !btnAdd) return;
+  const item = document.createElement('div');
+  item.className = 'form-photo-item uploading';
+  item.innerHTML = `${preview ? `<img class="form-photo-thumb" src="${preview}" alt="">` : ''}<span class="form-photo-wait"><span class="spin" role="img" aria-label="Envoi en cours"></span></span>`;
+  wrap.insertBefore(item, btnAdd);
+  pop(item);
+  try {
+    const url = await work();
+    item.dataset.url = url;
+    item.classList.remove('uploading');
+    item.innerHTML = formPhotoInner(url, item === wrap.querySelector('.form-photo-item'));
+    refreshPhotoBadges();
+  } catch (err) {
+    item.remove();
+    throw err;
+  } finally {
+    if (preview) URL.revokeObjectURL(preview);
+  }
+}
+
+function formPhotosFull(){
+  if (document.querySelectorAll('.form-photo-item').length < 10) return false;
+  toast('Maximum 10 photos par recette', { type: 'error' });
+  return true;
+}
+
+function formAddPhoto(){
   const input = document.getElementById('form-photo-input');
   if (!input || !currentSheetId) return;
+  const recetteId = currentSheetId;
   input.value = '';
   input.onchange = async (e) => {
     const file = e.target.files && e.target.files[0];
-    if (!file) return;
+    if (!file || formPhotosFull()) return;
     input.value = '';
-    const items = [...document.querySelectorAll('.form-photo-item')];
-    if (items.length >= 10) { alert('Maximum 10 photos par recette'); return; }
-    btn.classList.add('busy');
-    btn.disabled = true;
-    btn.textContent = '⏳';
     try {
-      const url = await uploadPhotoOnly(file, currentSheetId);
-      const wrap = document.getElementById('form-photos');
-      if (wrap) {
-        const isFirst = items.length === 0;
-        const newItem = document.createElement('div');
-        newItem.className = 'form-photo-item';
-        newItem.dataset.url = url;
-        newItem.innerHTML =
-          `<img class="form-photo-thumb" ${photoAttrs(url, PHOTO_THUMB)} loading="lazy" decoding="async" onerror="photoRetry(this)">` +
-          `<button type="button" class="form-photo-del" aria-label="Supprimer" onclick="formRemovePhoto(this)">${icon('xMark',{size:13,stroke:2.4})}</button>` +
-          (isFirst ? `<span class="form-photo-cover">Couverture</span>` : '');
-        wrap.insertBefore(newItem, btn);
-      }
+      await formInsertPhoto(() => uploadPhotoOnly(file, recetteId), URL.createObjectURL(file));
     } catch (err) {
-      console.error('Form add photo:', err);
-      alert('Erreur upload : ' + err.message);
-    } finally {
-      btn.classList.remove('busy');
-      btn.disabled = false;
-      btn.textContent = '+';
+      saveErrorToast(err, 'Photo non envoyée');
     }
   };
   input.click();
@@ -1242,17 +1483,16 @@ function formAddPhoto(btn){
 // quelle image publique). On télécharge la ressource côté navigateur puis
 // on la re-uploade sur notre bucket Supabase — la photo reste accessible
 // même si l'URL source disparaît plus tard.
-async function formAddPhotoFromURL(btn){
-  if (!currentSheetId) return;
-  const items0 = [...document.querySelectorAll('.form-photo-item')];
-  if (items0.length >= 10) { alert('Maximum 10 photos par recette'); return; }
+async function formAddPhotoFromURL(){
+  if (!currentSheetId || formPhotosFull()) return;
+  const recetteId = currentSheetId;
 
-  let url = prompt(
-    "URL de l'image (Unsplash, Dropbox, ou autre).\n\n" +
-    "💡 Unsplash : clic-droit sur la photo → « Copier l'adresse de l'image »\n" +
-    "💡 Dropbox  : copie le lien partagé du fichier (on s'occupe du reste).",
-    ''
-  );
+  let url = await ask({
+    title: 'Ajouter une photo par lien',
+    text: "Unsplash : clic droit sur la photo, puis « Copier l'adresse de l'image ». Dropbox : colle le lien partagé, on s'occupe du reste.",
+    input: 'https://…',
+    ok: 'Ajouter',
+  });
   if (!url || !url.trim()) return;
   url = url.trim();
 
@@ -1270,56 +1510,36 @@ async function formAddPhotoFromURL(btn){
   // Garde-fou Unsplash : la page HTML ne contient pas l'image
   // directement, il faut l'URL `images.unsplash.com/photo-XXX`.
   if (/^https?:\/\/(www\.)?unsplash\.com\/photos\//.test(url)) {
-    alert("Pour Unsplash, il faut l'URL de l'image elle-même (pas la page).\n\nClic-droit sur la photo → « Copier l'adresse de l'image » (doit commencer par images.unsplash.com).");
+    toast("C'est la page Unsplash, pas la photo. Il faut l'adresse de l'image, qui commence par images.unsplash.com.", { type: 'error' });
     return;
   }
 
-  btn.classList.add('busy');
-  btn.disabled = true;
-
   try {
-    const res = await fetch(url, { mode: 'cors' });
-    if (!res.ok) throw new Error('Téléchargement échoué (' + res.status + ')');
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    if (!ct.startsWith('image/')) {
-      throw new Error("Le lien ne pointe pas sur une image (type : " + (ct || 'inconnu') + ")");
-    }
-    const blob = await res.blob();
-    // Extension à partir du content-type
-    let ext = ct.split('/')[1].split(';')[0].split('+')[0].trim() || 'jpg';
-    if (ext === 'jpeg') ext = 'jpg';
-    const file = new File([blob], `import-url.${ext}`, { type: ct });
-
-    const finalUrl = await uploadPhotoOnly(file, currentSheetId);
-
-    // Insère la nouvelle vignette dans la grille (avant les boutons add)
-    const wrap = document.getElementById('form-photos');
-    const btnAdd = document.getElementById('form-photo-add');
-    if (wrap && btnAdd) {
-      const isFirst = items0.length === 0;
-      const newItem = document.createElement('div');
-      newItem.className = 'form-photo-item';
-      newItem.dataset.url = finalUrl;
-      newItem.innerHTML =
-        `<img class="form-photo-thumb" ${photoAttrs(finalUrl, PHOTO_THUMB)} loading="lazy" decoding="async" onerror="photoRetry(this)">` +
-        `<button type="button" class="form-photo-del" aria-label="Supprimer" onclick="formRemovePhoto(this)">${icon('xMark',{size:13,stroke:2.4})}</button>` +
-        (isFirst ? `<span class="form-photo-cover">Couverture</span>` : '');
-      wrap.insertBefore(newItem, btnAdd);
-    }
+    await formInsertPhoto(async () => {
+      const res = await fetch(url, { mode: 'cors' });
+      if (!res.ok) throw new Error('Téléchargement échoué (' + res.status + ')');
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (!ct.startsWith('image/')) {
+        throw new Error("Le lien ne pointe pas sur une image (type : " + (ct || 'inconnu') + ")");
+      }
+      const blob = await res.blob();
+      // Extension à partir du content-type
+      let ext = ct.split('/')[1].split(';')[0].split('+')[0].trim() || 'jpg';
+      if (ext === 'jpeg') ext = 'jpg';
+      return uploadPhotoOnly(new File([blob], `import-url.${ext}`, { type: ct }), recetteId);
+    });
   } catch (err) {
     console.error('Form add photo URL:', err);
-    alert('Erreur : ' + err.message + '\n\nVérifie que l\'URL pointe directement sur une image accessible publiquement.');
-  } finally {
-    btn.classList.remove('busy');
-    btn.disabled = false;
+    toast('Photo non importée. Vérifie que le lien mène directement à une image publique.', { type: 'error' });
   }
 }
 
 function formRemovePhoto(btn){
   const item = btn.closest('.form-photo-item');
   if (!item) return;
-  item.remove();
-  refreshPhotoBadges();
+  const gone = () => { item.remove(); refreshPhotoBadges(); };
+  const out = motion(item, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.85)' }], { duration: 150, fill: 'forwards' });
+  if (out) out.finished.then(gone, gone); else gone();
 }
 
 function formSetCover(btn){
@@ -1462,20 +1682,18 @@ function closeSheet(){
   if (sheetStack.length > 0) {
     const prev = sheetStack.pop();
     if (prev && prev.type === 'week') {
-      // Annule un éventuel transform de swipe
-      sheet.style.transition='';
-      sheet.style.transform='';
-      overlay.style.opacity='';
       currentSheetId = null;
-      openWeekSheet(prev.w);
+      openWeekSheet(prev.w, prev.top);
       return;
     }
   }
   // Fermeture complète
   sheet.style.transition='';
+  overlay.style.transition='';
   if(sheet.style.transform){
     sheet.style.transform='translateX(-50%) translateY(102%)';
-    setTimeout(()=>{ sheet.style.transform=''; }, 350);
+    clearTimeout(sheetResetTimer);
+    sheetResetTimer=setTimeout(()=>{ sheet.style.transform=''; }, 350);
   }
   sheet.classList.remove('open');
   overlay.classList.remove('open');
@@ -1488,83 +1706,133 @@ function closeSheet(){
 function bindSheetSwipe(){
   const sheet=document.getElementById('sheet');
   const overlay=document.getElementById('overlay');
-  let startY=0, lastY=0, dragging=false, dragStart=0;
+  let startX=0, startY=0, lastY=0, dragging=false, locked=false, dragStart=0;
   const SWIPE_THRESHOLD=120; // px
 
   sheet.addEventListener('touchstart', (e)=>{
+    dragging=false; locked=false;
     // Ne pas démarrer un swipe si l'utilisateur est en train de scroller le contenu
-    if(sheet.scrollTop>0){ dragging=false; return; }
-    if(!sheet.classList.contains('open')){ dragging=false; return; }
-    startY=e.touches[0].clientY;
-    lastY=startY;
+    if(sheet.scrollTop>0 || !sheet.classList.contains('open') || e.touches.length>1) return;
+    // Ni pendant une saisie ou le déplacement d'une photo
+    if(e.target.closest('textarea, input, .form-photo-item')) return;
+    startX=e.touches[0].clientX;
+    startY=lastY=e.touches[0].clientY;
     dragStart=Date.now();
     dragging=true;
-    sheet.style.transition='none';
   }, { passive: true });
 
   sheet.addEventListener('touchmove', (e)=>{
     if(!dragging) return;
-    const y=e.touches[0].clientY;
-    lastY=y;
-    const diff=y-startY;
-    if(diff<0){
-      // Swipe vers le haut : on annule
-      sheet.style.transform='';
-      overlay.style.opacity='';
-      sheet.style.transition='';
-      dragging=false;
-      return;
+    const dx=e.touches[0].clientX-startX, dy=e.touches[0].clientY-startY;
+    if(!locked){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<8) return;
+      // Le geste part de côté (carrousel photo) ou vers le haut : on laisse faire
+      if(Math.abs(dx)>Math.abs(dy) || dy<0){ dragging=false; return; }
+      locked=true;
+      sheet.style.transition=overlay.style.transition='none';
     }
-    // Suit le doigt
+    lastY=e.touches[0].clientY;
+    const diff=Math.max(0, dy);
+    // Suit le doigt, et le voile s'éclaircit avec lui
     sheet.style.transform=`translateX(-50%) translateY(${diff}px)`;
-    // Fade léger de l'overlay
     overlay.style.opacity=String(Math.max(0.15, 1 - diff/500));
   }, { passive: true });
 
   const endHandler=()=>{
     if(!dragging) return;
     dragging=false;
-    sheet.style.transition='';
+    if(!locked) return;
     const diff=lastY-startY;
-    const elapsed=Date.now()-dragStart;
-    const fastFlick=elapsed<300 && diff>50;
+    const fastFlick=diff>30 && diff/(Date.now()-dragStart)>0.45;
+    sheet.style.transition=overlay.style.transition='';
     if(diff>SWIPE_THRESHOLD || fastFlick){
       closeSheet();
     } else {
-      // Snap back
+      // Retour en place avec un léger rebond
+      sheet.style.transition='transform 0.46s var(--spring)';
       sheet.style.transform='';
       overlay.style.opacity='';
+      clearTimeout(sheetResetTimer);
+      sheetResetTimer=setTimeout(()=>{ sheet.style.transition=''; }, 460);
     }
   };
   sheet.addEventListener('touchend', endHandler, { passive: true });
   sheet.addEventListener('touchcancel', endHandler, { passive: true });
 }
 
+const TABS = ['semaines','planning','courses','catalogue'];
+let goToRun = 0;
 function goTo(name){
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(b=>{
-    b.classList.remove('active');
-    b.removeAttribute('aria-current');
-  });
-  document.getElementById('screen-'+name).classList.add('active');
+  const next=document.getElementById('screen-'+name);
   const btn=document.getElementById('btn-'+name);
-  if(btn){
+  const same=btn.classList.contains('active');
+  if(same && loaded){
+    // Onglet déjà ouvert : on remonte en haut, comme dans les applis natives
+    const sc=next.querySelector('.semaines-scroll, .planning-scroll, .catalogue-scroll');
+    if(sc && sc.scrollTop>0){ sc.scrollTo({ top:0, behavior: REDUCED.matches?'auto':'smooth' }); return; }
+  }
+  const nav=document.querySelector('.bottom-nav');
+  const prevBtn=nav.querySelector('.nav-btn.active');
+  const dir=TABS.indexOf(name) < TABS.indexOf(prevBtn.id.replace('btn-','')) ? -1 : 1;
+
+  if(!same){
+    hideToast();
+    // Le menu d'abord, seul. On lit toutes les positions, puis on anime :
+    // uniquement des transform, que le navigateur joue hors du fil principal.
+    const icons=[...nav.querySelectorAll('.nav-icon')];
+    const oldX=icons.map(i=>i.getBoundingClientRect().left);
+    const from=pillRect(nav);
+    prevBtn.classList.remove('active');
+    prevBtn.removeAttribute('aria-current');
     btn.classList.add('active');
     btn.setAttribute('aria-current', 'page');  // lecteurs d'écran : onglet actif
+    icons.forEach(i=>i.getAnimations && i.getAnimations().forEach(a=>a.cancel()));
+    const delta=icons.map((ic,i)=>oldX[i]-ic.getBoundingClientRect().left);
+    movePill(btn, from);
+    icons.forEach((ic,i)=>{
+      if(Math.abs(delta[i])>1) motion(ic, [{transform:`translateX(${delta[i]}px)`},{transform:'translateX(0)'}], {duration:420, easing:EASE.glide});
+    });
+    motion(btn.querySelector('.nav-label'), [{opacity:0, transform:'translateX(-8px)'},{opacity:1, transform:'translateX(0)'}], {delay:60, fill:'backwards'});
   }
-  if(name==='planning') buildPlanning();
-  else if(name==='courses') buildCourses();
+
+  // L'écran ensuite, une fois l'animation du menu lancée : le dessiner dans
+  // la même image la ferait démarrer en retard, avec une saccade.
+  const run=++goToRun;
+  const show=()=>{
+    if(run!==goToRun) return;
+    document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s===next));
+    if(name==='planning') buildPlanning();
+    else if(name==='courses') buildCourses();
+    else if(name==='semaines') centerWeekStrip(false);
+    if(name==='catalogue') movePill(document.querySelector('.view-toggle .on'));
+    if(name==='planning') movePill(document.querySelector('.planning-tab.active'));
+    if(!same) motion(next, [{opacity:0, transform:`translateX(${dir*18}px)`},{opacity:1, transform:'translateX(0)'}], {duration:220});
+  };
+  if(same) show();
+  else requestAnimationFrame(()=>setTimeout(show, 0));
 }
 
-function buildCourses(){
+// dir : -1 / 1 = semaine précédente / suivante, 0 = changement de vue.
+function buildCourses(dir){
+  if (!loaded) return;
   const now = new Date(), cur = isoWeek(now);
   if (planningWeek == null) planningWeek = cur;
   const content = document.getElementById('courses-content');
   if (!content) return;
   content.innerHTML = renderShoppingList();
+  movePill(content.querySelector('.shopping-toggle-btn.active'));
   // Scroll en haut
   const sc = document.getElementById('courses-scroll');
   if (sc) sc.scrollTop = 0;
+  if (dir != null) slideIn(content, dir);
+}
+
+// Fait entrer le contenu sous le sélecteur de semaine, qui reste fixe.
+function slideIn(content, dir){
+  const parts = [...content.children].filter(el => !el.matches('.planning-week-picker, .shopping-view-toggle'));
+  staggerIn(parts, { x: dir * 36, y: dir ? 0 : 12, step: 30, max: 6, duration: 280 });
+  if (dir) motion(content.querySelector('.planning-week-picker-current'),
+    [{ opacity: 0, transform: `translateX(${dir * 20}px)` }, { opacity: 1, transform: 'none' }]);
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -1576,18 +1844,23 @@ let planningWeek = null;
 let suggestionsCache = {}; // { weekNum: [recetteId, ...] } pour stabiliser le shuffle
 
 function goPlanningTab(name){
+  const order = ['annee', 'suggest', 'stats'];
+  const dir = Math.sign(order.indexOf(name) - order.indexOf(currentPlanningTab));
   currentPlanningTab = name;
+  syncPlanningTabs();
+  buildPlanning(dir);
+}
+function syncPlanningTabs(){
   document.querySelectorAll('.planning-tab').forEach(t => {
-    t.classList.toggle('active', t.dataset.ptab === name);
+    t.classList.toggle('active', t.dataset.ptab === currentPlanningTab);
   });
-  buildPlanning();
+  movePill(document.querySelector('.planning-tab.active'));
 }
 
-function buildPlanning(){
+function buildPlanning(dir){
+  if (!loaded) return;
   const now = new Date(), cur = isoWeek(now);
   if (planningWeek == null) planningWeek = cur;
-  const loader = document.getElementById('loader-p');
-  if (loader) loader.style.display = 'none';
   const content = document.getElementById('planning-content');
   if (!content) return;
   if (currentPlanningTab === 'annee') content.innerHTML = renderYearCalendar();
@@ -1596,13 +1869,29 @@ function buildPlanning(){
   // Scroll en haut au changement d'onglet
   const sc = document.getElementById('planning-scroll');
   if (sc) sc.scrollTop = 0;
+  if (dir != null) slideIn(content, dir);
+  if (currentPlanningTab === 'stats') animateStats(content);
+}
+
+// Les chiffres défilent, et chaque barre pousse quand elle arrive à l'écran.
+function animateStats(content){
+  content.querySelectorAll('.stats-card-value').forEach(el => countUp(el, +el.textContent));
+  if (REDUCED.matches || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(entries => {
+    entries.filter(e => e.isIntersecting).forEach((e, i) => {
+      io.unobserve(e.target);
+      e.target.style.transitionDelay = `${i * 30}ms`;
+      e.target.classList.remove('wait');
+    });
+  }, { root: document.getElementById('planning-scroll') });
+  content.querySelectorAll('.stats-bar-track').forEach(t => { t.classList.add('wait'); io.observe(t); });
 }
 
 // Helper : re-render dans l'écran actuellement actif (Planning ou Courses)
-function rerenderShopping(){
+function rerenderShopping(dir){
   const cs = document.getElementById('screen-courses');
-  if (cs && cs.classList.contains('active')) buildCourses();
-  else buildPlanning();
+  if (cs && cs.classList.contains('active')) buildCourses(dir);
+  else buildPlanning(dir);
 }
 
 function weekPickerHTML(weekVar, options){
@@ -1619,7 +1908,7 @@ function weekPickerHTML(weekVar, options){
 
 function planningWeekShift(delta){
   planningWeek = ww(planningWeek + delta);
-  rerenderShopping();
+  rerenderShopping(delta);
 }
 
 // ── Tab 1 : Liste de courses ──────────────────────────────────────────
@@ -1864,19 +2153,21 @@ let shoppingView = (typeof localStorage !== 'undefined' && localStorage.getItem(
 function setShoppingView(mode){
   shoppingView = mode;
   try { localStorage.setItem('shopping-view-mode', mode); } catch {}
-  rerenderShopping();
+  const from = pillRect(document.querySelector('.shopping-view-toggle'));
+  rerenderShopping(0);
+  movePill(document.querySelector('.shopping-toggle-btn.active'), from);
 }
 
 function renderShoppingList(){
   const w = planningWeek;
   const items = (all || []).filter(r => Array.isArray(r.semaines) && r.semaines.some(s => WM[s] === w));
   let html = weekPickerHTML(w);
-  html += `<div class="shopping-view-toggle">
+  html += `<div class="shopping-view-toggle" data-pill>
     <button class="shopping-toggle-btn${shoppingView==='agg'?' active':''}" onclick="setShoppingView('agg')">${icon('clipboard',{size:14,stroke:1.8})}<span>Agrégé</span></button>
     <button class="shopping-toggle-btn${shoppingView==='recipe'?' active':''}" onclick="setShoppingView('recipe')">${icon('bookOpen',{size:14,stroke:1.8})}<span>Par recette</span></button>
   </div>`;
   if (!items.length) {
-    return html + `<div class="shopping-empty">Aucune recette planifiée pour cette semaine.</div>`;
+    return html + emptyHTML('🛒', 'Caddie vide', 'Aucune recette planifiée pour cette semaine.', 'Voir des idées', `openSuggestions(${w})`);
   }
   const entries = [];
   for (const r of items) {
@@ -1887,10 +2178,10 @@ function renderShoppingList(){
     return html + `<div class="shopping-empty">Aucun ingrédient renseigné dans les ${items.length} recettes de cette semaine.</div>`;
   }
   const checked = loadShoppingChecked(w);
-  const totalLines = entries.length;
-  const checkedCount = entries.filter(e => checked.has(e.line)).length;
+  const p = shoppingProgress(w, checked);
+  html += `<div class="shopping-bar" role="progressbar" aria-label="Avancement des courses" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.done}"><span style="transform:scaleX(${p.total ? p.done / p.total : 0})"></span></div>`;
   html += `<div class="shopping-meta">
-    <span class="shopping-meta-stat">${items.length} recettes · ${totalLines} ingrédients · ${checkedCount} ✓</span>
+    <span class="shopping-meta-stat">${shoppingStatText(p)}</span>
     <div class="shopping-meta-actions">
       <button class="shopping-meta-btn" onclick="shoppingToggleAll(true)">Tout cocher</button>
       <button class="shopping-meta-btn" onclick="shoppingToggleAll(false)">Décocher</button>
@@ -1924,7 +2215,7 @@ function renderShoppingRecipeView(entries, checked){
       const keysJson = JSON.stringify(keys).replace(/"/g, '&quot;');
       html += `<div class="shopping-item${isChecked?' checked':''}" data-keys="${keysJson}" onclick="shoppingToggleLine(this)">
         <div class="shopping-check">${icon('check',{size:13,stroke:2.6})}</div>
-        <div class="shopping-text">${escHtml(line)}</div>
+        <div class="shopping-text"><span class="shopping-item-name">${escHtml(line)}</span></div>
       </div>`;
     }
     html += `</div></div>`;
@@ -1940,7 +2231,7 @@ function renderShoppingAggView(aggregated, checked){
     const recipesHTML = agg.recettes.map(r =>
       `<button class="shopping-recipe-link" onclick="event.stopPropagation(); openSheet('${r.id}')">${escHtml(r.titre)}</button>`
     ).join('');
-    html += `<div class="shopping-item${isChecked?' checked':''}" onclick="shoppingToggleAgg(this, ${idx})">
+    html += `<div class="shopping-item${isChecked?' checked':''}" data-keys="${escAttr(JSON.stringify([agg.key]))}" onclick="shoppingToggleAgg(this, ${idx})">
       <div class="shopping-check">${icon('check',{size:13,stroke:2.6})}</div>
       <div class="shopping-text">
         <span class="shopping-item-name">${escHtml(agg.displayName)}</span>
@@ -1968,7 +2259,8 @@ function shoppingToggleLine(el){
     el.classList.add('checked');
   }
   saveShoppingChecked(w, checked);
-  updateShoppingMetaStat();
+  buzz();
+  updateShoppingMetaStat(el);
 }
 
 function shoppingToggleAgg(el, idx){
@@ -1984,17 +2276,42 @@ function shoppingToggleAgg(el, idx){
     el.classList.add('checked');
   }
   saveShoppingChecked(w, checked);
-  updateShoppingMetaStat();
+  buzz();
+  updateShoppingMetaStat(el);
 }
 
-function updateShoppingMetaStat(){
-  const w = planningWeek;
-  const checked = loadShoppingChecked(w);
-  const items = (all || []).filter(r => Array.isArray(r.semaines) && r.semaines.some(s => WM[s] === w));
-  let total = 0;
-  for (const r of items) total += parseIngredients(r.ingredients).length;
+// Avancement : ingrédients distincts (clés d'agrégation), les mêmes dans
+// les deux vues, pour que « tout coché » donne bien 100 %.
+function shoppingKeys(week){
+  const keys = new Set();
+  for (const r of (all || [])) {
+    if (!(r.semaines || []).some(s => WM[s] === week)) continue;
+    for (const line of parseIngredients(r.ingredients)) aggKeysForLine(line).forEach(k => keys.add(k));
+  }
+  return keys;
+}
+function shoppingProgress(week, checked){
+  const keys = [...shoppingKeys(week)];
+  return { total: keys.length, done: keys.filter(k => checked.has(k)).length };
+}
+function shoppingStatText(p){
+  return p.total && p.done === p.total ? 'Tout est dans le caddie' : `${p.done} sur ${p.total} dans le caddie`;
+}
+
+function updateShoppingMetaStat(from){
+  const p = shoppingProgress(planningWeek, loadShoppingChecked(planningWeek));
   const stat = document.querySelector('.shopping-meta-stat');
-  if (stat) stat.textContent = `${items.length} recettes · ${total} ingrédients · ${checked.size} ✓`;
+  if (stat) stat.textContent = shoppingStatText(p);
+  const bar = document.querySelector('.shopping-bar');
+  if (bar) {
+    bar.setAttribute('aria-valuenow', p.done);
+    bar.firstElementChild.style.transform = `scaleX(${p.total ? p.done / p.total : 0})`;
+  }
+  // Dernier article coché à la main : on fête la fin des courses.
+  if (from && p.total && p.done === p.total && from.classList.contains('checked')) {
+    burst(from.querySelector('.shopping-check'), ['🥕', '🍅', '🧀', '🥖', '🍋', '🥬']);
+    toast('Courses terminées');
+  }
 }
 
 // Génère le texte plein de la liste de courses pour partage
@@ -2030,7 +2347,7 @@ async function shareShoppingList(){
   const w = planningWeek;
   const txt = buildShoppingExportText(w);
   if (!txt) {
-    alert('Aucun ingrédient à partager pour cette semaine.');
+    toast('Aucun ingrédient à partager pour cette semaine', { type: 'error' });
     return;
   }
   const label = weekLabel(w);
@@ -2050,7 +2367,7 @@ async function shareShoppingList(){
   if (navigator.clipboard && navigator.clipboard.writeText) {
     try {
       await navigator.clipboard.writeText(txt);
-      alert('Liste copiée dans le presse-papier ✓\nColle-la où tu veux (Notes, Messages, etc.)');
+      toast('Liste copiée, prête à coller');
       return;
     } catch (e) {
       console.error('Clipboard:', e);
@@ -2068,23 +2385,36 @@ async function shareShoppingList(){
   let ok = false;
   try { ok = document.execCommand('copy'); } catch {}
   ta.remove();
-  if (ok) alert('Liste copiée ✓');
-  else alert('Copie impossible. Voici le texte :\n\n' + txt);
+  if (ok) toast('Liste copiée, prête à coller');
+  else ask({ title: 'Copie automatique impossible', text: 'Sélectionne le texte pour le copier.', input: '', value: txt, multiline: true, ok: 'Fermer', cancel: '' });
 }
 
 function shoppingToggleAll(state){
   const w = planningWeek;
-  const items = (all || []).filter(r => Array.isArray(r.semaines) && r.semaines.some(s => WM[s] === w));
-  // Calcule toutes les clés d'agrégation pour la semaine
-  const allKeys = new Set();
-  for (const r of items) {
-    for (const line of parseIngredients(r.ingredients)) {
-      for (const k of aggKeysForLine(line)) allKeys.add(k);
-    }
-  }
-  if (state) saveShoppingChecked(w, allKeys);
-  else saveShoppingChecked(w, new Set());
-  rerenderShopping();
+  const before = loadShoppingChecked(w);
+  if (!state && !before.size) return;
+  applyShoppingChecked(w, state ? shoppingKeys(w) : new Set());
+  buzz();
+  toast(state ? 'Tout est coché' : 'Liste remise à zéro', {
+    action: 'Annuler',
+    onAction: () => applyShoppingChecked(w, before),
+  });
+}
+
+// Applique un état coché à la liste affichée, ligne après ligne, sans la
+// recréer (on garde la position et les coches se dessinent en cascade).
+function applyShoppingChecked(w, set){
+  saveShoppingChecked(w, set);
+  if (w !== planningWeek) return;
+  let i = 0;
+  document.querySelectorAll('#courses-content .shopping-item').forEach(el => {
+    let keys = [];
+    try { keys = JSON.parse(el.dataset.keys || '[]'); } catch {}
+    const on = keys.length > 0 && keys.every(k => set.has(k));
+    if (on === el.classList.contains('checked')) return;
+    setTimeout(() => el.classList.toggle('checked', on), Math.min(i++, 14) * 22);
+  });
+  updateShoppingMetaStat();
 }
 
 // ── Tab 2 : Calendrier annuel ─────────────────────────────────────────
@@ -2129,7 +2459,7 @@ function renderYearCalendar(){
       const isCur = w === cur;
       const visual = !first
         ? `<span class="yw-empty">${icon('plus',{size:22,stroke:2})}</span>`
-        : (u ? `<img ${photoAttrs(u, PHOTO_THUMB)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)">` : `<span class="yw-emo" style="background:${t.soft}"><span>${recipeEmoji(first)}</span></span>`);
+        : (u ? `<img ${photoAttrs(u, PHOTO_THUMB)} alt="" onerror="photoRetry(this)">` : `<span class="yw-emo" style="background:${t.soft}"><span>${recipeEmoji(first)}</span></span>`);
       html += `<button class="yw${isCur ? ' cur' : ''}${first ? '' : ' empty'}" onclick="yearCellClick(${w})">
         <span class="yw-img">${visual}${items.length > 1 ? `<span class="yw-count">${items.length}</span>` : ''}${isCur ? '<span class="yw-tag">Cette semaine</span>' : ''}</span>
         <span class="yw-num">Semaine ${w}</span>
@@ -2151,22 +2481,20 @@ function yearCellClick(w){
 let sheetWeek = null;     // numéro de semaine actuellement affiché dans la sheet
 let sheetStack = [];      // historique pour le bouton retour (ex: week → recipe → close = back to week)
 
-function openWeekSheet(w){
+function openWeekSheet(w, top){
+  const from = sheetWeek;
   sheetWeek = w;
   const sheet = document.getElementById('sheet');
-  document.getElementById('sheet-body').innerHTML = buildWeekSheetHTML(w);
-  sheet.scrollTop = 0;
-  // Reset any inline transform from a previous swipe
-  sheet.style.transition = '';
-  sheet.style.transform = '';
-  const overlay = document.getElementById('overlay');
-  overlay.style.opacity = '';
-  if (!sheet.classList.contains('open')) {
-    requestAnimationFrame(() => {
-      sheet.classList.add('open');
-      overlay.classList.add('open');
-    });
+  // Déjà sur une semaine : la nouvelle arrive du bon côté.
+  if (from != null && from !== w && sheet.classList.contains('open')) {
+    document.getElementById('sheet-body').innerHTML = buildWeekSheetHTML(w);
+    sheet.scrollTop = 0;
+    const dir = (w - from + 52) % 52 <= 26 ? 1 : -1;
+    const body = document.getElementById('sheet-body');
+    staggerIn(body.querySelectorAll('.week-hero-content, .ban, .empty'), { x: dir * 36, y: 0 });
+    return;
   }
+  showSheet(buildWeekSheetHTML(w), top);
 }
 
 function buildWeekSheetHTML(w){
@@ -2182,7 +2510,7 @@ function buildWeekSheetHTML(w){
   const heroFromRecipe = items.find(r => hasOwnPhoto(r));
   const heroUrl = heroFromRecipe ? getPhoto(heroFromRecipe) : getSeasonPackPhoto(s, w);
   const heroMarkup = heroUrl
-    ? `<img class="week-hero-img" ${photoAttrs(heroUrl, PHOTO_LARGE)} alt="" loading="lazy" decoding="async" onerror="photoRetry(this)">`
+    ? `<img class="week-hero-img" ${photoAttrs(heroUrl, PHOTO_LARGE)} alt="" onerror="photoRetry(this)">`
     : `<div class="week-hero-img img-placeholder ph-season" style="background:${sm.bgSolid}">${seasonIcon(s,{size:130,stroke:1.2,color:'rgba(255,255,255,0.78)',cls:'ph-icon'})}</div>`;
   const label = weekLabel(w);
   let eyebrow, sub;
@@ -2237,7 +2565,7 @@ function buildWeekSheetHTML(w){
     </div>`;
 
   if (!items.length) {
-    html += `<div class="empty-state">Aucune recette planifiée pour cette semaine</div>`;
+    html += emptyHTML('🍽️', 'Rien au menu', 'Aucune recette planifiée pour cette semaine.', 'Voir des idées', `closeSheet();openSuggestions(${w})`);
   } else {
     html += `<div class="recipes-list">`;
     items.forEach((r, j) => { html += bannerHTML(r, w, j, false); });
@@ -2352,7 +2680,7 @@ function renderSuggestions(){
         ${imgHtml}
         ${avisBadge(r.avis, 'sugg-card-avis')}
       </div>
-      <div class="sugg-card-body" onclick="event.stopPropagation()">
+      <div class="sugg-card-body">
         <div class="sugg-card-title">${escHtml(r.titre)}</div>
         <div class="sugg-card-pills">
           <span class="card-tag" style="background:${ts.bg};color:${ts.color}">${ts.label}</span>
@@ -2361,7 +2689,7 @@ function renderSuggestions(){
         <div class="sugg-card-actions">
           ${isAssigned
             ? `<button class="sugg-card-btn secondary" disabled>${icon('check',{size:12,stroke:2.4})} Déjà ajouté</button>`
-            : `<button class="sugg-card-btn" onclick="suggestionAddTo('${r.id}', ${w})">Ajouter à ${WL[w] ? 'cette sem.' : 'sem. ' + w}</button>`}
+            : `<button class="sugg-card-btn" onclick="suggestionAddTo(event, '${r.id}', ${w})">Ajouter à ${WL[w] ? 'cette sem.' : 'sem. ' + w}</button>`}
         </div>
       </div>
     </div>`;
@@ -2372,10 +2700,15 @@ function renderSuggestions(){
 
 function suggestionsShuffle(){
   suggestionsCache[planningWeek] = Math.floor(Math.random() * 1e9);
+  buzz();
   buildPlanning();
+  // Les cartes se redistribuent, comme un paquet qu'on vient de battre
+  staggerIn(document.querySelectorAll('.sugg-card'), { y: 28, rotate: 2.5, step: 55, duration: 420 });
+  motion(document.querySelector('.sugg-action-btn svg'), [{ transform: 'rotate(-180deg) scale(0.7)' }, { transform: 'none' }], { duration: 520, easing: EASE.spring });
 }
 
-async function suggestionAddTo(recetteId, week){
+async function suggestionAddTo(event, recetteId, week){
+  event.stopPropagation();
   const r = (all || []).find(x => String(x.id) === String(recetteId));
   if (!r) return;
   // /!\ valeur DB d'origine (préfixe emoji conservé pour cohérence
@@ -2384,27 +2717,32 @@ async function suggestionAddTo(recetteId, week){
   const weekValue = WL[week] || `Semaine ${week}`;
   const newSemaines = [...(r.semaines || [])];
   if (!newSemaines.includes(weekValue)) newSemaines.push(weekValue);
+
+  // Le bouton confirme sur place. On ne re-rend pas la liste : la carte
+  // ajoutée disparaîtrait et les autres changeraient sous le doigt.
+  const btn = event.currentTarget;
+  const idle = btn.innerHTML;
+  const mark = on => {
+    if (!btn.isConnected) return;
+    btn.classList.toggle('added', on);
+    btn.disabled = on;
+    btn.innerHTML = on ? `${icon('check', { size: 14, stroke: 2.8 })} Au menu` : idle;
+    pop(btn);
+  };
+  mark(true);
+  buzz();
   try {
-    const res = await fetch(`${SB}/rest/v1/recettes?id=eq.${recetteId}`, {
-      method: 'PATCH',
-      headers: {
-        'apikey': KEY,
-        'Authorization': `Bearer ${KEY}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=representation'
+    const before = await setSemaines([{ id: r.id, semaines: newSemaines }]);
+    toast(`« ${r.titre} » ajoutée`, {
+      action: 'Annuler',
+      onAction: () => {
+        mark(false);
+        setSemaines(before).catch(e => { mark(true); saveErrorToast(e, 'Annulation impossible'); });
       },
-      body: JSON.stringify({ semaines: newSemaines })
     });
-    if (!res.ok) throw new Error(await res.text().catch(() => res.status));
-    const updated = (await res.json())[0];
-    const idx = all.findIndex(x => String(x.id) === String(recetteId));
-    if (idx >= 0) all[idx] = updated;
-    buildPlanning();
-    buildSemaines();
-    filterCat();
   } catch (e) {
-    console.error('Suggestion add:', e);
-    alert('Erreur : ' + e.message);
+    mark(false);
+    saveErrorToast(e, 'Recette non ajoutée');
   }
 }
 
@@ -2572,13 +2910,14 @@ function openAddRecette(){
 async function deleteRecipe(recetteId){
   const r = (all || []).find(x => String(x.id) === String(recetteId));
   if (!r) return;
-  if (!confirm(`Supprimer définitivement "${r.titre}" ?\n\nCette action est irréversible — la recette et toutes ses semaines planifiées seront perdues.`)) return;
-  const btn = document.getElementById('form-delete-btn');
-  if (btn) {
-    btn.classList.add('busy');
-    btn.disabled = true;
-    btn.innerHTML = 'Suppression…';
-  }
+  const sure = await ask({
+    title: `Supprimer « ${r.titre} » ?`,
+    text: 'La recette et toutes ses semaines planifiées seront perdues. Impossible de revenir en arrière.',
+    ok: 'Supprimer', cancel: 'Garder', danger: true,
+  });
+  if (!sure) return;
+  const done = setBusy(document.getElementById('form-delete-btn'));
+  writes++;
   try {
     const res = await fetch(`${SB}/rest/v1/recettes?id=eq.${recetteId}`, {
       method: 'DELETE',
@@ -2593,16 +2932,11 @@ async function deleteRecipe(recetteId){
     sheetWeek = null;
     currentSheetId = null;
     closeSheet();
-    buildSemaines();
-    filterCat();
+    refreshViews();
+    toast('Recette supprimée');
   } catch (e) {
-    console.error('Delete:', e);
-    if (btn) {
-      btn.classList.remove('busy');
-      btn.disabled = false;
-      btn.innerHTML = icon('trash',{size:16,stroke:1.8}) + '<span>Supprimer la recette</span>';
-    }
-    alert('Erreur : ' + e.message);
+    done();
+    saveErrorToast(e, 'Recette non supprimée');
   }
 }
 
@@ -2838,13 +3172,7 @@ function buildRecipeFormHTML(r){
 function openRecipeForm(recetteId){
   const r = recetteId ? all.find(x => String(x.id) === String(recetteId)) : null;
   currentSheetId = recetteId || null;
-  document.getElementById('sheet-body').innerHTML = buildRecipeFormHTML(r);
-  const sheet = document.getElementById('sheet');
-  sheet.scrollTop = 0;
-  requestAnimationFrame(() => {
-    sheet.classList.add('open');
-    document.getElementById('overlay').classList.add('open');
-  });
+  showSheet(buildRecipeFormHTML(r));
 }
 
 function cancelForm(recetteId){
@@ -2886,7 +3214,17 @@ function collectFormData(){
 async function saveRecipe(recetteId){
   const data = collectFormData();
   if (!data.titre) {
-    alert('Le titre est obligatoire');
+    const input = document.querySelector('input[name="titre"]');
+    input.classList.add('invalid');
+    input.addEventListener('input', () => input.classList.remove('invalid'), { once: true });
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: 'center', behavior: REDUCED.matches ? 'auto' : 'smooth' });
+    shake(input);
+    toast('Il manque le titre de la recette', { type: 'error', duration: 3000 });
+    return;
+  }
+  if (document.querySelector('.form-photo-item.uploading')) {
+    toast('Une photo est encore en cours d\'envoi', { type: 'error', duration: 3000 });
     return;
   }
   // Nettoyage : arrays vides → null pour les colonnes nullable
@@ -2899,9 +3237,9 @@ async function saveRecipe(recetteId){
   }
 
   const btn = document.getElementById('form-save-btn');
-  const originalText = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = '…';
+  hideToast();
+  const done = setBusy(btn);
+  writes++;
 
   try {
     let savedId = recetteId;
@@ -2938,18 +3276,13 @@ async function saveRecipe(recetteId){
       all.push(created);
       savedId = created.id;
     }
-    buildSemaines();
-    filterCat();
+    refreshViews();
     openSheet(savedId);
+    toast(recetteId ? 'Recette enregistrée' : 'Recette ajoutée au catalogue');
   } catch (e) {
-    console.error('Save recipe:', e);
-    btn.disabled = false;
-    btn.textContent = originalText;
-    alert('Erreur d\'enregistrement : ' + e.message);
+    done();
+    saveErrorToast(e, 'Recette non enregistrée');
   }
 }
 
-init().catch(e=>{
-  console.error(e);
-  document.getElementById('loader-s').innerHTML='<div style="padding:40px;text-align:center;color:red;font-size:var(--fs-small);font-weight:600">Erreur de connexion</div>';
-});
+init();
