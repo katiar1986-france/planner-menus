@@ -1,7 +1,7 @@
 const SB  = 'https://okrkucmfyycaevezmuzo.supabase.co';
 const KEY = 'sb_publishable_F6CVp39DGvvXpLDekarKQw_8AtDqDvB';
 
-const WM = {'☃️ Semaine 01':1,'⛸️ Semaine 02':2,'❄️ Semaine 03':3,'🧣Semaine 04':4,'🗻 Semaine 05':5,'🌨️ Semaine 06':6,'💨Semaine 07':7,'🐻‍❄️ Semaine 08':8,'🧊Semaine 09':9,'⛷️Semaine 10':10,'🛷Semaine 11':11,'🌤️ Semaine 12':12,'Semaine 13':13,'Semaine 14':14,'Semaine 15':15,'Semaine 16':16,'Semaine 17':17,'Semaine 18':18,'Semaine 19':19,'Semaine 20':20,'Semaine 21':21,'☀️ Semaine 22':22,'🌞 Semaine 23':23,'🏖️ Semaine 24':24,'🌴 Semaine 25':25,'🌊 Semaine 26':26,'🍉 Semaine 27':27,'🌺 Semaine 28':28,'🌻 Semaine 29':29,'🦋 Semaine 30':30,'🐝 Semaine 31':31,'🌸 Semaine 32':32,'🎆 Semaine 33':33,'🌅 Semaine 34':34,'🍓 Semaine 35':35,'🌞 Semaine 36':36,'🌤️ Semaine 37':37,'⛅ Semaine 38':38,'🌥️ Semaine 39':39,'🌧️ Semaine 40':40,'🍂 Semaine 41':41,'🍁 Semaine 42':42,'🍂 Semaine 43':43,'🍁 Semaine 44':44,'🐿️ Semaine 45':45,'🌬️ Semaine 46':46,'🏮 Semaine 47':47,'🍄‍🟫 Semaine 48':48,'🦌 Semaine 49':49,'🧣 Semaine 50':50,'🌲 Semaine 51':51,'🎅 Semaine 52':52};
+const WM = {'☃️ Semaine 01':1,'⛸️ Semaine 02':2,'❄️ Semaine 03':3,'🧣Semaine 04':4,'🗻 Semaine 05':5,'🌨️ Semaine 06':6,'💨Semaine 07':7,'🐻‍❄️ Semaine 08':8,'🧊Semaine 09':9,'⛷️Semaine 10':10,'🛷Semaine 11':11,'🌤️ Semaine 12':12,'Semaine 13':13,'Semaine 14':14,'Semaine 15':15,'Semaine 16':16,'Semaine 17':17,'Semaine 18':18,'Semaine 19':19,'Semaine 20':20,'Semaine 21':21,'☀️ Semaine 22':22,'🌞 Semaine 23':23,'🏖️ Semaine 24':24,'🌴 Semaine 25':25,'🌊 Semaine 26':26,'🍉 Semaine 27':27,'🌺 Semaine 28':28,'🌻 Semaine 29':29,'🦋 Semaine 30':30,'🐝 Semaine 31':31,'🌸 Semaine 32':32,'🎆 Semaine 33':33,'🌅 Semaine 34':34,'🍓 Semaine 35':35,'🌞 Semaine 36':36,'🌤️ Semaine 37':37,'⛅ Semaine 38':38,'🌥️ Semaine 39':39,'🌧️ Semaine 40':40,'🍂 Semaine 41':41,'🍁 Semaine 42':42,'🍂 Semaine 43':43,'🍁 Semaine 44':44,'🐿️ Semaine 45':45,'🌬️ Semaine 46':46,'🏮 Semaine 47':47,'🍄‍🟫 Semaine 48':48,'🦌 Semaine 49':49,'🧣 Semaine 50':50,'🌲 Semaine 51':51,'🎅 Semaine 52':52,'🎁 Semaine 51 bis':53};
 const WL = Object.fromEntries(Object.entries(WM).map(([k,v])=>[v,k]));
 
 // Label affichable d'une semaine, SANS l'emoji éventuel du label DB.
@@ -11,7 +11,7 @@ const WL = Object.fromEntries(Object.entries(WM).map(([k,v])=>[v,k]));
 function weekLabel(w){
   const raw = WL[w];
   if (raw) {
-    const m = raw.match(/Semaine\s*\d+/i);
+    const m = raw.match(/Semaine\s*\d+( bis)?/i);
     if (m) return m[0];
   }
   return 'Semaine ' + String(w).padStart(2, '0');
@@ -21,7 +21,11 @@ function weekLabel(w){
 // 52 menus, calés sur les fêtes et non sur les numéros du calendrier :
 // menu 52 = la semaine du 25 décembre, menu 1 = la semaine du 1er janvier.
 // Ces deux semaines se suivent toujours (7 jours d'écart). Les années où il
-// reste une semaine de trop avant Noël (2028, 2034…), le menu 51 sert deux fois.
+// reste une semaine de trop avant Noël (2028, 2034…), le menu 51 bis s'intercale
+// entre le 51 et le 52. Le menu 1, lui, ne sert jamais deux fois.
+const BIS = 53;                                       // numéro interne du menu 51 bis
+const WEEKS = [...Array(51).keys()].map(i => i + 1).concat(BIS, 52);   // dans l'ordre de l'année
+function weekNum(w){ return w === BIS ? '51 bis' : String(w); }
 function lundi(d, semaines = 0){
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7 + semaines * 7);
 }
@@ -30,7 +34,7 @@ function menuWeek(d){
   const an = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate() + 6).getFullYear();  // année du dimanche
   if (+debut === +lundi(new Date(an, 11, 25))) return 52;
   const n = 1 + Math.round((debut - lundi(new Date(an, 0, 1))) / (7 * 86400000));   // arrondi : changements d'heure
-  return Math.min(n, 51);
+  return n > 51 ? BIS : n;
 }
 // Nombre de semaines entre aujourd'hui et le menu w, au plus proche
 // (négatif = passé).
@@ -39,7 +43,21 @@ function weekOffset(w, now = new Date()){
     if (menuWeek(lundi(now, i)) === w) return i;
     if (menuWeek(lundi(now, -i)) === w) return -i;
   }
+  for (let i = 28; i < 700; i++) if (menuWeek(lundi(now, i)) === w) return i;   // 51 bis : prochaine année concernée
   return 0;
+}
+// Le 51 bis tombe-t-il à moins de six mois d'ici ?
+function bisSoon(){ return Math.abs(weekOffset(BIS)) <= 27; }
+// Menu qui suit (delta 1) ou précède (delta -1) le menu w.
+function stepWeek(w, delta){
+  const now = new Date();
+  return menuWeek(lundi(now, weekOffset(w, now) + delta));
+}
+// Sens du passage d'un menu à l'autre, au plus court : 1, -1 ou 0.
+function weekDir(from, to){
+  const pos = w => w === BIS ? 51.5 : w;
+  const d = (pos(to) - pos(from) + 52) % 52;
+  return d === 0 ? 0 : d <= 26 ? 1 : -1;
 }
 // Date du lundi où tombe le menu w (AAAA-MM-JJ) : range les coches par
 // semaine réelle, pour qu'un menu revienne vierge l'année suivante.
@@ -52,13 +70,12 @@ function weekKey(w){
 }
 // Les anciennes coches n'avaient que le numéro de menu. Elles datent toutes de 2026.
 function weekKey2026(w){ return dateKey(lundi(new Date(2026, 0, 1), w - 1)); }
-function ww(w){return w<1?52+w:w>52?w-52:w;}
 function saison(w){
   // 4 saisons de 13 semaines chacune, en continu (Hiver pas coupé en 2)
   if(w>=1 && w<=13)  return 'Hiver';
   if(w>=14 && w<=26) return 'Printemps';
   if(w>=27 && w<=39) return 'Été';
-  if(w>=40 && w<=52) return 'Automne';
+  if(w>=40 && w<=BIS) return 'Automne';
   return 'Hiver';
 }
 // Palette V2 : miroir JS des tokens de styles.css (:root).
@@ -383,7 +400,7 @@ async function warmPhotos(){
   if (!PHOTO_RESIZE || net.saveData || /2g/.test(net.effectiveType || '')) return;
   const run = ++warmRun;
   const cur = menuWeek(new Date());
-  const dist = r => Math.min(99, ...(r.semaines || []).map(l => WM[l]).filter(Boolean).map(w => (w - cur + 53) % 52));  // semaine passée = 0
+  const dist = r => Math.min(99, ...(r.semaines || []).map(l => WM[l]).filter(w => w && (w !== BIS || bisSoon())).map(w => (w - cur + 53) % 52));  // semaine passée = 0
   const list = all.filter(ownPhoto).map(r => ({ url: ownPhoto(r), d: dist(r) })).sort((a, b) => a.d - b.d);
   const queue = [
     ...list.filter(x => x.d <= 3).map(x => photoSrc(x.url, PHOTO_THUMB)),
@@ -656,16 +673,16 @@ function weekDates(w){
   const now = new Date(), off = weekOffset(w, now);
   const monday = lundi(now, off), sunday = lundi(now, off);
   sunday.setDate(sunday.getDate() + 6);
-  return `${fmtDateShort(monday)} → ${fmtDateShort(sunday)}`;
+  const an = Math.abs(off) > 27 ? ` ${sunday.getFullYear()}` : '';   // 51 bis d'une année lointaine
+  return `${fmtDateShort(monday)} → ${fmtDateShort(sunday)}${an}`;
 }
 function fmtDateShort(d){
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', '');
 }
 function goToWeek(w){
   const from = selectedWeek;
-  selectedWeek = ww(w);
-  const diff = (selectedWeek - from + 52) % 52;
-  buildSemaines(diff === 0 ? null : diff <= 26 ? 1 : -1);
+  selectedWeek = w;
+  buildSemaines(weekDir(from, w) || null);
   const sc = document.getElementById('semaines-scroll');
   if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -699,7 +716,7 @@ function bindWeekSwipe(){
     const flick = Math.abs(dx) / (Date.now() - t0) > 0.35 && Math.abs(dx) > 30;
     if (e.type === 'touchend' && (Math.abs(dx) > 90 || flick)) {
       buzz();
-      goToWeek(selectedWeek + (dx < 0 ? 1 : -1));
+      goToWeek(stepWeek(selectedWeek, dx < 0 ? 1 : -1));
     } else {
       motion(el, [from, { transform: 'none', opacity: 1 }], { duration: 460, easing: EASE.spring });
     }
@@ -840,7 +857,6 @@ function buildSemaines(enter){
     else eyebrow=`Dans ${signed} semaines`;
   }
 
-  const prevW=ww(w-1), nextW=ww(w+1);
   const doneCount=items.filter(r=>isDone(r.id,w)).length;
   const countLabel=`${items.length} ${items.length>1?'recettes':'recette'}${doneCount?` · ${doneCount} ✓`:''}`;
 
@@ -862,7 +878,7 @@ function buildSemaines(enter){
         </div>
       </div>
       <div class="wk-chips" id="weeks-strip">`;
-    for(let i=1;i<=52;i++) head+=`<button class="wk-chip" data-week="${i}" onclick="goToWeek(${i})"><span></span><b>${i}</b></button>`;
+    for(const i of WEEKS) if(i!==BIS || bisSoon()) head+=`<button class="wk-chip" data-week="${i}" onclick="goToWeek(${i})"><span></span><b>${weekNum(i)}</b></button>`;
     head+=`</div>
     </div>
     <div class="wk-sec" id="wk-sec"></div>
@@ -1191,7 +1207,7 @@ function openSheet(id){
           const w = WM[lbl] || parseInt((lbl.match(/\d+/) || [0])[0], 10);
           if (!w) return '';
           const wt = saisonTag(saison(w));
-          return `<span class="week-mini" style="background:${wt.soft};color:${wt.ink}" title="${wt.label}">S${String(w).padStart(2,'0')}</span>`;
+          return `<span class="week-mini" style="background:${wt.soft};color:${wt.ink}" title="${wt.label}">S${weekNum(w).padStart(2,'0')}</span>`;
         }).join('') : '<span class="sheet-pill-empty">Aucune semaine planifiée</span>'}
       </div>
     </div>
@@ -1845,7 +1861,7 @@ function weekPickerHTML(weekVar, options){
 }
 
 function planningWeekShift(delta){
-  planningWeek = ww(planningWeek + delta);
+  planningWeek = stepWeek(planningWeek, delta);
   rerenderShopping(delta);
 }
 
@@ -2377,7 +2393,7 @@ function renderYearCalendar(){
     { name: 'Hiver',     weeks: [1,2,3,4,5,6,7,8,9,10,11,12,13] },
     { name: 'Printemps', weeks: [14,15,16,17,18,19,20,21,22,23,24,25,26] },
     { name: 'Été',       weeks: [27,28,29,30,31,32,33,34,35,36,37,38,39] },
-    { name: 'Automne',   weeks: [40,41,42,43,44,45,46,47,48,49,50,51,52] },
+    { name: 'Automne',   weeks: [40,41,42,43,44,45,46,47,48,49,50,51,BIS,52] },
   ];
   const currentName = saison(cur);
   const startIdx = Math.max(0, allSeasons.findIndex(s => s.name === currentName));
@@ -2388,12 +2404,13 @@ function renderYearCalendar(){
   let html = '';
   for (const s of seasons) {
     const isCurrentSeason = s.name === currentName;
-    const nbRec = s.weeks.reduce((n, w) => n + (bw[w] || []).length, 0);
-    const planned = s.weeks.filter(w => (bw[w] || []).length).length;
+    const usual = s.weeks.filter(w => w !== BIS);   // le 51 bis ne compte pas dans une année normale
+    const nbRec = usual.reduce((n, w) => n + (bw[w] || []).length, 0);
+    const planned = usual.filter(w => (bw[w] || []).length).length;
     html += `<div class="ys-head">
       ${tagDot(saisonTag(s.name), 'big')}
       <div class="ys-txt"><div class="ys-name">${s.name}${isCurrentSeason ? ' <span class="ys-now">Maintenant</span>' : ''}</div>
-        <div class="ys-sub">${planned}/${s.weeks.length} semaines planifiées · ${nbRec} recette${nbRec>1?'s':''}</div></div>
+        <div class="ys-sub">${planned}/${usual.length} semaines planifiées · ${nbRec} recette${nbRec>1?'s':''}</div></div>
     </div>`;
     html += `<div class="yw-grid">`;
     for (const w of s.weeks) {
@@ -2407,8 +2424,8 @@ function renderYearCalendar(){
         : (u ? `<img ${photoAttrs(u, PHOTO_THUMB)} alt="" onerror="photoRetry(this)">` : `<span class="yw-emo" style="background:${t.soft}"><span>${recipeEmoji(first)}</span></span>`);
       html += `<button class="yw${isCur ? ' cur' : ''}${first ? '' : ' is-empty'}" onclick="yearCellClick(${w})">
         <span class="yw-img">${visual}${items.length > 1 ? `<span class="yw-count">${items.length}</span>` : ''}${isCur ? '<span class="yw-tag">Cette semaine</span>' : ''}</span>
-        <span class="yw-num">Semaine ${w}</span>
-        <span class="yw-sub">${items.length ? `${items.length} recette${items.length > 1 ? 's' : ''}` : 'À planifier'}</span>
+        <span class="yw-num">Semaine ${weekNum(w)}</span>
+        <span class="yw-sub">${w === BIS ? `En ${lundi(now, weekOffset(BIS)).getFullYear()} · ` : ''}${items.length ? `${items.length} recette${items.length > 1 ? 's' : ''}` : 'À planifier'}</span>
       </button>`;
     }
     html += `</div>`;
@@ -2434,7 +2451,7 @@ function openWeekSheet(w, top){
   if (from != null && from !== w && sheet.classList.contains('open')) {
     document.getElementById('sheet-body').innerHTML = buildWeekSheetHTML(w);
     sheet.scrollTop = 0;
-    const dir = (w - from + 52) % 52 <= 26 ? 1 : -1;
+    const dir = weekDir(from, w);
     const body = document.getElementById('sheet-body');
     staggerIn(body.querySelectorAll('.week-hero-content, .ban, .empty'), { x: dir * 36, y: 0 });
     return;
@@ -2470,7 +2487,7 @@ function buildWeekSheetHTML(w){
     else eyebrow = `Dans ${signed} semaines`;
     sub = weekDates(w);
   }
-  const prevW = ww(w - 1), nextW = ww(w + 1);
+  const prevW = stepWeek(w, -1), nextW = stepWeek(w, 1);
   const doneCount = items.filter(r => isDone(r.id, w)).length;
   const countLabel = `${items.length} ${items.length > 1 ? 'recettes' : 'recette'}${doneCount ? ` · ${doneCount} ✓` : ''}`;
 
@@ -2528,7 +2545,7 @@ function suggestionsFor(week, seed){
     return true;
   });
   // Exclure recettes déjà dans semaines voisines (-1, current, +1)
-  const adjacentWeeks = new Set([ww(week - 1), week, ww(week + 1)]);
+  const adjacentWeeks = new Set([stepWeek(week, -1), week, stepWeek(week, 1)]);
   const inAdjacent = new Set();
   for (const r of (all || [])) {
     if (!Array.isArray(r.semaines)) continue;
@@ -2959,13 +2976,13 @@ function hexToRgbTriplet(hex){
 function weeksFormHTML(selected){
   const selArr = Array.isArray(selected) ? selected : [];
   let html = `<div class="form-chips form-chips-weeks" data-field="semaines" data-multi="1">`;
-  for (let i = 1; i <= 52; i++) {
+  for (const i of WEEKS) {
     const label = WL[i] || `Semaine ${i}`;
     const sel = selArr.includes(label) ? ' selected' : '';
     const t = saisonTag(saison(i));
     html += `<button type="button" class="form-chip-week${sel}" data-value="${escAttr(label)}" style="${tagVars(t)}" onclick="toggleChip(this)">
       <i class="emo" aria-hidden="true">${t.emoji}</i>
-      <span class="form-chip-week-num">S${String(i).padStart(2,'0')}</span>
+      <span class="form-chip-week-num">S${weekNum(i).padStart(2,'0')}</span>
     </button>`;
   }
   html += `</div>`;

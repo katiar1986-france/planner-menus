@@ -53,7 +53,8 @@ faudra passer sur Supabase Auth** (magic link) et restreindre les RLS.
   Menu 52 = semaine du 25 décembre, menu 1 = semaine du 1er janvier, tous
   les ans. Le numéro peut donc avoir une semaine d'avance sur le calendrier
   officiel (toute l'année 2027) : les dates sont affichées à côté. S'il y a
-  une semaine de trop avant Noël (2028, 2034), le menu 51 sert deux fois
+  une semaine de trop avant Noël (2028, 2034), le menu « 51 bis » s'intercale
+  avant Noël (numéro interne 53, `BIS`) ; il se remplit comme les autres
 - **Coches** (plats faits, courses) : dans `localStorage`, rangées par date du
   lundi (`weekKey(w)`), donc remises à zéro d'une année sur l'autre
 - **Labels de semaines en DB** : format historique avec emoji
