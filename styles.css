@@ -793,6 +793,10 @@ body {
   line-height: 0.95;
   font-weight: 700; font-variation-settings: var(--f-display-axes);
 }
+.planning-week-picker-current small {
+  display: block; margin-top: 6px;
+  font-family: var(--f); font-size: var(--fs-micro); font-weight: 600; line-height: 1; letter-spacing: 0; color: var(--ink-3);
+}
 .planning-week-picker-share {
   width: 36px; height: 36px; border-radius: 50%;
   background: var(--brand); border: none; cursor: pointer;

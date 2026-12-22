@@ -49,6 +49,11 @@ faudra passer sur Supabase Auth** (magic link) et restreindre les RLS.
 
 - **Saisons** : 13 semaines pile chacune — Hiver 1-13, Printemps 14-26,
   Été 27-39, Automne 40-52 (`saison(w)` dans app.js)
+- **Calendrier des menus** : 52 menus calés sur les fêtes (`menuWeek(d)`).
+  Menu 52 = semaine du 25 décembre, menu 1 = semaine du 1er janvier, tous
+  les ans. Le numéro peut donc avoir une semaine d'avance sur le calendrier
+  officiel (toute l'année 2027) : les dates sont affichées à côté. S'il y a
+  une semaine de trop avant Noël (2028, 2034), le menu 51 sert deux fois
 - **Labels de semaines en DB** : format historique avec emoji
   (`"☀️ Semaine 22"`). `weekLabel(w)` retourne la version propre pour
   l'affichage ; `WL[w]` reste la valeur à écrire en DB.
