@@ -76,10 +76,11 @@
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  /* Padding bas de la nav : on garde un min de 8px pour ne pas coller
-     la geste home indicator, mais on retire jusqu'à 16px du safe-bottom
-     pour gagner de la place. iPhone (~34px) → ~18px. Desktop (0) → 8px. */
-  --safe-bottom-tight: max(8px, calc(var(--safe-bottom) - 16px));
+  /* Écart entre la barre du bas flottante et le bord de l'écran : 8px sans
+     barre d'accueil ; 14px sur iPhone, comme sur les côtés, juste au-dessus
+     de la barre d'accueil (qui occupe les 13 derniers px). Au-delà
+     (boutons Android), on suit la zone de sécurité. */
+  --safe-bottom-tight: max(8px, min(var(--safe-bottom), 14px), calc(var(--safe-bottom) - 20px));
   --nav-h: 48px;
 
   /* ─── Mouvement ───────────────────────────────
@@ -1891,11 +1892,11 @@ body {
    UI v4 : barre du bas flottante, en-têtes, sélecteur de semaines,
    filtres repliables et bascule Cartes / Liste.
 ══════════════════════════════════════════════════════════════ */
-:root { --nav-h: 76px; }
+:root { --nav-h: 66px; }
 
 /* Barre du bas : pilule blanche flottante, onglet actif en orange */
 .bottom-nav {
-  bottom: calc(var(--safe-bottom-tight) + 10px);
+  bottom: var(--safe-bottom-tight);
   width: calc(min(100vw, var(--app-max, 100vw)) - 28px);
   height: 62px; padding: 0 8px;
   border: 1px solid var(--sep); border-radius: 31px;
