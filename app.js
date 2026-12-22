@@ -705,10 +705,10 @@ function buildSemaines(){
     <div class="wk-head anim">
       <div class="wk-head-row">
         <div>
-          <div class="wk-eyebrow">${seasonLabel} · ${sub}</div>
+          <div class="wk-eyebrow">${seasonLabel}</div>
           <h1 class="wk-title">${titleHTML}</h1>
         </div>
-        <button class="round-btn brand" onclick="openAddRecette()" aria-label="Ajouter une recette">${icon('plus',{size:20,stroke:2.2})}</button>
+        <button class="add-btn" onclick="openAddRecette()" aria-label="Ajouter une recette">${icon('plus',{size:18,stroke:2.4})}<span>Ajouter</span></button>
       </div>
       <div class="wk-chips" id="weeks-strip">`;
   for(let i=1;i<=52;i++){
@@ -918,8 +918,8 @@ function openSheet(id){
   const tone = typeTone(r.type_plat);
 
   const slidesHTML = photoList.length
-    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><div class="dish dish-hero"><img class="sheet-photo" src="${escAttr(u)}" alt="Photo de ${escAttr(r.titre)}" loading="${i===0?`eager`:`lazy`}" decoding="async"></div></div>`).join('')
-    : `<div class="sheet-photo-slide">${dishHTML(r,'dish-hero')}</div>`;
+    ? photoList.map((u, i) => `<div class="sheet-photo-slide"><img class="sheet-photo" src="${escAttr(u)}" alt="Photo de ${escAttr(r.titre)}" loading="${i===0?`eager`:`lazy`}" decoding="async"></div>`).join('')
+    : `<div class="sheet-photo-slide"><div class="fiche-emo" style="background:${tone.soft}"><span>${recipeEmoji(r)}</span></div></div>`;
 
   const dotsHTML = photoList.length > 1
     ? `<div class="sheet-photo-dots" id="sheet-photo-dots">${photoList.map((_, i) => `<span class="sheet-photo-dot${i===0?' active':''}"></span>`).join('')}</div>`
@@ -927,7 +927,6 @@ function openSheet(id){
 
   document.getElementById('sheet-body').innerHTML=`
     <div class="sheet-photo-wrap fiche-hero" style="--hero:${tone.c};--hero-on:${tone.on}">
-      <div class="fiche-rings" aria-hidden="true"></div>
       <div class="sheet-photo-carousel" id="sheet-photo-carousel">
         ${slidesHTML}
       </div>
@@ -2075,37 +2074,27 @@ function renderYearCalendar(){
   for (const s of seasons) {
     const sm = SM[s.name];
     const isCurrentSeason = s.name === currentName;
-    // Banderole de section en aplat plein saison : marque visuellement
-    // chaque saison de l'année. Badge intégré transparent blanc.
-    html += `<div class="year-season-head" style="background:${sm.bgSolid};color:${sm.solidText}">
-      ${seasonIcon(s.name,{size:22,stroke:1.8})}
-      <span>${s.name}${isCurrentSeason ? ' · maintenant' : ''}</span>
-      <span class="year-season-badge">${s.weeks.length} sem</span>
+    const nbRec = s.weeks.reduce((n, w) => n + (bw[w] || []).length, 0);
+    const planned = s.weeks.filter(w => (bw[w] || []).length).length;
+    html += `<div class="ys-head">
+      <span class="ys-ic" style="background:${sm.bg};color:${sm.color}">${seasonIcon(s.name,{size:20,stroke:1.8})}</span>
+      <div class="ys-txt"><div class="ys-name">${s.name}${isCurrentSeason ? ' <span class="ys-now">Maintenant</span>' : ''}</div>
+        <div class="ys-sub">${planned}/${s.weeks.length} semaines planifiées · ${nbRec} recette${nbRec>1?'s':''}</div></div>
     </div>`;
-    html += `<div class="year-grid">`;
+    html += `<div class="yw-grid">`;
     for (const w of s.weeks) {
       const items = bw[w] || [];
-      const first = items.find(r => hasOwnPhoto(r)) || items[0];
-      const photoUrl = first ? getPhoto(first) : null;
-      const emoji = weekEmoji(w) || '';
+      const first = items.find(r => ownPhoto(r)) || items[0];
+      const u = first ? ownPhoto(first) : '';
+      const t = first ? typeTone(first.type_plat) : null;
       const isCur = w === cur;
-      const cls = ['year-cell'];
-      if (isCur) cls.push('current');
-      // Cellule vide = aplat couleur saison plein avec icône blanche.
-      // Donne à la grille annuelle 13×4 cellules colorées par saison.
-      const imgMarkup = photoUrl
-        ? `<img class="year-cell-img" src="${photoUrl}" loading="lazy">`
-        : `<div class="year-cell-empty" style="background:${sm.bg}">${seasonIcon(s.name,{size:28,stroke:1.6,color:sm.bgSolid})}</div>`;
-      // CSS variables saison sur chaque cellule → le rendu .current
-      // utilise sa propre couleur (pas l'orange générique).
-      const cellVars = `--cell-tint:${sm.bgSolid};--cell-tint-dark:${sm.color}`;
-      html += `<button class="${cls.join(' ')}" style="${cellVars}" onclick="yearCellClick(${w})">
-        <div class="year-cell-img-wrap">${imgMarkup}</div>
-        <div class="year-cell-body">
-          <span class="year-cell-emoji">${emoji}</span>
-          <span class="year-cell-num">S${String(w).padStart(2, '0')}</span>
-          <span class="year-cell-count">${items.length} recette${items.length > 1 ? 's' : ''}</span>
-        </div>
+      const visual = !first
+        ? `<span class="yw-empty">${icon('plus',{size:22,stroke:2})}</span>`
+        : (u ? `<img src="${escAttr(u)}" alt="" loading="lazy" decoding="async">` : `<span class="yw-emo" style="background:${t.soft}"><span>${recipeEmoji(first)}</span></span>`);
+      html += `<button class="yw${isCur ? ' cur' : ''}${first ? '' : ' empty'}" onclick="yearCellClick(${w})">
+        <span class="yw-img">${visual}${items.length > 1 ? `<span class="yw-count">${items.length}</span>` : ''}${isCur ? '<span class="yw-tag">Cette semaine</span>' : ''}</span>
+        <span class="yw-num">Semaine ${w}</span>
+        <span class="yw-sub">${items.length ? `${items.length} recette${items.length > 1 ? 's' : ''}` : 'À planifier'}</span>
       </button>`;
     }
     html += `</div>`;
