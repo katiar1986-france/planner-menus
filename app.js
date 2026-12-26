@@ -479,7 +479,7 @@ function dishHTML(r, cls){
   if (!u) return `<div class="dish ${cls||''}">${emo}</div>`;
   return `<div class="dish ${cls||''}"><img ${photoAttrs(u, PHOTO_THUMB, cls==='dish-ban')} alt="" onerror="photoRetry(this)||this.remove()">${emo}</div>`;
 }
-let all=[], activeFilter='', activeSeasonFilter='', activeOrigine='', selectedWeek=null;
+let all=[], selectedWeek=null;
 
 // ── État "recette terminée" (persistance locale, multi-device viendra plus tard)
 const DONE_KEY='planner-menus-done-v1';
@@ -544,7 +544,7 @@ function refreshWeekSheet(){
 // Met à jour tous les écrans après un changement de planification.
 function refreshViews(){
   buildSemaines();
-  renderOrigineFilter();
+  renderCatFilters();
   filterCat();
   refreshWeekSheet();
   if (currentPlanningTab === 'annee' && document.getElementById('screen-planning').classList.contains('active')) {
@@ -962,7 +962,7 @@ function buildCatalogue(){
   const g=document.getElementById('cat-grid');
   g.style.display='block';
   renderCatBubbles();
-  renderOrigineFilter();
+  renderCatFilters();
   syncCatViewButtons();
   filterCat();
 }
@@ -987,10 +987,11 @@ function toggleCatFilters(){
   const open=!f.classList.contains('open');
   f.classList.toggle('open', open);
   if(b){ b.classList.toggle('on', open); b.setAttribute('aria-expanded', open); }
+  if(open) syncChoixNext();
 }
 function syncFilterBadge(){
   const b=document.getElementById('search-filter');
-  if(b) b.classList.toggle('has-active', !!(activeFilter||activeSeasonFilter||activeOrigine));
+  if(b) b.classList.toggle('has-active', favorisSeuls || CRITERES.some(c => c.value));
 }
 // Bulles de catégories : une photo perso (ou l'emoji) par type de plat.
 let activeType='';
@@ -1002,16 +1003,24 @@ function renderCatBubbles(){
   const keys=CAT_ORDER.filter(k=>groups[k]);
   el.innerHTML=keys.map(k=>{
     const g=groups[k], rep=g.find(ownPhoto)||g[0], t=typeTag(rep.type_plat);
-    return `<button class="cat-bub${activeType===k?' active':''}" data-type="${k}" onclick="setTypeFilter('${k}')">
+    return `<button class="cat-bub${activeType===k?' active':''}" data-type="${k}" aria-pressed="${activeType===k}" onclick="setTypeFilter('${k}')">
       <span class="cat-bub-ring" style="--bub:${t.soft}">${dishHTML(rep,'dish-bub')}</span>
       <span class="cat-bub-label">${CAT_PLURAL[k]||k}</span>
       <span class="cat-bub-count">${g.length}</span>
     </button>`;
   }).join('');
 }
+function syncTypeFilter(){
+  document.querySelectorAll('.cat-bub').forEach(b=>{
+    const on = b.dataset.type===activeType;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  document.getElementById('cat-type-clear').hidden = !activeType;
+}
 function setTypeFilter(k){
   activeType = activeType===k ? '' : k;
-  document.querySelectorAll('.cat-bub').forEach(b=>b.classList.toggle('active', b.dataset.type===activeType));
+  syncTypeFilter();
   filterCat(true);
 }
 
@@ -1059,32 +1068,21 @@ function filterCat(animate){
   const q=document.getElementById('search').value.toLowerCase();
   let items=all;
   if(activeType) items=items.filter(r=>typeTag(r.type_plat).label===activeType);
-  if(activeFilter==='❤️') items=items.filter(r=>r.avis==='❤️ Coup de coeur');
-  else if(activeFilter) items=items.filter(r=>r.regime===activeFilter);
-  // Saison : 'current' = saison de la semaine en cours, sinon nom direct.
-  // Comparaison normalisée (sans accent, casse ignorée) pour matcher
-  // "Été" / "Eté" / "été" / "ete" indifféremment — les recettes
-  // historiques peuvent avoir des variantes.
-  if(activeSeasonFilter){
-    let target = activeSeasonFilter;
-    if(activeSeasonFilter === 'current'){
-      target = saison(menuWeek(new Date()));
-    }
-    const targetN = sansAccent(target);
-    items = items.filter(r => Array.isArray(r.saison) && r.saison.some(s => sansAccent(s) === targetN));
-  }
-  if(activeOrigine) items=items.filter(r=>(origineTag(r.cuisine)||{}).label===activeOrigine);
+  if(favorisSeuls) items=items.filter(r=>avisTag(r.avis)===AVIS['❤️ Coup de coeur']);
+  for(const c of CRITERES) if(c.value) items=items.filter(r=>c.match(r, c.value));
   if(q) items=items.filter(r=>r.titre.toLowerCase().includes(q));
   syncFilterBadge();
+  document.getElementById('cat-count-name').textContent = items.length===all.length ? 'Toutes' : 'Résultats';
   renderCat(items, animate===true);
 }
 // Sortie de l'état vide : on retire recherche et filtres d'un coup.
 function resetCatalogue(){
-  activeFilter = activeSeasonFilter = activeOrigine = activeType = '';
+  CRITERES.forEach(c => { c.value = ''; });
+  favorisSeuls = false;
+  activeType = '';
   document.getElementById('search').value = '';
-  document.querySelectorAll('.filter-row').forEach(row =>
-    row.querySelectorAll('.filter-chip').forEach((b,i)=>b.classList.toggle('active', i===0)));
-  document.querySelectorAll('.cat-bub').forEach(b=>b.classList.remove('active'));
+  renderCatFilters();
+  syncTypeFilter();
   filterCat(true);
 }
 // Réinitialise le champ de recherche du catalogue et relance le filtre.
@@ -1097,52 +1095,95 @@ function clearSearch(){
   input.focus();
 }
 
-// Filtre par origine : seulement celles qui ont des recettes, avec leur
-// nombre. Refait à chaque chargement des recettes.
-function renderOrigineFilter(){
-  const el = document.getElementById('filter-origine');
-  if (!el) return;
-  const list = originesPresentes();
-  // La dernière recette de l'origine choisie a pu être modifiée ou supprimée.
-  if (activeOrigine && !list.some(({ t }) => t.label === activeOrigine)) activeOrigine = '';
-  el.innerHTML =
-    `<button class="filter-chip${activeOrigine ? '' : ' active'}" data-origine="" onclick="setOrigineFilter(this)">Toutes origines</button>` +
-    list.map(({ t, n }) =>
-      `<button class="filter-chip${t.label === activeOrigine ? ' active' : ''}" data-origine="${escAttr(t.label)}" style="${tagVars(t)}" onclick="setOrigineFilter(this)"><i class="emo" aria-hidden="true">${t.emoji}</i>${escHtml(t.label)} <span class="filter-chip-n">${n}</span></button>`
-    ).join('');
-}
-function setOrigineFilter(btn){
-  activeOrigine = btn.dataset.origine;
-  btn.closest('.filter-row').querySelectorAll('.filter-chip').forEach(b=>b.classList.toggle('active', b===btn));
-  filterCat(true);
-}
+// Filtres du catalogue : un onglet par critère, qui affiche son choix en
+// cours, et un seul plateau de choix ouvert à la fois. Les critères se
+// cumulent. Choix : { value, t (pastille) ou label, n (nombre, facultatif) }.
+const CRITERES = [
+  { id: 'regime', label: 'Régime', tous: 'Tous', value: '',
+    choix: () => Object.entries(REGIMES).map(([value, t]) => ({ value, t })),
+    match: (r, v) => r.regime === v },
+  { id: 'origine', label: 'Origine', tous: 'Toutes', value: '',
+    choix: () => originesPresentes().map(({ t, n }) => ({ value: t.label, t, n })),
+    match: (r, v) => (origineTag(r.cuisine) || {}).label === v },
+  // 'current' = saison de la semaine en cours.
+  { id: 'saison', label: 'Saison', tous: 'Toutes', value: '',
+    choix: () => [{ value: 'current', label: 'En saison' },
+      ...Object.entries(SAISONS).map(([value, t]) => ({ value, t }))],
+    match: (r, v) => {
+      const t = SAISONS[v === 'current' ? saison(menuWeek(new Date())) : v];
+      return Array.isArray(r.saison) && r.saison.some(s => saisonTag(s) === t);
+    } },
+];
+let critereOuvert = 'regime';
+let favorisSeuls = false;
 
-// Filtres du catalogue, construits depuis les mêmes tables que les pastilles.
 function renderCatFilters(){
-  const chip = (fn, value, t, label) =>
-    `<button class="filter-chip${value ? '' : ' active'}"${t ? ` style="${tagVars(t)}"` : ''} onclick="${fn}('${value}',this)">${t ? `<i class="emo" aria-hidden="true">${t.emoji}</i>` : ''}${label || t.label}</button>`;
-  document.getElementById('filter-regime').innerHTML =
-    chip('setFilter', '', null, 'Tout') +
-    chip('setFilter', '❤️', AVIS['❤️ Coup de coeur']) +
-    Object.entries(REGIMES).map(([k, t]) => chip('setFilter', k, t)).join('');
-  document.getElementById('filter-saison').innerHTML =
-    chip('setSeasonFilter', '', null, 'Tout') +
-    chip('setSeasonFilter', 'current', null, 'En saison') +
-    Object.entries(SAISONS).map(([k, t]) => chip('setSeasonFilter', k, t)).join('');
+  // La dernière recette de l'origine choisie a pu être modifiée ou supprimée.
+  CRITERES.forEach(c => { if (c.value && !c.choix().some(o => o.value === c.value)) c.value = ''; });
+  renderCriteres();
+  renderChoix();
+  const fav = document.getElementById('filter-fav'), t = AVIS['❤️ Coup de coeur'];
+  fav.style.cssText = tagVars(t);
+  fav.innerHTML = `<i class="emo" aria-hidden="true">${t.emoji}</i>Coups de cœur`;
+  fav.classList.toggle('active', favorisSeuls);
+  fav.setAttribute('aria-pressed', favorisSeuls);
 }
-function setFilter(f,btn){
-  activeFilter=f;
-  // Scope au premier filter-row uniquement (sans la saison)
-  const row = btn.closest('.filter-row');
-  if(row) row.querySelectorAll('.filter-chip').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
+function renderCriteres(){
+  document.getElementById('filter-tabs').innerHTML = CRITERES.map(c => {
+    const o = c.value && c.choix().find(x => x.value === c.value);
+    const val = !o ? c.tous : o.t ? `<i class="emo" aria-hidden="true">${o.t.emoji}</i>${escHtml(o.t.label)}` : o.label;
+    const open = c.id === critereOuvert;
+    return `<button class="filter-tab${open ? ' open' : ''}${o ? ' set' : ''}" data-critere="${c.id}" aria-expanded="${open}" aria-controls="filter-choix"${o && o.t ? ` style="${tagVars(o.t)}"` : ''} onclick="openCritere('${c.id}')">
+      <span class="filter-tab-name">${c.label}</span><span class="filter-tab-val">${val}</span>
+    </button>`;
+  }).join('');
+}
+function renderChoix(){
+  const c = CRITERES.find(x => x.id === critereOuvert), el = document.getElementById('filter-choix');
+  el.setAttribute('aria-label', c.label);
+  el.innerHTML = [{ value: '', label: c.tous }, ...c.choix()].map(({ value, t, label, n }) =>
+    `<button class="filter-chip${value === c.value ? ' active' : ''}" data-value="${escAttr(value)}" aria-pressed="${value === c.value}"${t ? ` style="${tagVars(t)}"` : ''} onclick="setCritere(this)">${t ? `<i class="emo" aria-hidden="true">${t.emoji}</i>` : ''}${escHtml(label || t.label)}${n ? ` <span class="filter-chip-n">${n}</span>` : ''}</button>`
+  ).join('');
+  // Choix en cours toujours visible, même en bout de ligne.
+  const on = el.querySelector('.active');
+  el.scrollLeft = on ? on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2 : 0;
+  syncChoixNext();
+}
+// Flèche en bout de ligne tant qu'il reste des choix à droite.
+function syncChoixNext(){
+  const el = document.getElementById('filter-choix');
+  document.getElementById('filter-next').classList.toggle('show', el.scrollWidth - el.clientWidth - el.scrollLeft > 8);
+}
+function nextChoix(){
+  const el = document.getElementById('filter-choix');
+  el.scrollBy({ left: el.clientWidth * 0.7, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+}
+function openCritere(id){
+  if (id === critereOuvert) return;
+  critereOuvert = id;
+  renderCriteres();
+  renderChoix();
+  document.querySelector(`.filter-tab[data-critere="${id}"]`).focus({ preventScroll: true });
+  staggerIn(document.getElementById('filter-choix').children, { x: 10, y: 0, step: 20 });
+}
+// Retoucher le choix en cours l'enlève.
+function setCritere(btn){
+  const c = CRITERES.find(x => x.id === critereOuvert);
+  c.value = c.value === btn.dataset.value ? '' : btn.dataset.value;
+  document.querySelectorAll('#filter-choix .filter-chip').forEach(b => {
+    const on = b.dataset.value === c.value;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+    // Le choix se recentre, pour ne pas rester sous la flèche.
+    if (on) b.parentNode.scrollTo({ left: b.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+  });
+  renderCriteres();
   filterCat(true);
 }
-function setSeasonFilter(value,btn){
-  activeSeasonFilter=value;
-  const row = btn.closest('.filter-row');
-  if(row) row.querySelectorAll('.filter-chip').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
+function toggleFavoris(btn){
+  favorisSeuls = !favorisSeuls;
+  btn.classList.toggle('active', favorisSeuls);
+  btn.setAttribute('aria-pressed', favorisSeuls);
   filterCat(true);
 }
 
@@ -3235,4 +3276,5 @@ async function saveRecipe(recetteId){
 }
 
 renderCatFilters();
+window.addEventListener('resize', syncChoixNext);
 init();

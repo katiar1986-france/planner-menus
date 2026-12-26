@@ -665,8 +665,6 @@ body {
   overflow-x: auto; scrollbar-width: none;
 }
 .filter-row::-webkit-scrollbar { display: none; }
-.filter-row + .filter-row { padding-top: 8px; }
-.filter-row-season { padding-bottom: 4px; }
 .filter-chip-n { opacity: 0.65; font-variant-numeric: tabular-nums; }
 .filter-chip {
   flex-shrink: 0; padding: 8px 14px; border-radius: 20px;
@@ -1994,7 +1992,38 @@ body {
 }
 .cat-filters.open { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition-delay: 0s; }
 .cat-filters-in { overflow: hidden; min-height: 0; }
-.cat-filters-in .filter-row:last-child { padding-bottom: 10px; }
+/* Intitulé court d'un groupe de choix (Trier par, Choisis un type de plat) */
+.cat-label { font-size: var(--fs-small); font-weight: 800; line-height: 1.2; color: var(--ink); }
+.filter-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px 10px; }
+/* Un onglet par critère : son nom, et dessous le choix en cours. L'onglet
+   ouvert a la couleur du plateau et s'y raccorde. */
+.filter-tabs { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 6px; padding: 0 16px; }
+.filter-tab {
+  min-width: 0; height: 50px; margin-bottom: 6px; padding: 0 10px; border: 1px solid var(--sable-deep); border-radius: 14px; cursor: pointer;
+  background: var(--white); color: var(--ink); font-family: var(--f); text-align: left;
+  display: flex; flex-direction: column; justify-content: center; gap: 3px;
+}
+.filter-tab.open {
+  height: 56px; margin-bottom: 0; padding-bottom: 6px;
+  background: var(--paper-3); border-color: transparent; border-radius: 14px 14px 0 0;
+}
+.filter-tab-name { font-size: var(--fs-small); font-weight: 800; line-height: 1.2; }
+.filter-tab-val {
+  font-size: var(--fs-micro); font-weight: 700; line-height: 1.3; color: var(--ink-2);
+  display: flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.filter-tab.set .filter-tab-val { color: var(--tag-ink, var(--brand-ink)); font-weight: 800; }
+@media (max-width: 350px) { .filter-tab-val .emo { display: none; } }
+.filter-tray { position: relative; margin: 0 16px 6px; background: var(--paper-3); border-radius: 16px; overflow: hidden; }
+.filter-tray .filter-row { position: relative; gap: 6px; padding: 10px; }
+.filter-next {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 56px; padding: 0 8px 0 0; border: none; cursor: pointer;
+  background: linear-gradient(90deg, rgba(241, 241, 244, 0), var(--paper-3) 55%); color: var(--ink);
+  display: flex; align-items: center; justify-content: flex-end;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+}
+.filter-next.show { opacity: 1; pointer-events: auto; }
+.cat-type-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; margin-bottom: 6px; }
 .cat-count-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .view-toggle { display: flex; background: var(--paper-3); border-radius: 99px; padding: 3px; }
 .view-toggle button {
@@ -2317,7 +2346,8 @@ button:active { scale: 0.93; transition-duration: 0.09s, 0.2s, 0.2s, 0.2s, 0.2s,
 .skel-row > div i { height: 16px; width: 80%; margin-bottom: 10px; }
 .skel-row > div i:last-child { width: 45%; margin: 0; }
 /* Pas de compteur ni de bascule tant que les recettes ne sont pas là */
-.skel:not([style*="none"]) ~ .cat-count-head, .load-error ~ .cat-count-head { display: none; }
+.skel:not([style*="none"]) ~ .cat-count-head, .load-error ~ .cat-count-head,
+.skel:not([style*="none"]) ~ .cat-type-head, .load-error ~ .cat-type-head { display: none; }
 
 /* ── États vides et erreurs ── */
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 44px 28px; }
