@@ -1097,16 +1097,17 @@ function clearSearch(){
 
 // Filtres du catalogue : un onglet par critère, qui affiche son choix en
 // cours, et un seul plateau de choix ouvert à la fois. Les critères se
-// cumulent. Choix : { value, t (pastille) ou label, n (nombre, facultatif) }.
+// cumulent. L'icône du critère laisse place à l'emoji du choix.
+// Choix : { value, t (pastille) ou label, n (nombre, facultatif) }.
 const CRITERES = [
-  { id: 'regime', label: 'Régime', tous: 'Tous', value: '',
+  { id: 'regime', emoji: '🥕', label: 'Régime', tous: 'Tous', value: '',
     choix: () => Object.entries(REGIMES).map(([value, t]) => ({ value, t })),
     match: (r, v) => r.regime === v },
-  { id: 'origine', label: 'Origine', tous: 'Toutes', value: '',
+  { id: 'origine', emoji: '🌍', label: 'Origine', tous: 'Toutes', value: '',
     choix: () => originesPresentes().map(({ t, n }) => ({ value: t.label, t, n })),
     match: (r, v) => (origineTag(r.cuisine) || {}).label === v },
   // 'current' = saison de la semaine en cours.
-  { id: 'saison', label: 'Saison', tous: 'Toutes', value: '',
+  { id: 'saison', emoji: '📅', label: 'Saison', tous: 'Toutes', value: '',
     choix: () => [{ value: 'current', label: 'En saison' },
       ...Object.entries(SAISONS).map(([value, t]) => ({ value, t }))],
     match: (r, v) => {
@@ -1131,10 +1132,10 @@ function renderCatFilters(){
 function renderCriteres(){
   document.getElementById('filter-tabs').innerHTML = CRITERES.map(c => {
     const o = c.value && c.choix().find(x => x.value === c.value);
-    const val = !o ? c.tous : o.t ? `<i class="emo" aria-hidden="true">${o.t.emoji}</i>${escHtml(o.t.label)}` : o.label;
     const open = c.id === critereOuvert;
     return `<button class="filter-tab${open ? ' open' : ''}${o ? ' set' : ''}" data-critere="${c.id}" aria-expanded="${open}" aria-controls="filter-choix"${o && o.t ? ` style="${tagVars(o.t)}"` : ''} onclick="openCritere('${c.id}')">
-      <span class="filter-tab-name">${c.label}</span><span class="filter-tab-val">${val}</span>
+      <span class="filter-tab-ic" aria-hidden="true">${o && o.t ? o.t.emoji : c.emoji}</span>
+      <span class="filter-tab-txt"><span class="filter-tab-name">${c.label}</span><span class="filter-tab-val">${escHtml(!o ? c.tous : o.t ? o.t.label : o.label)}</span></span>
     </button>`;
   }).join('');
 }
@@ -1178,6 +1179,7 @@ function setCritere(btn){
     if (on) b.parentNode.scrollTo({ left: b.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2, behavior: REDUCED.matches ? 'auto' : 'smooth' });
   });
   renderCriteres();
+  pop(document.querySelector('.filter-tab.open .filter-tab-ic'));
   filterCat(true);
 }
 function toggleFavoris(btn){

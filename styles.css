@@ -1992,29 +1992,54 @@ body {
 }
 .cat-filters.open { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition-delay: 0s; }
 .cat-filters-in { overflow: hidden; min-height: 0; }
-/* Intitulé court d'un groupe de choix (Trier par, Choisis un type de plat) */
+/* Intitulé court d'un groupe de choix (Trier par, Afficher un type de plat) */
 .cat-label { font-size: var(--fs-small); font-weight: 800; line-height: 1.2; color: var(--ink); }
 .filter-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px 10px; }
-/* Un onglet par critère : son nom, et dessous le choix en cours. L'onglet
-   ouvert a la couleur du plateau et s'y raccorde. */
-.filter-tabs { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 6px; padding: 0 16px; }
+/* Un onglet par critère : son icône, son nom et le choix en cours. L'onglet
+   ouvert se fond dans le plateau, avec un raccord arrondi de chaque côté. */
+.filter-tabs { display: flex; gap: 6px; padding: 0 16px; }
 .filter-tab {
-  min-width: 0; height: 50px; margin-bottom: 6px; padding: 0 10px; border: 1px solid var(--sable-deep); border-radius: 14px; cursor: pointer;
-  background: var(--white); color: var(--ink); font-family: var(--f); text-align: left;
-  display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  position: relative; flex: 1 1 auto; min-width: 0; height: 48px; margin-bottom: 8px; padding: 0 8px;
+  border: none; border-radius: 16px; cursor: pointer;
+  background: var(--white); box-shadow: inset 0 0 0 1px var(--sable-deep); color: var(--ink);
+  font-family: var(--f); text-align: left; display: flex; align-items: center; gap: 6px;
 }
 .filter-tab.open {
-  height: 56px; margin-bottom: 0; padding-bottom: 6px;
-  background: var(--paper-3); border-color: transparent; border-radius: 14px 14px 0 0;
+  height: 56px; margin-bottom: 0; padding-bottom: 8px;
+  background: var(--paper-3); box-shadow: none; border-radius: 16px 16px 0 0;
 }
+.filter-tab.open::before, .filter-tab.open::after {
+  content: ''; position: absolute; bottom: 0; width: 8px; height: 8px; pointer-events: none;
+}
+.filter-tab.open::before { right: 100%; background: radial-gradient(circle at 0 0, transparent 7.5px, var(--paper-3) 8px); }
+.filter-tab.open::after  { left: 100%;  background: radial-gradient(circle at 100% 0, transparent 7.5px, var(--paper-3) 8px); }
+.filter-tab:first-child::before, .filter-tab:last-child::after { display: none; }
+.filter-tab-ic {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--paper-3);
+  display: grid; place-items: center; font-size: 16px; line-height: 1;
+}
+.filter-tab.open .filter-tab-ic { background: var(--white); }
+.filter-tab.set .filter-tab-ic { background: var(--tag-soft, var(--brand-soft)); }
+.filter-tab.open.set .filter-tab-ic { box-shadow: 0 0 0 2px var(--white); }
+.filter-tab-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .filter-tab-name { font-size: var(--fs-small); font-weight: 800; line-height: 1.2; }
 .filter-tab-val {
   font-size: var(--fs-micro); font-weight: 700; line-height: 1.3; color: var(--ink-2);
-  display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .filter-tab.set .filter-tab-val { color: var(--tag-ink, var(--brand-ink)); font-weight: 800; }
-@media (max-width: 350px) { .filter-tab-val .emo { display: none; } }
+@media (max-width: 380px) {
+  .filter-tab { padding: 0 6px; gap: 5px; }
+  .filter-tab-ic { width: 24px; height: 24px; font-size: 14px; }
+}
+@media (max-width: 350px) {
+  .filter-tabs { gap: 4px; }
+  .filter-tab { padding: 0 5px; gap: 4px; }
+  .filter-tab-ic { width: 18px; height: 18px; font-size: 12px; }
+}
 .filter-tray { position: relative; margin: 0 16px 6px; background: var(--paper-3); border-radius: 16px; overflow: hidden; }
+.filter-tabs:has(.filter-tab:first-child.open) + .filter-tray { border-top-left-radius: 0; }
+.filter-tabs:has(.filter-tab:last-child.open) + .filter-tray { border-top-right-radius: 0; }
 .filter-tray .filter-row { position: relative; gap: 6px; padding: 10px; }
 .filter-next {
   position: absolute; top: 0; right: 0; bottom: 0; width: 56px; padding: 0 8px 0 0; border: none; cursor: pointer;
