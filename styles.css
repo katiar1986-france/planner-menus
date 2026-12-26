@@ -665,8 +665,6 @@ body {
   overflow-x: auto; scrollbar-width: none;
 }
 .filter-row::-webkit-scrollbar { display: none; }
-.filter-row + .filter-row { padding-top: 8px; }
-.filter-row-season { padding-bottom: 4px; }
 .filter-chip-n { opacity: 0.65; font-variant-numeric: tabular-nums; }
 .filter-chip {
   flex-shrink: 0; padding: 8px 14px; border-radius: 20px;
@@ -1994,7 +1992,63 @@ body {
 }
 .cat-filters.open { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition-delay: 0s; }
 .cat-filters-in { overflow: hidden; min-height: 0; }
-.cat-filters-in .filter-row:last-child { padding-bottom: 10px; }
+/* Intitulé court d'un groupe de choix (Trier par, Afficher un type de plat) */
+.cat-label { font-size: var(--fs-small); font-weight: 800; line-height: 1.2; color: var(--ink); }
+.filter-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px 10px; }
+/* Un onglet par critère : son icône, son nom et le choix en cours. L'onglet
+   ouvert se fond dans le plateau, avec un raccord arrondi de chaque côté. */
+.filter-tabs { display: flex; gap: 6px; padding: 0 16px; }
+.filter-tab {
+  position: relative; flex: 1 1 auto; min-width: 0; height: 48px; margin-bottom: 8px; padding: 0 8px;
+  border: none; border-radius: 16px; cursor: pointer;
+  background: var(--white); box-shadow: inset 0 0 0 1px var(--sable-deep); color: var(--ink);
+  font-family: var(--f); text-align: left; display: flex; align-items: center; gap: 6px;
+}
+.filter-tab.open {
+  height: 56px; margin-bottom: 0; padding-bottom: 8px;
+  background: var(--paper-3); box-shadow: none; border-radius: 16px 16px 0 0;
+}
+.filter-tab.open::before, .filter-tab.open::after {
+  content: ''; position: absolute; bottom: 0; width: 8px; height: 8px; pointer-events: none;
+}
+.filter-tab.open::before { right: 100%; background: radial-gradient(circle at 0 0, transparent 7.5px, var(--paper-3) 8px); }
+.filter-tab.open::after  { left: 100%;  background: radial-gradient(circle at 100% 0, transparent 7.5px, var(--paper-3) 8px); }
+.filter-tab:first-child::before, .filter-tab:last-child::after { display: none; }
+.filter-tab-ic {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--paper-3);
+  display: grid; place-items: center; font-size: 16px; line-height: 1;
+}
+.filter-tab.open .filter-tab-ic { background: var(--white); }
+.filter-tab.set .filter-tab-ic { background: var(--tag-soft, var(--brand-soft)); }
+.filter-tab.open.set .filter-tab-ic { box-shadow: 0 0 0 2px var(--white); }
+.filter-tab-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.filter-tab-name { font-size: var(--fs-small); font-weight: 800; line-height: 1.2; }
+.filter-tab-val {
+  font-size: var(--fs-micro); font-weight: 700; line-height: 1.3; color: var(--ink-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.filter-tab.set .filter-tab-val { color: var(--tag-ink, var(--brand-ink)); font-weight: 800; }
+@media (max-width: 380px) {
+  .filter-tab { padding: 0 6px; gap: 5px; }
+  .filter-tab-ic { width: 24px; height: 24px; font-size: 14px; }
+}
+@media (max-width: 350px) {
+  .filter-tabs { gap: 4px; }
+  .filter-tab { padding: 0 5px; gap: 4px; }
+  .filter-tab-ic { width: 18px; height: 18px; font-size: 12px; }
+}
+.filter-tray { position: relative; margin: 0 16px 6px; background: var(--paper-3); border-radius: 16px; overflow: hidden; }
+.filter-tabs:has(.filter-tab:first-child.open) + .filter-tray { border-top-left-radius: 0; }
+.filter-tabs:has(.filter-tab:last-child.open) + .filter-tray { border-top-right-radius: 0; }
+.filter-tray .filter-row { position: relative; gap: 6px; padding: 10px; }
+.filter-next {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 56px; padding: 0 8px 0 0; border: none; cursor: pointer;
+  background: linear-gradient(90deg, rgba(241, 241, 244, 0), var(--paper-3) 55%); color: var(--ink);
+  display: flex; align-items: center; justify-content: flex-end;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+}
+.filter-next.show { opacity: 1; pointer-events: auto; }
+.cat-type-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; margin-bottom: 6px; }
 .cat-count-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .view-toggle { display: flex; background: var(--paper-3); border-radius: 99px; padding: 3px; }
 .view-toggle button {
@@ -2317,7 +2371,8 @@ button:active { scale: 0.93; transition-duration: 0.09s, 0.2s, 0.2s, 0.2s, 0.2s,
 .skel-row > div i { height: 16px; width: 80%; margin-bottom: 10px; }
 .skel-row > div i:last-child { width: 45%; margin: 0; }
 /* Pas de compteur ni de bascule tant que les recettes ne sont pas là */
-.skel:not([style*="none"]) ~ .cat-count-head, .load-error ~ .cat-count-head { display: none; }
+.skel:not([style*="none"]) ~ .cat-count-head, .load-error ~ .cat-count-head,
+.skel:not([style*="none"]) ~ .cat-type-head, .load-error ~ .cat-type-head { display: none; }
 
 /* ── États vides et erreurs ── */
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 44px 28px; }
