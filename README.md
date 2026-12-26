@@ -57,6 +57,9 @@ faudra passer sur Supabase Auth** (magic link) et restreindre les RLS.
   contient donc plus de plats que les autres
 - **Coches** (plats faits, courses) : dans `localStorage`, rangées par date du
   lundi (`weekKey(w)`), donc remises à zéro d'une année sur l'autre
+- **Liste de courses** : on choisit les plats de la semaine à y mettre
+  (`loadPicked(w)`, en `localStorage`, rien au départ). Le picto de chaque
+  ingrédient vient de la table `INGREDIENTS` dans app.js
 - **Labels de semaines en DB** : format historique avec emoji
   (`"☀️ Semaine 22"`). `weekLabel(w)` retourne la version propre pour
   l'affichage ; `WL[w]` reste la valeur à écrire en DB.
