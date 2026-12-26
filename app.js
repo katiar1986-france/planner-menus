@@ -211,12 +211,13 @@ const INGREDIENTS = [
   ['🥜','jaune',  'cacahuete'],
   ['🌶️','rouge',  'piment|cayenne|harissa|sriracha|chili'],
   ['🫙','brique', 'muscade|cumin|curry|cari|curcuma|paprika|cannelle|masala|cardamome|epice|colombo|hanout|safran|girofle|badiane|graines? de fenouil|quatre epice'],
+  ['🧈','jaune',  'beurre demi sel'],
   ['🧂','gris',   'sel|poivre'],
   ['🥧','jaune',  'pate (brisee|feuilletee|sablee)|pates feuilletee|brick'],
   ['🍜','brique', 'nouille|vermicelle|ramen|pates? de riz'],
   ['🥟','jaune',  'nem|raviole|ravioli|dumpling|gyosa|samossa'],
   ['🥚','jaune',  'oeuf'],
-  ['🧀','jaune',  'fromage|fomage|parmesan|feta|mozza|mozzarella|gruyere|emmental|comte|chevre|gorgonzola|boursin|burrata|ricotta|reblochon|cheddar|tomme|mascarpone|pecorino|camembert|edam|agur'],
+  ['🧀','jaune',  'fromage|fomage|parmesan|feta|mozza|mozzarella|gruyere|emmental|comte|chevre|gorgonzola|boursin|burrata|ricotta|reblochon|cheddar|tomme|mascarpone|pecorino|camembert|edam|agur|rappe'],
   ['🥛','bleu',   'lait|creme|yaourt|bechamel'],
   ['🧈','jaune',  'beurre|margarine|ghee'],
   ['🥖','jaune',  'pain|baguette|chapelure'],
@@ -225,7 +226,7 @@ const INGREDIENTS = [
   ['🍗','orange', 'poulet|dinde|volaille|chapon|canard|cordon bleu'],
   ['🥓','rouge',  'lardon|bacon|poitrine|guanciale|pancetta|jambon|coppa'],
   ['🌭','rouge',  'saucisse|merguez|knacki|chorizo'],
-  ['🐟','bleu',   'poisson|saumon|truite|cabillaud|colin|thon|anchoi|quenelle'],
+  ['🐟','bleu',   'poisson|saumon|truite|cabillaud|colin|lieu|thon|anchoi|quenelle'],
   ['🦐','brique', 'crevette'],
   ['🦀','brique', 'crabe'],
   ['🥩','rouge',  'viande|boeuf|veau|agneau|porc|gigot|jarret|paupiette|filet mignon|carpaccio|macreuse|paleron|roti'],
@@ -249,7 +250,7 @@ const INGREDIENTS = [
   ['🍆','violet', 'aubergine'],
   ['🥑','vert',   'avocat'],
   ['🫑','vert',   'poivron'],
-  ['🥦','vert',   'brocoli|chou ?fleur'],
+  ['🥦','vert',   'brocoli|chou fleur|choufleur'],
   ['🎃','orange', 'courge|butternut|potimarron|potiron|patisson'],
   ['🫛','vert',   'petits? poi|pois gourmand|mange tout|feve|haricots? vert'],
   ['🫘','brique', 'pois chiche|lentille|haricot|flageolet|tofu'],
@@ -268,7 +269,7 @@ const INGREDIENTS = [
   ['🍷','rouge',  'vin'],
   ['🍾','jaune',  'cidre|cognac|rhum'],
   ['💧','bleu',   'eau'],
-].map(([emoji, teinte, mots]) => ({ t: tag(emoji, '', teinte), re: new RegExp(`(^| )(${mots.replace(/ /g, ' +')})[sx]?(?= |$)`) }));
+].map(([emoji, teinte, mots]) => ({ t: tag(emoji, '', teinte), re: new RegExp(`(^|[ \\d])(${mots.replace(/ /g, ' +')})[sx]?(?= |$)`) }));
 const INGREDIENT_AUTRE = tag('🧺','','gris');
 function ingredientTag(key){
   const hit = INGREDIENTS.find(i => i.re.test(key || ''));
@@ -2081,7 +2082,9 @@ function saveShoppingChecked(week, set){
 function parseIngredients(text){
   if (!text || typeof text !== 'string') return [];
   return text.split(/\r?\n/).map(line => {
-    return line.replace(/^[\s•\-\*]+/, '').trim();
+    return line.replace(/^[\s•\-\*]+/, '').trim()
+      // Recettes importées du web : « 3 https://…/ingredient/tomate/ » → « 3 tomate »
+      .replace(/https?:\/\/\S*\/([\w-]+)\/?(?=\s|$)/gi, (_, mot) => mot.replace(/-/g, ' '));
   }).filter(line => {
     if (line.length === 0 || line.length >= 200) return false;
     // Filtre les titres de section qui ne sont pas des ingrédients
