@@ -88,7 +88,7 @@ const PAL={
 };
 
 // ═══════════════════════════════════════════════════════════════════════
-// DONNÉES DE SENS : type, régime, saison, avis, origine
+// DONNÉES DE SENS : type, régime, saison, avis, origine, ingrédients
 // SEUL endroit où se décident leur emoji, leur libellé et leur couleur.
 // Tous les écrans passent par ces tables et par les trois rendus
 // tagPill (pastille), tagDot (rond) et tagChip (choix cliquable).
@@ -192,6 +192,88 @@ function originesPresentes(){
     map.get(t.label).n++;
   }
   return [...map.values()].filter(e => e.n);
+}
+
+// Pictos des ingrédients (liste de courses). La première ligne qui contient
+// un des mots gagne, donc du plus précis au plus général : « lait de coco »
+// avant « lait », « huile de sésame » avant « sésame ». Mots entiers, sans
+// accents, singulier ou pluriel, comparés au nom normalisé de l'ingrédient.
+const INGREDIENTS = [
+  ['🍲','orange', 'bouillon'],
+  ['🫒','teal',   'huile d olive|huile olive|olive|capre'],
+  ['🫗','jaune',  'huile'],
+  ['🥢','brique', 'sauce soja|sauce soya|nuoc mam|gochujang|worcestershire|miso|sauce asiatique'],
+  ['🌿','vert',   'pesto'],
+  ['🍶','gris',   'vinaigre|vinaigrette'],
+  ['🥫','rouge',  'sauce|ketchup|(concentre|coulis|conserve) (de )?tomate|tomates? (en boite|concassee|pelee|en conserve)|conserve de ratatouille'],
+  ['🫙','jaune',  'mayonnaise|mayo|moutarde|guacamole|condiment'],
+  ['🥥','gris',   'coco'],
+  ['🥜','jaune',  'cacahuete'],
+  ['🌶️','rouge',  'piment|cayenne|harissa|sriracha|chili'],
+  ['🫙','brique', 'muscade|cumin|curry|cari|curcuma|paprika|cannelle|masala|cardamome|epice|colombo|hanout|safran|girofle|badiane|graines? de fenouil|quatre epice'],
+  ['🧈','jaune',  'beurre demi sel'],
+  ['🧂','gris',   'sel|poivre'],
+  ['🥧','jaune',  'pate (brisee|feuilletee|sablee)|pates feuilletee|brick'],
+  ['🍜','brique', 'nouille|vermicelle|ramen|pates? de riz'],
+  ['🥟','jaune',  'nem|raviole|ravioli|dumpling|gyosa|samossa'],
+  ['🥚','jaune',  'oeuf'],
+  ['🧀','jaune',  'fromage|fomage|parmesan|feta|mozza|mozzarella|gruyere|emmental|comte|chevre|gorgonzola|boursin|burrata|ricotta|reblochon|cheddar|tomme|mascarpone|pecorino|camembert|edam|agur|rappe'],
+  ['🥛','bleu',   'lait|creme|yaourt|bechamel'],
+  ['🧈','jaune',  'beurre|margarine|ghee'],
+  ['🥖','jaune',  'pain|baguette|chapelure'],
+  ['🌾','jaune',  'farine|maizena|fecule|levure'],
+  ['🌿','vert',   'laurier|thym|romarin|persil|coriandre|basilic|menthe|ciboulette|cive|origan|estragon|shiso|herbe|bouquet garni'],
+  ['🍗','orange', 'poulet|dinde|volaille|chapon|canard|cordon bleu'],
+  ['🥓','rouge',  'lardon|bacon|poitrine|guanciale|pancetta|jambon|coppa'],
+  ['🌭','rouge',  'saucisse|merguez|knacki|chorizo'],
+  ['🐟','bleu',   'poisson|saumon|truite|cabillaud|colin|lieu|thon|anchoi|quenelle'],
+  ['🦐','brique', 'crevette'],
+  ['🦀','brique', 'crabe'],
+  ['🥩','rouge',  'viande|boeuf|veau|agneau|porc|gigot|jarret|paupiette|filet mignon|carpaccio|macreuse|paleron|roti'],
+  ['🥔','jaune',  'pommes? de terre|pdt|pommes? (duchesse|dauphine)|roostie|bintje|charlotte|grenaille'],
+  ['🍠','brique', 'patates? douce'],
+  ['🌽','jaune',  'mai|polenta'],
+  ['🍝','jaune',  'pate|penne|spaghetti|tagliatelle|farfalle|fusilli|rigatoni|macaroni|coquillette|torsette|lasagne|gnocchi|crozet'],
+  ['🍚','gris',   'riz|risotto'],
+  ['🍄','brique', 'champignon|chamoignon|champi|morille|girolle|cepe|pleurote|shiitake|shitake|portobello|chanterelle'],
+  ['🌱','vert',   'mungo|pousses? de soja|graines? (de sesame|germee|de courge)|sesame'],
+  ['🫚','jaune',  'gingembre'],
+  ['🧄','gris',   'ail'],
+  ['🧅','violet', 'oignon|echalote|echalotte|cebette'],
+  ['🍬','rose',   'sucre|cassonade'],
+  ['🍯','jaune',  'miel'],
+  ['🌾','jaune',  'semoule|quinoa|boulgour|bulgur|orge|ble|couscou|sarrasin'],
+  ['🫓','jaune',  'tortilla|wrap|galette'],
+  ['🥕','orange', 'carotte'],
+  ['🍅','rouge',  'tomate'],
+  ['🥒','vert',   'courgette|concombre|cornichon'],
+  ['🍆','violet', 'aubergine'],
+  ['🥑','vert',   'avocat'],
+  ['🫑','vert',   'poivron'],
+  ['🥦','vert',   'brocoli|chou fleur|choufleur'],
+  ['🎃','orange', 'courge|butternut|potimarron|potiron|patisson'],
+  ['🫛','vert',   'petits? poi|pois gourmand|mange tout|feve|haricots? vert'],
+  ['🫘','brique', 'pois chiche|lentille|haricot|flageolet|tofu'],
+  ['🥬','vert',   'chou|epinard|poireau|salade|laitue|roquette|endive|blette|mache|sucrine|pousse|pak choi|celeri|asperge|artichaut|cardon|navet|panai|rutabaga|topinambour|legume|macedoine|ratatouille'],
+  ['🍋','jaune',  'citron'],
+  ['🍊','orange', 'orange|oranger|pamplemousse'],
+  ['🥭','orange', 'mangue'],
+  ['🍍','jaune',  'anana'],
+  ['🍑','orange', 'abricot|nectarine|peche'],
+  ['🍇','violet', 'raisin|figue'],
+  ['🍓','rouge',  'fraise|framboise|cranberrie'],
+  ['🍈','vert',   'melon'],
+  ['🍎','rouge',  'pomme'],
+  ['🌰','orange', 'chataigne|marron|noix|noisette|amande|pignon'],
+  ['🍫','violet', 'chocolat|cacao'],
+  ['🍷','rouge',  'vin'],
+  ['🍾','jaune',  'cidre|cognac|rhum'],
+  ['💧','bleu',   'eau'],
+].map(([emoji, teinte, mots]) => ({ t: tag(emoji, '', teinte), re: new RegExp(`(^|[ \\d])(${mots.replace(/ /g, ' +')})[sx]?(?= |$)`) }));
+const INGREDIENT_AUTRE = tag('🧺','','gris');
+function ingredientTag(key){
+  const hit = INGREDIENTS.find(i => i.re.test(key || ''));
+  return hit ? hit.t : INGREDIENT_AUTRE;
 }
 
 // Les trois rendus. Un tag absent (null) ne rend rien.
@@ -828,6 +910,12 @@ function emptyHTML(emoji, title, text, action, onclick, cls){
   </div>`;
 }
 
+// Vignette carrée : la photo, sinon l'emoji du plat sur la couleur du type.
+function thumbHTML(r){
+  const u = ownPhoto(r);
+  return `<div class="rrow-thumb" style="--thumb:${typeTag(r.type_plat).soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span></div>`;
+}
+
 // Bandeau de recette (Semaine + sheet semaine du planning)
 function bannerHTML(r, w, j, canTonight){
   const t=typeTag(r.type_plat);
@@ -1051,9 +1139,8 @@ function renderCat(items, animate){
   }
   g.innerHTML=items.map(r=>{
     const t=typeTag(r.type_plat);
-    const u=ownPhoto(r);
     return`<div class="rrow" onclick="openSheet('${r.id}')">
-      <div class="rrow-thumb" style="--thumb:${t.soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span></div>
+      ${thumbHTML(r)}
       <div class="rrow-body">
         <div class="rrow-title">${escHtml(r.titre)}</div>
         <div class="rrow-pills">${tagPill(t)}${tagPill(regimeTag(r.regime))}${saisonPills(r.saison)}${tagPill(origineTag(r.cuisine))}</div>
@@ -1862,6 +1949,7 @@ function buildCourses(dir){
   const content = document.getElementById('courses-content');
   if (!content) return;
   content.innerHTML = renderShoppingList();
+  syncRecipeButtons();
   movePill(content.querySelector('.shopping-toggle-btn.active'));
   // Scroll en haut
   const sc = document.getElementById('courses-scroll');
@@ -1995,7 +2083,9 @@ function saveShoppingChecked(week, set){
 function parseIngredients(text){
   if (!text || typeof text !== 'string') return [];
   return text.split(/\r?\n/).map(line => {
-    return line.replace(/^[\s•\-\*]+/, '').trim();
+    return line.replace(/^[\s•\-\*]+/, '').trim()
+      // Recettes importées du web : « 3 https://…/ingredient/tomate/ » → « 3 tomate »
+      .replace(/https?:\/\/\S*\/([\w-]+)\/?(?=\s|$)/gi, (_, mot) => mot.replace(/-/g, ' '));
   }).filter(line => {
     if (line.length === 0 || line.length >= 200) return false;
     // Filtre les titres de section qui ne sont pas des ingrédients
@@ -2054,10 +2144,14 @@ function detectUnit(raw){
   return null;
 }
 function parseIngredientLine(line){
-  line = (line || '').replace(/^[\s•\-\*]+/, '').trim();
+  const written = (line || '').replace(/^[\s•\-\*]+/, '').trim();
+  line = written
+    // « cuillère à soupe », « c. à s. », « cuil à café »... : une seule écriture
+    .replace(/(^|[\d\s])c(?:uill?[eè]res?|uill?)?\.?\s*[àa]\s*(soupe|caf[eé]|th[eé]|s|c)(?=[\s.]|$)\.?/i,
+      (_, avant, u) => avant + (/^s/i.test(u) ? 'cas' : 'cac'));
   // Pattern : nombre + optional token unité + optional reste
   const m = line.match(/^(\d+(?:[.,]\d+)?(?:\s*\/\s*\d+(?:[.,]\d+)?)?)\s*([a-zà-ÿA-ZÀ-Ÿ\.]+)?\s+(.+)$/);
-  if (!m) return { qty: null, unit: '', name: stripPrepAdjectives(line), raw: line };
+  if (!m) return { qty: null, unit: '', name: stripPrepAdjectives(line), label: written, raw: line };
   let q;
   if (m[1].includes('/')) {
     const [a, b] = m[1].split('/').map(s => parseFloat(s.replace(',', '.')));
@@ -2082,13 +2176,14 @@ function parseIngredientLine(line){
     rest = m[2] + ' ' + rest;
   }
   // Strip leading article ("de", "d'", "des", etc.)
-  rest = rest.replace(/^d['']\s*/i, '').replace(/^(de|du|des|la|le|les)\s+/i, '').trim();
+  rest = rest.replace(/^d['’]\s*/i, '').replace(/^(de|du|des|la|le|les)\s+/i, '').trim();
+  const label = rest;   // tel qu'écrit, pour l'affichage par recette
   // Nettoie les adjectifs de préparation ("râpées", "hachées", etc.)
   rest = stripPrepAdjectives(rest);
-  return { qty: q, unit, name: rest, raw: line };
+  return { qty: q, unit, name: rest, label, raw: line };
 }
 function normalizeIngredientName(name){
-  return (name || '').toLowerCase()
+  return (name || '').toLowerCase().replace(/œ/g, 'oe')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/\(.+?\)/g, '')
     .replace(/[^a-z0-9 ]/g, ' ')
@@ -2110,7 +2205,7 @@ function splitCompoundName(name){
     /\s+et\s+/gi,
     /\s+ou\s+/gi,
     /\s*&\s*/g,
-    /\s*\/\s*/g,
+    /\s*\/(?!\d)\s*/g,   // pas dans « 1/2 citron »
     /\s*\+\s*/g,
     /\s*,\s*/g,
   ];
@@ -2119,6 +2214,7 @@ function splitCompoundName(name){
   }
   // Hyphen entre 2 mots (a-b sans espaces) : "sel-poivre" \u2192 ["sel", "poivre"]
   parts = parts.flatMap(p => {
+    if (/^chou-fleur/i.test(p.trim())) return [p];
     if (/^[a-z\u00e0-\u00ff]{2,}-[a-z\u00e0-\u00ff]{2,}$/i.test(p.trim())) {
       return p.trim().split('-');
     }
@@ -2183,15 +2279,12 @@ function aggregateIngredients(entries){
   for (const g of groups.values()) {
     const parts = [];
     for (const [u, q] of g.byUnit) parts.push(formatQtyUnit(q, u));
-    if (g.unparsedCount > 0 && parts.length === 0) {
-      parts.push(g.unparsedCount + ' fois');
-    } else if (g.unparsedCount > 0) {
-      parts.push('+ ' + g.unparsedCount + ' sans qté');
-    }
     out.push({
       key: g.key,
       displayName: g.displayName.charAt(0).toUpperCase() + g.displayName.slice(1),
-      quantityText: parts.join(' + '),
+      // Certaines recettes ne donnent pas de quantité : on le dit en clair.
+      quantityText: parts.length ? parts.join(' + ') + (g.unparsedCount ? ' + à doser' : '')
+        : g.recettesMap.size > 1 ? `pour ${g.recettesMap.size} plats` : '',
       recettes: [...g.recettesMap.entries()].map(([id, titre]) => ({ id, titre })),
       originalLines: [...g.originalLines],
       count: g.recettesMap.size,
@@ -2201,35 +2294,108 @@ function aggregateIngredients(entries){
   return out;
 }
 
+// Plats retenus pour la liste, par semaine (localStorage). Rien n'est retenu
+// au départ, sauf si des articles sont déjà cochés : la liste date d'avant ce
+// choix et contenait tous les plats.
+const pickedKey = week => `shopping-plats-${weekKey(week)}`;
+const weekRecipes = week => (all || []).filter(r => (r.semaines || []).some(s => WM[s] === week));
+function loadPicked(week){
+  let ids = null;
+  try { ids = JSON.parse(localStorage.getItem(pickedKey(week))); } catch {}
+  if (Array.isArray(ids)) return new Set(ids);
+  return new Set(loadShoppingChecked(week).size ? weekRecipes(week).map(r => r.id) : []);
+}
+function savePicked(week, set){
+  try { localStorage.setItem(pickedKey(week), JSON.stringify([...set])); } catch {}
+}
+function pickedRecipes(week){
+  const picked = loadPicked(week);
+  return weekRecipes(week).filter(r => picked.has(r.id));
+}
+function togglePicked(id){
+  const picked = loadPicked(planningWeek);
+  if (!picked.delete(id)) picked.add(id);
+  applyPicked(picked);
+}
+function pickAll(state){
+  applyPicked(new Set(state ? weekRecipes(planningWeek).map(r => r.id) : []));
+}
+// Met à jour les vignettes sur place (la rangée garde sa position), puis la liste.
+function applyPicked(picked){
+  savePicked(planningWeek, picked);
+  buzz();
+  document.querySelectorAll('#courses-content .pick').forEach(el => {
+    const on = picked.has(el.dataset.id);
+    if (on === (el.getAttribute('aria-pressed') === 'true')) return;
+    el.setAttribute('aria-pressed', on);
+    el.querySelector('.pick-badge').innerHTML = pickBadge(on);
+    pop(el.querySelector('.rrow-thumb'));
+  });
+  const head = document.querySelector('.pick-head');
+  if (head) head.innerHTML = pickHeadHTML(planningWeek);
+  refreshShoppingBody();
+}
+const pickBadge = on => icon(on ? 'check' : 'plus', { size: 14, stroke: 2.8 });
+function pickHeadHTML(week){
+  const n = pickedRecipes(week).length, total = weekRecipes(week).length, tout = n === total;
+  return `<div><div class="pick-title">Je cuisine quoi ?</div>
+    <div class="pick-count" role="status">${n ? `${n} plat${n > 1 ? 's' : ''} sur ${total} dans la liste` : 'Choisis tes plats, la liste se remplit'}</div></div>
+    <button class="pick-all" type="button" onclick="pickAll(${!tout})">${tout ? 'Tout retirer' : 'Tout ajouter'}</button>`;
+}
+function pickerHTML(week){
+  const picked = loadPicked(week);
+  return `<div class="pick-head">${pickHeadHTML(week)}</div>
+    <div class="pick-row">${weekRecipes(week).map(r => {
+      const on = picked.has(r.id);
+      return `<button class="pick" type="button" data-id="${r.id}" aria-pressed="${on}" onclick="togglePicked('${r.id}')">
+        ${thumbHTML(r)}<span class="pick-badge">${pickBadge(on)}</span>
+        <span class="pick-name">${escHtml(r.titre)}</span>
+      </button>`;
+    }).join('')}</div>`;
+}
+function refreshShoppingBody(){
+  const body = document.getElementById('shopping-body');
+  if (!body) return;
+  const from = pillRect(body.querySelector('.shopping-view-toggle'));
+  body.innerHTML = shoppingBodyHTML(planningWeek);
+  syncRecipeButtons();
+  movePill(body.querySelector('.shopping-toggle-btn.active'), from);
+}
+
 let currentShoppingAgg = [];
 let shoppingView = (typeof localStorage !== 'undefined' && localStorage.getItem('shopping-view-mode')) || 'agg';
 
 function setShoppingView(mode){
   shoppingView = mode;
   try { localStorage.setItem('shopping-view-mode', mode); } catch {}
-  const from = pillRect(document.querySelector('.shopping-view-toggle'));
-  rerenderShopping(0);
-  movePill(document.querySelector('.shopping-toggle-btn.active'), from);
+  refreshShoppingBody();
+  staggerIn(document.querySelectorAll('#shopping-body .shopping-groups > *'));
 }
 
 function renderShoppingList(){
   const w = planningWeek;
-  const items = (all || []).filter(r => Array.isArray(r.semaines) && r.semaines.some(s => WM[s] === w));
-  let html = weekPickerHTML(w);
-  html += `<div class="shopping-view-toggle" data-pill>
-    <button class="shopping-toggle-btn${shoppingView==='agg'?' active':''}" onclick="setShoppingView('agg')">${icon('clipboard',{size:14,stroke:1.8})}<span>Agrégé</span></button>
+  if (!weekRecipes(w).length) {
+    return weekPickerHTML(w) + emptyHTML('🛒', 'Caddie vide', 'Aucune recette planifiée pour cette semaine.', 'Voir des idées', `openSuggestions(${w})`);
+  }
+  return `${weekPickerHTML(w)}<div class="pick-zone">${pickerHTML(w)}</div><div id="shopping-body">${shoppingBodyHTML(w)}</div>`;
+}
+
+function shoppingBodyHTML(w){
+  const items = pickedRecipes(w);
+  if (!items.length) {
+    return emptyHTML('🛒', 'Ta liste est vide', 'Touche les plats que tu vas cuisiner : leurs ingrédients arrivent ici.');
+  }
+  let html = `<div class="shopping-view-toggle" data-pill>
+    <button class="shopping-toggle-btn${shoppingView==='agg'?' active':''}" onclick="setShoppingView('agg')">${icon('shoppingBag',{size:14,stroke:1.8})}<span>Par ingrédients</span></button>
     <button class="shopping-toggle-btn${shoppingView==='recipe'?' active':''}" onclick="setShoppingView('recipe')">${icon('bookOpen',{size:14,stroke:1.8})}<span>Par recette</span></button>
   </div>`;
-  if (!items.length) {
-    return html + emptyHTML('🛒', 'Caddie vide', 'Aucune recette planifiée pour cette semaine.', 'Voir des idées', `openSuggestions(${w})`);
-  }
   const entries = [];
   for (const r of items) {
     const lines = parseIngredients(r.ingredients);
     for (const line of lines) entries.push({ line, recetteTitre: r.titre, recetteId: r.id });
   }
   if (!entries.length) {
-    return html + `<div class="shopping-empty">Aucun ingrédient renseigné dans les ${items.length} recettes de cette semaine.</div>`;
+    return html + `<div class="shopping-empty">Aucun ingrédient noté dans ${items.length > 1 ? 'ces recettes' : 'cette recette'}.</div>`;
   }
   const checked = loadShoppingChecked(w);
   const p = shoppingProgress(w, checked);
@@ -2245,54 +2411,87 @@ function renderShoppingList(){
     currentShoppingAgg = aggregateIngredients(entries);
     html += renderShoppingAggView(currentShoppingAgg, checked);
   } else {
-    html += renderShoppingRecipeView(entries, checked);
+    html += renderShoppingRecipeView(items, checked);
   }
   return html;
 }
 
-function renderShoppingRecipeView(entries, checked){
-  // L'état coché est par clé d'agrégation. Une ligne est "checked" si TOUTES
-  // ses clés (1 simple, 2+ pour un composé) sont dans le Set.
-  const byRecipe = new Map();
-  for (const e of entries) {
-    if (!byRecipe.has(e.recetteId)) byRecipe.set(e.recetteId, { titre: e.recetteTitre, lines: [] });
-    byRecipe.get(e.recetteId).lines.push(e.line);
-  }
+function renderShoppingRecipeView(items, checked){
+  // L'état coché est par ingrédient (clé normalisée). Une ligne est cochée si
+  // TOUTES ses clés (1 simple, 2+ pour « sel et poivre ») le sont.
   let html = `<div class="shopping-groups">`;
-  for (const [recetteId, group] of byRecipe) {
+  for (const r of items) {
+    const lines = parseIngredients(r.ingredients);
     html += `<div class="shopping-group">
-      <div class="shopping-group-head" onclick="openSheet('${recetteId}')" style="cursor:pointer">${escHtml(group.titre)}</div>
-      <div class="shopping-items">`;
-    for (const line of group.lines) {
-      const keys = aggKeysForLine(line);
-      const isChecked = keys.length > 0 && keys.every(k => checked.has(k));
-      const keysJson = JSON.stringify(keys).replace(/"/g, '&quot;');
-      html += `<div class="shopping-item${isChecked?' checked':''}" data-keys="${keysJson}" onclick="shoppingToggleLine(this)">
-        <div class="shopping-check">${icon('check',{size:13,stroke:2.6})}</div>
-        <div class="shopping-text"><span class="shopping-item-name">${escHtml(line)}</span></div>
-      </div>`;
-    }
-    html += `</div></div>`;
+      <button class="shopping-group-head" type="button" onclick="openSheet('${r.id}')">
+        ${thumbHTML(r)}
+        <span class="shopping-group-txt"><span class="shopping-group-title">${escHtml(r.titre)}</span>
+        <span class="shopping-group-count">${lines.length ? `${lines.length} ingrédient${lines.length > 1 ? 's' : ''}` : 'Aucun ingrédient noté'}</span></span>
+      </button>
+      ${lines.length ? `<button class="shopping-group-all" type="button" onclick="shoppingToggleRecipe(this)"></button>` : ''}
+      ${lines.length ? `<div class="shopping-items">${lines.map(line => {
+        const keys = aggKeysForLine(line), { qty, unit, label } = parseIngredientLine(line);
+        return shoppingItemHTML({
+          keys, name: label.charAt(0).toUpperCase() + label.slice(1),
+          qty: qty == null ? '' : formatQtyUnit(qty, unit), onclick: 'shoppingToggleLine(this)',
+          on: keys.length > 0 && keys.every(k => checked.has(k)),
+        });
+      }).join('')}</div>` : ''}
+    </div>`;
   }
-  html += `</div>`;
-  return html;
+  return html + `</div>`;
+}
+
+// Bouton d'un plat : coche tous ses ingrédients, ou les décoche s'ils le sont
+// déjà tous. Son libellé suit l'état des lignes.
+function shoppingToggleRecipe(btn){
+  const items = [...btn.closest('.shopping-group').querySelectorAll('.shopping-item')];
+  const keys = items.flatMap(el => JSON.parse(el.dataset.keys));
+  const set = loadShoppingChecked(planningWeek), on = !keys.every(k => set.has(k));
+  keys.forEach(k => on ? set.add(k) : set.delete(k));
+  applyShoppingChecked(planningWeek, set);
+  buzz();
+}
+function syncRecipeButtons(){
+  const set = loadShoppingChecked(planningWeek);
+  document.querySelectorAll('.shopping-group-all').forEach(btn => {
+    const items = [...btn.closest('.shopping-group').querySelectorAll('.shopping-item')];
+    btn.textContent = items.every(el => JSON.parse(el.dataset.keys).every(k => set.has(k))) ? 'Tout décocher' : 'Tout cocher';
+  });
+}
+// Le même ingrédient peut être dans plusieurs plats : toutes ses lignes suivent.
+function syncShoppingItems(set){
+  document.querySelectorAll('#courses-content .shopping-item').forEach(el => {
+    const keys = JSON.parse(el.dataset.keys);
+    if (keys.length) el.classList.toggle('checked', keys.every(k => set.has(k)));
+  });
+}
+
+// Un article : quantité au-dessus du picto, nom, coche.
+function shoppingItemHTML({ keys, name, qty, on, onclick, extra }){
+  return `<div class="shopping-item${on?' checked':''}" data-keys="${escAttr(JSON.stringify(keys))}" onclick="${onclick}">
+    <div class="shopping-lead">${qty ? `<span class="shopping-item-qty">${escHtml(qty)}</span>` : ''}${ingredientDot(keys[0])}</div>
+    <div class="shopping-text"><span class="shopping-item-name">${escHtml(name)}</span>${extra || ''}</div>
+    <div class="shopping-check">${icon('check',{size:13,stroke:2.6})}</div>
+  </div>`;
+}
+function ingredientDot(key){
+  const t = ingredientTag(key);
+  return `<span class="tag-dot shopping-picto" style="background:${t.soft}" aria-hidden="true">${t.emoji}</span>`;
 }
 
 function renderShoppingAggView(aggregated, checked){
   let html = `<div class="shopping-groups"><div class="shopping-items" style="margin-top:6px">`;
   aggregated.forEach((agg, idx) => {
-    const isChecked = checked.has(agg.key);
-    const recipesHTML = agg.recettes.map(r =>
-      `<button class="shopping-recipe-link" onclick="event.stopPropagation(); openSheet('${r.id}')">${escHtml(r.titre)}</button>`
-    ).join('');
-    html += `<div class="shopping-item${isChecked?' checked':''}" data-keys="${escAttr(JSON.stringify([agg.key]))}" onclick="shoppingToggleAgg(this, ${idx})">
-      <div class="shopping-check">${icon('check',{size:13,stroke:2.6})}</div>
-      <div class="shopping-text">
-        <span class="shopping-item-name">${escHtml(agg.displayName)}</span>
-        ${agg.quantityText ? `<span class="shopping-item-qty">${escHtml(agg.quantityText)}</span>` : ''}
-        ${recipesHTML ? `<div class="shopping-recipes">${recipesHTML}</div>` : ''}
-      </div>
-    </div>`;
+    // Nom du plat à la couleur de son régime (végé, viande, poisson...)
+    const recipesHTML = agg.recettes.map(r => {
+      const t = regimeTag(((all || []).find(x => x.id === r.id) || {}).regime) || tag('', '', 'gris');
+      return `<button class="shopping-recipe-link" style="background:${t.soft};color:${t.ink}" onclick="event.stopPropagation(); openSheet('${r.id}')">${escHtml(r.titre)}</button>`;
+    }).join('');
+    html += shoppingItemHTML({
+      keys: [agg.key], name: agg.displayName, on: checked.has(agg.key), onclick: `shoppingToggleAgg(this, ${idx})`,
+      qty: agg.quantityText, extra: `<div class="shopping-recipes">${recipesHTML}</div>`,
+    });
   });
   html += `</div></div>`;
   return html;
@@ -2313,6 +2512,7 @@ function shoppingToggleLine(el){
     el.classList.add('checked');
   }
   saveShoppingChecked(w, checked);
+  syncShoppingItems(checked);
   buzz();
   updateShoppingMetaStat(el);
 }
@@ -2338,8 +2538,7 @@ function shoppingToggleAgg(el, idx){
 // les deux vues, pour que « tout coché » donne bien 100 %.
 function shoppingKeys(week){
   const keys = new Set();
-  for (const r of (all || [])) {
-    if (!(r.semaines || []).some(s => WM[s] === week)) continue;
+  for (const r of pickedRecipes(week)) {
     for (const line of parseIngredients(r.ingredients)) aggKeysForLine(line).forEach(k => keys.add(k));
   }
   return keys;
@@ -2354,6 +2553,7 @@ function shoppingStatText(p){
 
 function updateShoppingMetaStat(from){
   const p = shoppingProgress(planningWeek, loadShoppingChecked(planningWeek));
+  syncRecipeButtons();
   const stat = document.querySelector('.shopping-meta-stat');
   if (stat) stat.textContent = shoppingStatText(p);
   const bar = document.querySelector('.shopping-bar');
@@ -2370,7 +2570,7 @@ function updateShoppingMetaStat(from){
 
 // Génère le texte plein de la liste de courses pour partage
 function buildShoppingExportText(week){
-  const items = (all || []).filter(r => Array.isArray(r.semaines) && r.semaines.some(s => WM[s] === week));
+  const items = pickedRecipes(week);
   if (!items.length) return '';
   const entries = [];
   for (const r of items) {
@@ -2384,12 +2584,12 @@ function buildShoppingExportText(week){
   const s = saison(week);
   let txt = `🛒 Liste de courses\n${label}  ·  ${saisonTag(s).emoji} ${s}\n`;
   txt += `${weekDates(week)}\n`;
-  txt += `\n${items.length} recette${items.length>1?'s':''} · ${aggregated.length} ingrédient${aggregated.length>1?'s':''}\n\n`;
+  txt += `\n${items.length} plat${items.length>1?'s':''} · ${aggregated.length} ingrédient${aggregated.length>1?'s':''}\n\n`;
   for (const agg of aggregated) {
-    const qty = agg.quantityText ? `  —  ${agg.quantityText}` : '';
-    txt += `• ${agg.displayName}${qty}\n`;
+    const qty = agg.quantityText ? ` : ${agg.quantityText}` : '';
+    txt += `${ingredientTag(agg.key).emoji} ${agg.displayName}${qty}\n`;
   }
-  txt += `\n— Généré par OnMangeQuoiMaman?`;
+  txt += `\nPréparé avec OnMangeQuoiMaman?`;
   return txt;
 }
 
@@ -2397,11 +2597,11 @@ async function shareShoppingList(){
   const w = planningWeek;
   const txt = buildShoppingExportText(w);
   if (!txt) {
-    toast('Aucun ingrédient à partager pour cette semaine', { type: 'error' });
+    toast(weekRecipes(w).length && !pickedRecipes(w).length ? 'Choisis d\'abord tes plats' : 'Aucun ingrédient à partager pour cette semaine', { type: 'error' });
     return;
   }
   const label = weekLabel(w);
-  const title = `Liste de courses — ${label}`;
+  const title = `Liste de courses, ${label}`;
   // Try Web Share API first
   if (navigator.share) {
     try {
