@@ -858,7 +858,7 @@ body {
 .shopping-item-qty {
   display: block;
   font-size: var(--fs-micro); color: var(--brand-ink); font-weight: 800;
-  margin-top: 2px; letter-spacing: 0.01em;
+  line-height: 1.2; letter-spacing: 0.01em;
 }
 .shopping-item.checked .shopping-item-name { color: var(--label3); }
 .shopping-item.checked .shopping-item-qty { color: var(--label3); opacity: 0.6; }
@@ -872,18 +872,14 @@ body {
   margin-top: 6px;
 }
 .shopping-recipe-link {
-  background: var(--vert-soft);
-  border: none; cursor: pointer;
+  border: none; cursor: pointer;   /* couleurs : régime du plat, posées par app.js */
   font-family: var(--f); font-size: var(--fs-micro); font-weight: 700;
-  color: var(--vert);
   padding: 4px 8px; border-radius: 6px;
   white-space: nowrap;
   max-width: 220px; overflow: hidden; text-overflow: ellipsis;
   -webkit-tap-highlight-color: transparent;
 }
-.shopping-recipe-link:active {
-  background: rgba(34, 165, 90, 0.18);
-}
+.shopping-recipe-link:active { opacity: 0.7; }
 .shopping-item.checked .shopping-recipe-link {
   opacity: 0.55;
 }
@@ -906,8 +902,14 @@ body {
 .shopping-groups { padding: 4px 16px; }
 .shopping-group { margin-top: 14px; }
 .shopping-group + .shopping-group { margin-top: 28px; }
+.shopping-group { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; }
+.shopping-group .shopping-items { grid-column: 1 / -1; }
+.shopping-group-all {
+  border: none; background: var(--brand-soft); cursor: pointer; min-height: 36px; padding: 0 12px; border-radius: 18px;
+  font-family: var(--f); font-size: var(--fs-micro); font-weight: 800; color: var(--brand-ink); white-space: nowrap;
+}
 .shopping-group-head {
-  display: flex; align-items: center; gap: 14px; width: 100%;
+  display: flex; align-items: center; gap: 14px; min-width: 0;
   border: none; background: none; cursor: pointer; text-align: left;
   font-family: var(--f); color: var(--ink);
   padding: 6px 4px 12px;
@@ -2300,7 +2302,13 @@ button:active { scale: 0.93; transition-duration: 0.09s, 0.2s, 0.2s, 0.2s, 0.2s,
   margin-top: 10px; font-size: var(--fs-micro); font-weight: 700; line-height: 1.25; color: var(--ink);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.shopping-picto { width: 40px; height: 40px; font-size: 20px; transition: opacity 0.2s ease; }
+.shopping-item { padding-left: 8px; }
+.shopping-text { min-width: 0; }
+.shopping-recipe-link { max-width: 100%; }
+.shopping-lead {
+  flex: none; width: 74px; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center;
+}
+.shopping-picto { width: 32px; height: 32px; font-size: 16px; transition: opacity 0.2s ease; }
 .shopping-item.checked .shopping-picto { opacity: 0.45; }
 .shopping-bar {
   height: 6px; margin: 16px 16px 0; border-radius: 3px; overflow: hidden; background: var(--paper-3);

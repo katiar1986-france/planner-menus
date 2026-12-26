@@ -1949,6 +1949,7 @@ function buildCourses(dir){
   const content = document.getElementById('courses-content');
   if (!content) return;
   content.innerHTML = renderShoppingList();
+  syncRecipeButtons();
   movePill(content.querySelector('.shopping-toggle-btn.active'));
   // Scroll en haut
   const sc = document.getElementById('courses-scroll');
@@ -2143,13 +2144,14 @@ function detectUnit(raw){
   return null;
 }
 function parseIngredientLine(line){
-  line = (line || '').replace(/^[\s•\-\*]+/, '').trim()
+  const written = (line || '').replace(/^[\s•\-\*]+/, '').trim();
+  line = written
     // « cuillère à soupe », « c. à s. », « cuil à café »... : une seule écriture
     .replace(/(^|[\d\s])c(?:uill?[eè]res?|uill?)?\.?\s*[àa]\s*(soupe|caf[eé]|th[eé]|s|c)(?=[\s.]|$)\.?/i,
       (_, avant, u) => avant + (/^s/i.test(u) ? 'cas' : 'cac'));
   // Pattern : nombre + optional token unité + optional reste
   const m = line.match(/^(\d+(?:[.,]\d+)?(?:\s*\/\s*\d+(?:[.,]\d+)?)?)\s*([a-zà-ÿA-ZÀ-Ÿ\.]+)?\s+(.+)$/);
-  if (!m) return { qty: null, unit: '', name: stripPrepAdjectives(line), raw: line };
+  if (!m) return { qty: null, unit: '', name: stripPrepAdjectives(line), label: written, raw: line };
   let q;
   if (m[1].includes('/')) {
     const [a, b] = m[1].split('/').map(s => parseFloat(s.replace(',', '.')));
@@ -2175,9 +2177,10 @@ function parseIngredientLine(line){
   }
   // Strip leading article ("de", "d'", "des", etc.)
   rest = rest.replace(/^d['’]\s*/i, '').replace(/^(de|du|des|la|le|les)\s+/i, '').trim();
+  const label = rest;   // tel qu'écrit, pour l'affichage par recette
   // Nettoie les adjectifs de préparation ("râpées", "hachées", etc.)
   rest = stripPrepAdjectives(rest);
-  return { qty: q, unit, name: rest, raw: line };
+  return { qty: q, unit, name: rest, label, raw: line };
 }
 function normalizeIngredientName(name){
   return (name || '').toLowerCase().replace(/œ/g, 'oe')
@@ -2355,6 +2358,7 @@ function refreshShoppingBody(){
   if (!body) return;
   const from = pillRect(body.querySelector('.shopping-view-toggle'));
   body.innerHTML = shoppingBodyHTML(planningWeek);
+  syncRecipeButtons();
   movePill(body.querySelector('.shopping-toggle-btn.active'), from);
 }
 
@@ -2382,7 +2386,7 @@ function shoppingBodyHTML(w){
     return emptyHTML('🛒', 'Ta liste est vide', 'Touche les plats que tu vas cuisiner : leurs ingrédients arrivent ici.');
   }
   let html = `<div class="shopping-view-toggle" data-pill>
-    <button class="shopping-toggle-btn${shoppingView==='agg'?' active':''}" onclick="setShoppingView('agg')">${icon('shoppingBag',{size:14,stroke:1.8})}<span>Par ingrédient</span></button>
+    <button class="shopping-toggle-btn${shoppingView==='agg'?' active':''}" onclick="setShoppingView('agg')">${icon('shoppingBag',{size:14,stroke:1.8})}<span>Par ingrédients</span></button>
     <button class="shopping-toggle-btn${shoppingView==='recipe'?' active':''}" onclick="setShoppingView('recipe')">${icon('bookOpen',{size:14,stroke:1.8})}<span>Par recette</span></button>
   </div>`;
   const entries = [];
@@ -2424,10 +2428,12 @@ function renderShoppingRecipeView(items, checked){
         <span class="shopping-group-txt"><span class="shopping-group-title">${escHtml(r.titre)}</span>
         <span class="shopping-group-count">${lines.length ? `${lines.length} ingrédient${lines.length > 1 ? 's' : ''}` : 'Aucun ingrédient noté'}</span></span>
       </button>
+      ${lines.length ? `<button class="shopping-group-all" type="button" onclick="shoppingToggleRecipe(this)"></button>` : ''}
       ${lines.length ? `<div class="shopping-items">${lines.map(line => {
-        const keys = aggKeysForLine(line);
+        const keys = aggKeysForLine(line), { qty, unit, label } = parseIngredientLine(line);
         return shoppingItemHTML({
-          keys, name: line, onclick: 'shoppingToggleLine(this)',
+          keys, name: label.charAt(0).toUpperCase() + label.slice(1),
+          qty: qty == null ? '' : formatQtyUnit(qty, unit), onclick: 'shoppingToggleLine(this)',
           on: keys.length > 0 && keys.every(k => checked.has(k)),
         });
       }).join('')}</div>` : ''}
@@ -2436,10 +2442,35 @@ function renderShoppingRecipeView(items, checked){
   return html + `</div>`;
 }
 
-// Un article : picto, nom, coche.
-function shoppingItemHTML({ keys, name, on, onclick, extra }){
+// Bouton d'un plat : coche tous ses ingrédients, ou les décoche s'ils le sont
+// déjà tous. Son libellé suit l'état des lignes.
+function shoppingToggleRecipe(btn){
+  const items = [...btn.closest('.shopping-group').querySelectorAll('.shopping-item')];
+  const keys = items.flatMap(el => JSON.parse(el.dataset.keys));
+  const set = loadShoppingChecked(planningWeek), on = !keys.every(k => set.has(k));
+  keys.forEach(k => on ? set.add(k) : set.delete(k));
+  applyShoppingChecked(planningWeek, set);
+  buzz();
+}
+function syncRecipeButtons(){
+  const set = loadShoppingChecked(planningWeek);
+  document.querySelectorAll('.shopping-group-all').forEach(btn => {
+    const items = [...btn.closest('.shopping-group').querySelectorAll('.shopping-item')];
+    btn.textContent = items.every(el => JSON.parse(el.dataset.keys).every(k => set.has(k))) ? 'Tout décocher' : 'Tout cocher';
+  });
+}
+// Le même ingrédient peut être dans plusieurs plats : toutes ses lignes suivent.
+function syncShoppingItems(set){
+  document.querySelectorAll('#courses-content .shopping-item').forEach(el => {
+    const keys = JSON.parse(el.dataset.keys);
+    if (keys.length) el.classList.toggle('checked', keys.every(k => set.has(k)));
+  });
+}
+
+// Un article : quantité au-dessus du picto, nom, coche.
+function shoppingItemHTML({ keys, name, qty, on, onclick, extra }){
   return `<div class="shopping-item${on?' checked':''}" data-keys="${escAttr(JSON.stringify(keys))}" onclick="${onclick}">
-    ${ingredientDot(keys[0])}
+    <div class="shopping-lead">${qty ? `<span class="shopping-item-qty">${escHtml(qty)}</span>` : ''}${ingredientDot(keys[0])}</div>
     <div class="shopping-text"><span class="shopping-item-name">${escHtml(name)}</span>${extra || ''}</div>
     <div class="shopping-check">${icon('check',{size:13,stroke:2.6})}</div>
   </div>`;
@@ -2452,13 +2483,14 @@ function ingredientDot(key){
 function renderShoppingAggView(aggregated, checked){
   let html = `<div class="shopping-groups"><div class="shopping-items" style="margin-top:6px">`;
   aggregated.forEach((agg, idx) => {
-    const recipesHTML = agg.recettes.map(r =>
-      `<button class="shopping-recipe-link" onclick="event.stopPropagation(); openSheet('${r.id}')">${escHtml(r.titre)}</button>`
-    ).join('');
+    // Nom du plat à la couleur de son régime (végé, viande, poisson...)
+    const recipesHTML = agg.recettes.map(r => {
+      const t = regimeTag(((all || []).find(x => x.id === r.id) || {}).regime) || tag('', '', 'gris');
+      return `<button class="shopping-recipe-link" style="background:${t.soft};color:${t.ink}" onclick="event.stopPropagation(); openSheet('${r.id}')">${escHtml(r.titre)}</button>`;
+    }).join('');
     html += shoppingItemHTML({
       keys: [agg.key], name: agg.displayName, on: checked.has(agg.key), onclick: `shoppingToggleAgg(this, ${idx})`,
-      extra: `${agg.quantityText ? `<span class="shopping-item-qty">${escHtml(agg.quantityText)}</span>` : ''}
-        <div class="shopping-recipes">${recipesHTML}</div>`,
+      qty: agg.quantityText, extra: `<div class="shopping-recipes">${recipesHTML}</div>`,
     });
   });
   html += `</div></div>`;
@@ -2480,6 +2512,7 @@ function shoppingToggleLine(el){
     el.classList.add('checked');
   }
   saveShoppingChecked(w, checked);
+  syncShoppingItems(checked);
   buzz();
   updateShoppingMetaStat(el);
 }
@@ -2520,6 +2553,7 @@ function shoppingStatText(p){
 
 function updateShoppingMetaStat(from){
   const p = shoppingProgress(planningWeek, loadShoppingChecked(planningWeek));
+  syncRecipeButtons();
   const stat = document.querySelector('.shopping-meta-stat');
   if (stat) stat.textContent = shoppingStatText(p);
   const bar = document.querySelector('.shopping-bar');
