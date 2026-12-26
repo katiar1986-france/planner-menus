@@ -2308,7 +2308,11 @@ button:active { scale: 0.93; transition-duration: 0.09s, 0.2s, 0.2s, 0.2s, 0.2s,
 .shopping-lead {
   flex: none; width: 74px; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center;
 }
-.shopping-picto { width: 32px; height: 32px; font-size: 16px; transition: opacity 0.2s ease; }
+/* Quantité et nom partagent la même première ligne ; le picto passe dessous */
+.shopping-lead:has(.shopping-item-qty), .shopping-lead:has(.shopping-item-qty) + .shopping-text { align-self: flex-start; }
+.shopping-lead .shopping-item-qty { line-height: 20px; }
+.shopping-lead + .shopping-text { line-height: 20px; }
+.shopping-picto { width: 24px; height: 24px; font-size: 13px; transition: opacity 0.2s ease; }
 .shopping-item.checked .shopping-picto { opacity: 0.45; }
 .shopping-bar {
   height: 6px; margin: 16px 16px 0; border-radius: 3px; overflow: hidden; background: var(--paper-3);
