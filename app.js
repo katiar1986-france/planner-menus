@@ -1263,6 +1263,7 @@ function openSheet(id){
     </div>
     ${r.ingredients?`<div class="sheet-section fiche-ingredients"><div class="sheet-section-label">Ingrédients</div><ul class="sheet-section-text">${ingredientsDe(r).map(l => `<li${/:$/.test(l) ? ' class="groupe"' : ''}>${escHtml(l)}</li>`).join('')}</ul></div>`:''}
     ${r.recette_ecrite?`<div class="sheet-section fiche-etapes"><div class="sheet-section-label">Recette</div><ol class="sheet-section-text">${etapesDe(r).map(e => `<li>${escHtml(e)}</li>`).join('')}</ol></div>`:''}
+    ${ustensilesHTML(r)}
     <div class="sheet-section fiche-saisons">
       <div class="sheet-section-label">Saisons</div>
       <div class="sheet-pill-row">

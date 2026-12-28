@@ -132,7 +132,7 @@
 .fiche-plus { display: contents; }
 .fiche-head .round-btn { order: 1; width: auto; height: 48px; margin: 0; padding: 0 22px 0 18px; border: none; border-radius: 24px; gap: 8px; display: inline-flex; background: var(--paper-3); font: 800 var(--fs-body)/1 var(--f); color: var(--ink); }
 .fiche-head .round-btn::after { content: 'Partager'; }
-#sheet-body > .sheet-section { padding: 0; border: none; }
+#sheet-body > .sheet-section { grid-column: 2; padding: 0; border: none; }
 #sheet-body > .fiche-ingredients { grid-column: 1; grid-row: 2 / span 2; background: var(--paper); border-radius: 24px; padding: 24px; }
 #sheet-body > .fiche-etapes, #sheet-body > .fiche-semaines { grid-column: 2; }
 #sheet-body:not(:has(> .fiche-ingredients)) > .fiche-etapes { grid-column: 1 / -1; }

@@ -17,6 +17,7 @@ sw.js           Copie locale de l'appli : ouverture sans réseau, installation
 site/, api/     Pages publiques rendues par le serveur (voir plus bas)
 motion.js       Mouvement et retours : animations, messages (toast), dialogues (ask), attente
 acces.js        Version publique / admin : session, écritures, données locales
+ustensiles.js   Liens affiliés vers les ustensiles (désactivés par défaut)
 app.js          Toute la logique (Supabase, rendu, parseur, suggestions)
 manifest.json   PWA (icônes, theme_color, standalone)
 vercel.json     Headers de sécurité (CSP, nosniff, frame-deny…)
@@ -88,6 +89,10 @@ Les scripts utilitaires qui écrivent en base ont besoin d'un jeton admin.
 
 - **Saisons** : 13 semaines pile chacune — Hiver 1-13, Printemps 14-26,
   Été 27-39, Automne 40-52 (`saison(w)` dans app.js)
+- **Ustensiles** : la fiche peut proposer les ustensiles cités dans les étapes,
+  en liens affiliés Amazon. Tout est dans `ustensiles.js`, désactivé
+  (`USTENSILES_ACTIF = false`) ; la marche à suivre pour activer est en tête
+  du fichier. La mention « Publicité · liens affiliés » reste visible
 - **Calendrier des menus** : 52 menus calés sur les fêtes (`menuWeek(d)`).
   Menu 52 = semaine du 25 décembre, menu 1 = semaine du 1er janvier, tous
   les ans. Le numéro peut donc avoir une semaine d'avance sur le calendrier
