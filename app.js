@@ -230,7 +230,7 @@ const INGREDIENTS = [
   ['🦐','brique', 'crevette'],
   ['🦀','brique', 'crabe'],
   ['🥩','rouge',  'viande|boeuf|veau|agneau|porc|gigot|jarret|paupiette|filet mignon|carpaccio|macreuse|paleron|roti'],
-  ['🥔','jaune',  'pommes? de terre|pdt|pommes? (duchesse|dauphine)|roostie|bintje|charlotte|grenaille'],
+  ['🥔','jaune',  'pommes? de terre|pdt|pommes? (duchesse|dauphine)|roostie|rosti|bintje|charlotte|grenaille'],
   ['🍠','brique', 'patates? douce'],
   ['🌽','jaune',  'mai|polenta'],
   ['🍝','jaune',  'pate|penne|spaghetti|tagliatelle|farfalle|fusilli|rigatoni|macaroni|coquillette|torsette|lasagne|gnocchi|crozet'],
@@ -254,13 +254,13 @@ const INGREDIENTS = [
   ['🎃','orange', 'courge|butternut|potimarron|potiron|patisson'],
   ['🫛','vert',   'petits? poi|pois gourmand|mange tout|feve|haricots? vert'],
   ['🫘','brique', 'pois chiche|lentille|haricot|flageolet|tofu'],
-  ['🥬','vert',   'chou|epinard|poireau|salade|laitue|roquette|endive|blette|mache|sucrine|pousse|pak choi|celeri|asperge|artichaut|cardon|navet|panai|rutabaga|topinambour|legume|macedoine|ratatouille'],
+  ['🥬','vert',   'chou|epinard|poireau|salade|laitue|roquette|endive|blette|mache|sucrine|pousse|pak choi|celeri|asperge|artichaut|cardon|navet|panai|rutabaga|topinambour|legume|macedoine|ratatouille|poelee asiatique'],
   ['🍋','jaune',  'citron'],
   ['🍊','orange', 'orange|oranger|pamplemousse'],
   ['🥭','orange', 'mangue'],
   ['🍍','jaune',  'anana'],
   ['🍑','orange', 'abricot|nectarine|peche'],
-  ['🍇','violet', 'raisin|figue'],
+  ['🍇','violet', 'raisin|figue|pruneau'],
   ['🍓','rouge',  'fraise|framboise|cranberrie'],
   ['🍈','vert',   'melon'],
   ['🍎','rouge',  'pomme'],
@@ -2102,10 +2102,10 @@ function parseIngredients(text){
 // haché, émincé, coupé en cubes/dés, fondu, cuit, écrasé, etc.
 // Sauf quand l'adjectif désigne le produit lui-même : des tomates pelées ne
 // s'achètent pas au même rayon que des tomates.
-const PRODUIT_PREPARE = /^(?:tomates? pel|viandes? hach|fromages? (?:r[âa]p|fondu)|(?:gruy[èe]re|emmental|cheddar|comt[ée]) r[âa]p|sarrasin grill)/i;
+const PRODUIT_PREPARE = /^(?:tomates? pel|poivrons? marin|(?:viande|b(?:œ|oe)uf)s? hach|fromages? (?:r[âa]p|fondu)|(?:gruy[èe]re|emmental) r[âa]p|sarrasin grill)/i;
 function stripPrepAdjectives(name){
   if (!name || PRODUIT_PREPARE.test(name.trim())) return name;
-  const adj = /\s+(?:r[âa]pp?[ée]e?s?|hach[ée]e?s?|[ée]minc[ée]e?s?|d[ée]?coup[ée]e?s?|fondu[se]?s?|cuit[se]?s?|[ée]cras[ée]e?s?|m[ée]lang[ée]e?s?|marin[ée]e?s?|frit[se]?s?|grill[ée]e?s?|r[ôo]ti[se]?s?|pel[ée]e?s?|tranch[ée]e?s?|effeuill[ée]e?s?|en\s+(?:cubes?|d[ée]s|lamelles?|rondelles?|tranches?|morceaux|julienne|brunoise))\b/gi;
+  const adj = /\s+(?:r[âa]pp?[ée]e?s?|hach[ée]e?s?|[ée]minc[ée]e?s?|d[ée]?coup[ée]e?s?|fondu[se]?s?|cuit[se]?s?|[ée]cras[ée]e?s?|m[ée]lang[ée]e?s?|marin[ée]e?s?|frit[se]?s?|grill[ée]e?s?|r[ôo]ti[se]?s?|pel[ée]e?s?|tranch[ée]e?s?|effeuill[ée]e?s?|en\s+(?:cubes?|d[ée]s|lamelles?|rondelles?|tranches?|morceaux|julienne|brunoise))(?![a-zà-ÿ])/gi;
   return name.replace(adj, '').replace(/\s+/g, ' ').trim();
 }
 
@@ -2202,7 +2202,7 @@ function normalizeIngredientName(name){
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9 ]/g, ' ')
     .split(/\s+/).filter(Boolean);
-  return mots.map((m, i) => i < mots.length - 1 && INVARIABLES.has(m) ? m : m.replace(/s$/, '').replace(/^choux$/, 'chou')).join(' ');
+  return mots.map((m, i) => i < mots.length - 1 && INVARIABLES.has(m) ? m : m.replace(/s$/, '').replace(/^choux$/, 'chou').replace(/eaux$/, 'eau')).join(' ');
 }
 // Un même article écrit de plusieurs façons : nom retenu, puis variantes.
 // C'est ici qu'on ajoute un synonyme quand un doublon apparaît dans la liste.
@@ -2212,6 +2212,8 @@ const SYNONYMES = new Map(Object.entries({
   'lait de coco': ['crème de coco', 'lait coco'],
   'gruyère râpé': ['fromage râpé', 'râpé', 'rappé', 'emmental râpé'],
   'mozzarella': ['mozza', 'mozzarella di bufala'],
+  'boursin': ['boursin cuisine'],
+  'viande hachée': ['bœuf haché'],
   'chèvre frais': ['fromage de chèvre frais', 'fromage de chèvre'],
   'parmesan': ['copeaux de parmesan'],
   'oignon': ['oignon jaune'],
