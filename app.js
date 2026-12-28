@@ -157,6 +157,7 @@ const AVIS = {
   '🤢 A remplacer':       tag('🤢','À remplacer','gris'),
 };
 const PAS_TESTE = tag('🆕','Pas testé','gris');
+const MA_RECETTE = tag('📱','Ma recette','orange');   // ajoutée par l'utilisateur, sur son téléphone
 function avisTag(a){ return AVIS[a] || null; }
 
 // Origine d'un plat (colonne « cuisine » en base).
@@ -606,7 +607,8 @@ function dishHTML(r, cls){
   if (!u) return `<div class="dish ${cls||''}">${emo}</div>`;
   return `<div class="dish ${cls||''}"><img ${photoAttrs(u, PHOTO_THUMB, cls==='dish-ban')} alt="" onerror="photoRetry(this)||this.remove()">${emo}</div>`;
 }
-let all=[], selectedWeek=null;
+// base : les recettes telles qu'en base · all : celles qu'on affiche (composer())
+let base=[], all=[], selectedWeek=null;
 
 // ── État "recette terminée" (persistance locale, multi-device viendra plus tard)
 const DONE_KEY='planner-menus-done-v1';
@@ -694,26 +696,22 @@ async function setSemaines(changes){
   apply(changes);
   writes++;
   try {
-    const res = await Promise.all(changes.map(c => fetch(`${SB}/rest/v1/recettes?id=eq.${c.id}`, {
-      method: 'PATCH',
-      headers: {
-        'apikey': KEY,
-        'Authorization': `Bearer ${KEY}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ semaines: c.semaines })
-    })));
-    const ko = res.find(r => !r.ok);
-    if (ko) throw new Error(`DB ${ko.status}`);
+    if (estAdmin()) await Promise.all(changes.map(c => ecrireEnBase('PATCH', c.id, { semaines: c.semaines })));
+    else await ecrireSemainesLocales(changes);
   } catch (e) {
     apply(before);
     throw e;
   }
   return before;
 }
+// Enregistre une recette là où elle vit : en base (admin) ou sur le téléphone.
+// id null = création. Retourne la recette enregistrée.
+function ecrireRecette(method, id, champs){
+  return (estAdmin() ? ecrireEnBase : ecrireRecetteLocale)(method, id, champs);
+}
 function saveErrorToast(e, what){
   console.error(what, e);
-  toast(`${what}. Vérifie ta connexion et réessaie.`, { type: 'error' });
+  toast(`${what}. ${e.conseil || 'Vérifie ta connexion et réessaie.'}`, { type: 'error' });
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -876,12 +874,15 @@ function bindWeekSwipe(){
 let loaded = false;   // les recettes sont arrivées : on peut dessiner les écrans
 
 async function init(){
+  syncAcces();
+  bindEntreeAdmin();
   loadDone();
   migrateShopping();
   bindSheetSwipe();
   bindPhotoDragOnce();
   bindWeekSwipe();
   document.querySelectorAll('[data-pill] .active, [data-pill] .on').forEach(b => movePill(b));
+  await chargerPerso();
   await loadRecipes();
 }
 
@@ -893,14 +894,14 @@ function readCache(){
   try { const l = JSON.parse(localStorage.getItem(CACHE_KEY)); return Array.isArray(l) && l.length ? l : null; } catch { return null; }
 }
 function saveCache(){
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify(all)); } catch {}   // quota plein : on s'en passe
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(base)); } catch {}   // quota plein : on s'en passe
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && loaded) saveCache(); });
 
 async function loadRecipes(){
   document.querySelectorAll('.load-error').forEach(el => el.remove());
   const cached = loaded ? null : readCache();
-  if (cached) { all = cached; showRecipes(); }
+  if (cached) { base = cached; all = composer(); showRecipes(); }
   else document.querySelectorAll('.skel').forEach(el => { el.style.display = ''; });
   try {
     let fresh, before;
@@ -913,8 +914,9 @@ async function loadRecipes(){
       if (!res.ok) throw new Error(`DB ${res.status}`);
       fresh = await res.json();
     } while (before !== writes);
-    const changed = !loaded || JSON.stringify(fresh) !== JSON.stringify(all);
-    all = fresh;
+    const changed = !loaded || JSON.stringify(fresh) !== JSON.stringify(base);
+    base = fresh;
+    all = composer();
     if (!loaded) showRecipes();
     else if (changed) { refreshViews(); renderCatBubbles(); }
     saveCache();
@@ -967,7 +969,7 @@ function bannerHTML(r, w, j, canTonight){
   return `<div class="ban${done?' done':''}" data-key="${r.id}" style="--ban:${t.c};--ban-on:${t.on}" onclick="openSheet('${r.id}')">
     ${dishHTML(r,'dish-ban')}
     <div class="ban-actions">
-      <button class="ban-btn" aria-label="Remplacer cette recette" onclick="openSwapSheet(event,'${r.id}',${w})">${icon('arrowsSwap',{size:16,stroke:2})}</button>
+      <button class="ban-btn si-ajout" aria-label="Remplacer cette recette" onclick="openSwapSheet(event,'${r.id}',${w})">${icon('arrowsSwap',{size:16,stroke:2})}</button>
       <button class="ban-btn ban-check${done?' checked':''}" aria-label="${done?'Décocher':'Marquer comme fait'}" onclick="toggleDone(event,'${r.id}',${w})">${icon('check',{size:16,stroke:2.6})}</button>
     </div>
     <div class="ban-txt">
@@ -1056,7 +1058,7 @@ function buildSemaines(enter){
 
   // ── LISTE recettes ─────────────────────────────────────────
   if(!items.length){
-    html+=emptyHTML('🍽️','Rien au menu','Aucune recette planifiée pour cette semaine.','Voir des idées',`openSuggestions(${w})`);
+    html+=emptyHTML('🍽️','Rien au menu','Aucune recette planifiée pour cette semaine.',peutAjouter() && 'Voir des idées',`openSuggestions(${w})`);
   } else {
     html+=`<div class="recipes-list">`;
     items.forEach((r,j)=>{ html+=bannerHTML(r, w, j, j===0 && w===cur); });
@@ -1395,11 +1397,11 @@ function openSheet(id){
         ${slidesHTML}
       </div>
       ${dotsHTML}
-      <button class="sheet-modify-btn" type="button" onclick="openRecipeForm('${r.id}')">
+      ${peutModifier(r) ? `<button class="sheet-modify-btn" type="button" onclick="openRecipeForm('${r.id}')">
         ${icon('pencil',{size:13,stroke:2})}<span>Modifier</span>
       </button>
       <button class="sheet-photo-change" id="photo-edit-btn" type="button" aria-label="Ajouter une photo">${icon('camera',{size:16,stroke:1.8})}</button>
-      <input type="file" id="photo-input" accept="image/*" hidden>
+      <input type="file" id="photo-input" accept="image/*" hidden>` : ''}
       <button class="sheet-close" onclick="closeSheet()" aria-label="Fermer">${icon('xMark',{size:16,stroke:2.4})}</button>
     </div>
     <div class="fiche-head">
@@ -1408,12 +1410,13 @@ function openSheet(id){
         ${stat('Type', [tone])}
         ${stat('Régime', [regimeTag(r.regime) || tag('🏷️','Non précisé','gris')])}
         ${stat('Saison', saisonTags(r.saison))}
-        ${stat('Avis', [avisTag(r.avis) || PAS_TESTE])}
+        ${avisTag(r.avis) || peutModifier(r) ? stat('Avis', [avisTag(r.avis) || PAS_TESTE]) : ''}
       </div>
       <div class="sheet-pill-row">
         ${tagPill(tone)}
         ${tagPill(regimeTag(r.regime))}
         ${tagPill(origineTag(r.cuisine))}
+        ${estPerso(r) ? tagPill(MA_RECETTE) : ''}
       </div>
     </div>
     ${r.ingredients?`<div class="sheet-section"><div class="sheet-section-label">Ingrédients</div><div class="sheet-section-text">${escHtml(r.ingredients)}</div></div>`:''}
@@ -1527,6 +1530,8 @@ async function compressImage(file, maxDim = 1600, quality = 0.82){
 }
 
 async function uploadPhotoOnly(file, recetteId){
+  if (!estAdmin()) return photoLocale(file);
+  const acces = await jeton();
   file = await compressImage(file);
   const rawExt=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
   const ext=['jpg','jpeg','png','webp','gif','avif'].includes(rawExt)?(rawExt==='jpeg'?'jpg':rawExt):'jpg';
@@ -1536,7 +1541,7 @@ async function uploadPhotoOnly(file, recetteId){
     method: 'POST',
     headers: {
       'apikey': KEY,
-      'Authorization': `Bearer ${KEY}`,
+      'Authorization': `Bearer ${acces}`,
       'Content-Type': file.type || `image/${ext==='jpg'?'jpeg':ext}`,
       'x-upsert': 'true',
       'Cache-Control': 'max-age=31536000'  // chemin unique par photo : jamais modifiée
@@ -1557,23 +1562,9 @@ async function uploadAndAppendPhoto(file, recetteId, currentPhotos){
   const newPhotos = [...currentPhotos, publicUrl];
   const payload = { photos: newPhotos, photo_url: newPhotos[0] };
   writes++;
-  const patchRes = await fetch(`${SB}/rest/v1/recettes?id=eq.${recetteId}`, {
-    method: 'PATCH',
-    headers: {
-      'apikey': KEY,
-      'Authorization': `Bearer ${KEY}`,
-      'Content-Type': 'application/json',
-      'Prefer': 'return=representation'
-    },
-    body: JSON.stringify(payload)
-  });
-  if(!patchRes.ok){
-    const txt = await patchRes.text().catch(()=>'');
-    throw new Error(`DB ${patchRes.status}: ${txt}`);
-  }
-  const updated = (await patchRes.json())[0];
+  const updated = await ecrireRecette('PATCH', recetteId, payload);
   const idx = all.findIndex(x => String(x.id) === String(recetteId));
-  if (idx >= 0 && updated) all[idx] = updated;
+  if (idx >= 0) all[idx] = updated;
   return publicUrl;
 }
 
@@ -2023,6 +2014,7 @@ let planningWeek = null;
 let suggestionsCache = {}; // { weekNum: [recetteId, ...] } pour stabiliser le shuffle
 
 function goPlanningTab(name){
+  if (name === 'stats' && !estAdmin()) return;
   const order = ['annee', 'suggest', 'stats'];
   const dir = Math.sign(order.indexOf(name) - order.indexOf(currentPlanningTab));
   currentPlanningTab = name;
@@ -2988,7 +2980,7 @@ function buildWeekSheetHTML(w){
     </div>`;
 
   if (!items.length) {
-    html += emptyHTML('🍽️', 'Rien au menu', 'Aucune recette planifiée pour cette semaine.', 'Voir des idées', `closeSheet();openSuggestions(${w})`);
+    html += emptyHTML('🍽️', 'Rien au menu', 'Aucune recette planifiée pour cette semaine.', peutAjouter() && 'Voir des idées', `closeSheet();openSuggestions(${w})`);
   } else {
     html += `<div class="recipes-list">`;
     items.forEach((r, j) => { html += bannerHTML(r, w, j, false); });
@@ -3344,11 +3336,7 @@ async function deleteRecipe(recetteId){
   const done = setBusy(document.getElementById('form-delete-btn'));
   writes++;
   try {
-    const res = await fetch(`${SB}/rest/v1/recettes?id=eq.${recetteId}`, {
-      method: 'DELETE',
-      headers: { 'apikey': KEY, 'Authorization': `Bearer ${KEY}` }
-    });
-    if (!res.ok) throw new Error(`${res.status}: ${await res.text().catch(() => '')}`);
+    await ecrireRecette('DELETE', recetteId);
     const idx = all.findIndex(x => String(x.id) === String(recetteId));
     if (idx >= 0) all.splice(idx, 1);
     // Fermeture nette : on vide la pile pour éviter de retomber sur une frame
@@ -3476,6 +3464,7 @@ function buildRecipeFormHTML(r){
       <button type="button" class="form-save" id="form-save-btn" onclick="saveRecipe('${titreId}')">Enregistrer</button>
     </div>
     <div class="form-body">
+      ${estAdmin() ? '' : '<p class="form-local">📱 Ta recette reste sur ce téléphone. Personne d\'autre ne la voit.</p>'}
       <div class="form-section">
         <label class="form-label">Photos <span class="form-hint">jusqu'à 10, la première est l'image de couverture</span></label>
         ${formPhotosHTML(d, isNew)}
@@ -3610,43 +3599,12 @@ async function saveRecipe(recetteId){
   writes++;
 
   try {
-    let savedId = recetteId;
-    if (recetteId) {
-      // PATCH
-      const res = await fetch(`${SB}/rest/v1/recettes?id=eq.${recetteId}`, {
-        method: 'PATCH',
-        headers: {
-          'apikey': KEY,
-          'Authorization': `Bearer ${KEY}`,
-          'Content-Type': 'application/json',
-          'Prefer': 'return=representation'
-        },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) throw new Error(`${res.status}: ${await res.text().catch(() => '')}`);
-      const updated = (await res.json())[0];
-      const idx = all.findIndex(x => String(x.id) === String(recetteId));
-      if (idx >= 0) all[idx] = updated;
-    } else {
-      // POST
-      const res = await fetch(`${SB}/rest/v1/recettes`, {
-        method: 'POST',
-        headers: {
-          'apikey': KEY,
-          'Authorization': `Bearer ${KEY}`,
-          'Content-Type': 'application/json',
-          'Prefer': 'return=representation'
-        },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) throw new Error(`${res.status}: ${await res.text().catch(() => '')}`);
-      const created = (await res.json())[0];
-      all.push(created);
-      savedId = created.id;
-    }
+    const saved = await ecrireRecette(recetteId ? 'PATCH' : 'POST', recetteId, payload);
+    const idx = all.findIndex(x => String(x.id) === String(saved.id));
+    if (idx >= 0) all[idx] = saved; else all.push(saved);
     refreshViews();
-    openSheet(savedId);
-    toast(recetteId ? 'Recette enregistrée' : 'Recette ajoutée au catalogue');
+    openSheet(saved.id);
+    toast(recetteId ? 'Recette enregistrée' : estAdmin() ? 'Recette ajoutée au catalogue' : 'Recette ajoutée sur ce téléphone');
   } catch (e) {
     done();
     saveErrorToast(e, 'Recette non enregistrée');

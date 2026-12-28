@@ -10,6 +10,7 @@ Planificateur de menus hebdomadaires familial — PWA installable (iOS / Android
 index.html      Structure des 5 écrans + éléments partagés (sheet, overlay, nav)
 styles.css      Tout le style (design system + composants)
 motion.js       Mouvement et retours : animations, messages (toast), dialogues (ask), attente
+acces.js        Version publique / admin : session, écritures, données locales
 app.js          Toute la logique (Supabase, rendu, parseur, suggestions)
 manifest.json   PWA (icônes, theme_color, standalone)
 vercel.json     Headers de sécurité (CSP, nosniff, frame-deny…)
@@ -39,11 +40,25 @@ des conteneurs (`#semaines-content`, `#planning-content`, …).
 - La clé `sb_publishable_…` dans `app.js` est la clé **anon publique** Supabase
   (conçue pour être exposée côté client).
 
-⚠️ **Sécurité — état actuel** : les RLS autorisent l'anon en
-SELECT/INSERT/UPDATE/DELETE. Toute personne qui a l'URL peut donc modifier
-les données. Acceptable pour un usage familial avec URL non diffusée, mais
-**avant d'ouvrir l'app à d'autres foyers ou d'ajouter un espace admin, il
-faudra passer sur Supabase Auth** (magic link) et restreindre les RLS.
+### Version publique et version admin
+
+Une seule appli, une seule adresse. Tout se décide dans `acces.js` :
+
+- **Public** (par défaut) : recettes de la base en lecture seule, sans stats, sans
+  les plats « À remplacer » ni les avis tièdes. Les recettes et changements de
+  semaine de l'utilisateur restent sur son téléphone (IndexedDB
+  `planner-menus-perso`). `PERSO_ACTIF = false` retire cette possibilité.
+- **Admin** : appui long sur le logo, puis e-mail et mot de passe (Supabase
+  Auth). Les modifications partent en base et valent pour tout le monde.
+
+Toute écriture passe par `ecrireRecette()` ou `setSemaines()`, qui choisissent
+entre la base et le téléphone. Un élément réservé porte la classe `si-admin` ou
+`si-ajout`.
+
+La protection est dans la base, pas dans l'écran : `supabase/securite.sql`
+n'autorise l'écriture (recettes et photos) qu'aux comptes de `prive.admins`.
+À exécuter une fois dans Supabase, avec l'e-mail du compte admin.
+Les scripts utilitaires qui écrivent en base ont besoin d'un jeton admin.
 
 ## Conventions
 
@@ -123,7 +138,5 @@ En local : `python3 -m http.server` puis ouvrir `localhost:8000`.
 - [ ] Partage sur les réseaux sociaux (Open Graph + boutons)
 
 ### Prérequis technique transverse
-- [ ] **Supabase Auth** (magic link) + restriction des RLS :
-      indispensable avant commentaires/admin/multi-foyers. Le "backoffice"
-      peut être un simple mode admin dans la PWA elle-même (bouton visible
-      uniquement une fois connectée en admin), pas forcément une app séparée.
+- [ ] Comptes utilisateurs (Supabase Auth) : indispensable avant
+      commentaires et multi-foyers. Le mode admin, lui, existe déjà.
