@@ -1,9 +1,9 @@
 // ══════════════════════════════════════════════════════════════════════════
-// AGENDA : /agenda.ics?heure=19:00&j=<date>~<id>&j=…
-// Les dîners choisis dans l'appli (diners.js), au format des agendas (iCalendar,
+// AGENDA : /agenda.ics?midi=12:30&soir=19:00&j=<date>-<moment>~<id>&j=…
+// Les repas choisis dans l'appli (repas.js), au format des agendas (iCalendar,
 // RFC 5545). Rien n'est gardé : tout est dans l'adresse.
-//   j = 2027-01-04~1a2b3c4d      une recette de la base
-//   j = 2027-01-04~~Mon gratin   une recette de l'utilisateur, par son titre
+//   j = 2027-01-04-soir~1a2b3c4d      une recette de la base
+//   j = 2027-01-06-midi~~Mon gratin   une recette de l'utilisateur, par son titre
 // ══════════════════════════════════════════════════════════════════════════
 const D = require('../donnees.js');
 
@@ -22,21 +22,23 @@ function plier(ligne){
 }
 
 function agenda(query, toutes){
-  const [, h, m] = String(query.heure || '').match(/^([01]\d|2[0-3]):([0-5]\d)$/) || [, '19', '00'];
+  const heure = (v, defaut) => (String(v || '').match(/^([01]\d|2[0-3]):([0-5]\d)$/) || [, ...defaut]).slice(1);
+  const heures = { midi: heure(query.midi, ['12', '30']), soir: heure(query.soir, ['19', '00']) };
   const vus = new Set(), evenements = [];
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
   for (const j of [].concat(query.j || []).slice(0, 14)) {
-    const [, date, id, libre] = String(j).match(/^(\d{4}-\d\d-\d\d)~(?:([^~]{8})|~(.+))$/s) || [];
-    if (!date || vus.has(date) || new Date(`${date}T12:00:00Z`).toJSON()?.slice(0, 10) !== date) continue;
+    const [, date, moment, id, libre] = String(j).match(/^(\d{4}-\d\d-\d\d)-(midi|soir)~(?:([^~]{8})|~(.+))$/s) || [];
+    if (!date || vus.has(date + moment) || new Date(`${date}T12:00:00Z`).toJSON()?.slice(0, 10) !== date) continue;
     const r = id && toutes.find(x => String(x.id).startsWith(id));
     const titre = r ? r.titre.trim() : titreLibre(libre || '');
     if (!titre) continue;
-    vus.add(date);
+    vus.add(date + moment);
     const url = r && D.SITE + D.cheminRecette(r), jour = date.replace(/-/g, '');
+    const [h, m] = heures[moment];
     // Heure sans fuseau : 19 h reste 19 h partout. Fin à 23 h 59 au plus tard.
     const fin = h === '23' ? '2359' : `${String(+h + 1).padStart(2, '0')}${m}`;
     evenements.push('BEGIN:VEVENT',
-      `UID:diner-${date}@onmangequoimaman`,   // le même soir ajouté deux fois est mis à jour
+      `UID:${moment}-${date}@onmangequoimaman`,   // le même repas ajouté deux fois est mis à jour
       `DTSTAMP:${stamp}`, `DTSTART:${jour}T${h}${m}00`, `DTEND:${jour}T${fin}00`,
       `SUMMARY:${texteIcs(`🍽️ ${titre}`)}`,
       ...(url ? [`DESCRIPTION:${texteIcs(`La recette : ${url}`)}`, `URL:${url}`] : []),
@@ -44,7 +46,7 @@ function agenda(query, toutes){
       'END:VEVENT');
   }
   if (!evenements.length) return null;
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//OnMangeQuoiMaman//Diners//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...evenements, 'END:VCALENDAR']
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//OnMangeQuoiMaman//Repas//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...evenements, 'END:VCALENDAR']
     .map(plier).join('\r\n') + '\r\n';
 }
 

@@ -12,7 +12,7 @@ styles.css      Tout le style (design system + composants)
 grand-ecran.css Mise en page tablette et ordinateur, à partir de 760 px
 donnees.js      Tables et rendus partagés par l'appli et les pages publiques
 banniere.js     Bannière d'accueil : à quoi sert l'appli (textes dans index.html)
-diners.js       Mes dîners : un plat par soir, pour l'agenda et le frigo
+repas.js        Ma semaine : un plat par repas, pour l'agenda et le frigo
 frigo.css       Page A4 du menu à imprimer (chargée pour l'impression seulement)
 qrcode.js       QR code (qrcode-generator 2.0.4, licence MIT, copie telle quelle)
 visiteurs.js    Partage d'une recette, proposition d'installer l'appli
@@ -67,11 +67,12 @@ seul fichier lié à Vercel.
 - La clé `sb_publishable_…` dans `donnees.js` est la clé **anon publique** Supabase
   (conçue pour être exposée côté client).
 
-### Mes dîners : agenda et menu du frigo
+### Ma semaine : agenda et menu du frigo
 
-Un menu n'a pas de jours. `diners.js` propose un plat par soir (grandes tablées
-le week-end, pas deux plats du même type de suite), l'utilisateur ajuste, et son
-choix reste sur son appareil (`diners-<date du lundi>` en `localStorage`).
+Un menu n'a pas de jours. `repas.js` propose un plat par soir, le plat « Midi
+des enfants » le mercredi midi et la « Grande tablée » le dimanche midi.
+L'utilisateur ajuste, ajoute ou retire des midis ; son choix reste sur son
+appareil (`repas-<date du lundi>` en `localStorage`).
 
 - Agenda : `/agenda.ics`, rendu par `site/agenda.js` à partir de l'adresse seule,
   car un iPhone refuse un calendrier fabriqué dans la page. Le titre d'une

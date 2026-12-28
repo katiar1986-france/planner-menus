@@ -877,8 +877,8 @@ function buildSemaines(enter){
     </div>
     <div class="wk-sec" id="wk-sec"></div>
     <div class="wk-outils" id="wk-outils">
-      <button type="button" onclick="openDiners(selectedWeek,'agenda')">${icon('calendar',{size:17,stroke:2})}Dans mon agenda</button>
-      <button type="button" onclick="openDiners(selectedWeek,'frigo')">${icon('printer',{size:17,stroke:2})}Imprimer</button>
+      <button type="button" onclick="openMaSemaine(selectedWeek,'agenda')">${icon('calendar',{size:17,stroke:2})}Dans mon agenda</button>
+      <button type="button" onclick="openMaSemaine(selectedWeek,'frigo')">${icon('printer',{size:17,stroke:2})}Imprimer</button>
     </div>
     <div id="wk-list"></div>`;
     document.getElementById('semaines-content').innerHTML=head;
@@ -897,7 +897,7 @@ function buildSemaines(enter){
       <b>${items.length} repas${doneCount?` <small>· ${doneCount} ${doneCount>1?'faits':'fait'}</small>`:''}</b>
       ${w!==cur?`<button class="wk-link" onclick="goToWeek(${cur})">Cette semaine</button>`:`<button class="wk-link" onclick="goTo('courses')">Courses</button>`}`;
 
-  // Agenda et impression (diners.js) : inutiles sur un menu vide ou passé.
+  // Agenda et impression (repas.js) : inutiles sur un menu vide ou passé.
   document.getElementById('wk-outils').hidden = !items.length || semainePassee(w);
 
   // ── LISTE recettes ─────────────────────────────────────────

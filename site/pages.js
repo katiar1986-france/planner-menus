@@ -5,7 +5,7 @@
 //   /recettes/<titre>-<id>       une recette
 //   /menus                       les 52 semaines, par saison
 //   /menus/semaine-<n>           le menu d'une semaine
-//   /agenda.ics                  des dîners pour l'agenda (agenda.js)
+//   /agenda.ics                  des repas pour l'agenda (agenda.js)
 //   /robots.txt, /sitemap.xml   pour les moteurs
 //
 // Rendues sur le serveur, à partir de la base : une recette modifiée dans
@@ -282,8 +282,8 @@ async function rendre(chemin, query = {}){
   if (chemin === 'sitemap.xml') return { status: 200, headers: { ...HTML, 'Content-Type': 'application/xml; charset=utf-8' }, body: sitemap(toutes) };
   if (chemin === 'agenda.ics') {
     const ics = agenda(query, toutes);
-    // « inline » : l'iPhone propose tout de suite d'ajouter les dîners.
-    if (ics) return { status: 200, headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="mes-diners.ics"', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }, body: ics };
+    // « inline » : l'iPhone propose tout de suite d'ajouter les repas.
+    if (ics) return { status: 200, headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="mes-repas.ics"', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }, body: ics };
   }
   if (chemin === 'recettes') return { status: 200, headers: HTML, body: pageListe(toutes) };
   if (chemin === 'menus') return { status: 200, headers: HTML, body: pageMenus(toutes) };
