@@ -44,13 +44,13 @@ function staggerIn(els, { x = 0, y = 12, rotate = 0, step = 35, max = 10, durati
 // son ancienne position vers la nouvelle, même si le HTML a été recréé.
 function flipList(root, selector, mutate){
   const before = new Map();
-  if (root) root.querySelectorAll(selector).forEach(el => before.set(el.dataset.key, el.getBoundingClientRect().top));
+  if (root) root.querySelectorAll(selector).forEach(el => before.set(el.dataset.key, el.getBoundingClientRect()));
   mutate();
   if (root) root.querySelectorAll(selector).forEach(el => {
     const old = before.get(el.dataset.key);
     if (old == null) return;
-    const d = old - el.getBoundingClientRect().top;
-    if (Math.abs(d) > 1) motion(el, [{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 520, easing: EASE.spring });
+    const now = el.getBoundingClientRect(), x = old.left - now.left, y = old.top - now.top;
+    if (Math.abs(x) > 1 || Math.abs(y) > 1) motion(el, [{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 520, easing: EASE.spring });
   });
 }
 

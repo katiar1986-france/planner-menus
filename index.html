@@ -8,7 +8,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="OnMangeQuoi?">
 <meta name="theme-color" content="#F87C00">
-<title>OnMangeQuoiMaman?</title>
+<title>OnMangeQuoiMaman? Menus de la semaine et liste de courses</title>
+<meta name="description" content="Un menu de saison pour chaque semaine de l'année, plus de 200 recettes et la liste de courses rangée par rayon. Gratuit, sans compte.">
+<link rel="canonical" href="/">
+<meta property="og:site_name" content="OnMangeQuoiMaman?">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OnMangeQuoiMaman? Menus de la semaine et liste de courses">
+<meta property="og:description" content="Un menu de saison pour chaque semaine de l'année, plus de 200 recettes et la liste de courses rangée par rayon.">
+<meta property="og:image" content="https://planner-menus.vercel.app/icon-1024.png">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
@@ -23,6 +31,8 @@
 <!-- Typo : Fraunces (titres, axes SOFT/WONK) + Figtree (interface). -->
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..900&family=Fraunces:opsz,wght,SOFT,WONK@9..144,500..800,0..100,0..1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<!-- Ordinateur et tablette : chargée partout, appliquée à partir de 760 px -->
+<link rel="stylesheet" href="grand-ecran.css" media="(min-width: 760px)">
 </head>
 <body>
 
@@ -39,6 +49,25 @@
        UNIQUEMENT sur la home (Semaine), pas sur les autres écrans
        qui ont leurs propres titres. -->
   <div class="semaines-scroll" id="semaines-scroll">
+    <!-- Bannière : à quoi sert l'appli (banniere.js) -->
+    <section class="banniere" id="banniere" aria-roledescription="carrousel" aria-label="À quoi sert l'appli">
+      <div class="bv-piste">
+        <div class="bv-slide" style="--fond:var(--brand-soft);--accent:var(--brand-ink)">
+          <div class="bv-txt"><h2>Des menus <em>simples et équilibrés</em> pour toute la famille</h2><p>Des plats de tous les jours que les jeunes enfants mangent aussi.</p></div>
+          <div class="bv-visuel bv-plats" aria-hidden="true"><span data-plat="semaine"></span><span data-plat="semaine"></span><span data-plat="semaine"></span></div>
+        </div>
+        <div class="bv-slide" style="--fond:var(--vert-soft);--accent:var(--vert-ink)">
+          <div class="bv-txt"><h2>Toutes tes recettes en <em>une seule liste de courses</em></h2><p>Choisis tes plats, les quantités s'additionnent et se rangent par rayon.</p></div>
+          <div class="bv-visuel bv-courses" aria-hidden="true"><div><span data-plat="semaine"></span><span data-plat="semaine"></span></div><ul><li class="ok"><span class="tag-dot" style="background:var(--brique-soft)">🥕</span><span>Carottes</span><small>800 g</small></li><li><span class="tag-dot" style="background:var(--rouge-soft)">🍗</span><span>Poulet</span><small>1,2 kg</small></li><li><span class="tag-dot" style="background:var(--bleu-soft)">🥛</span><span>Crème</span><small>40 cl</small></li><li><span class="tag-dot" style="background:var(--jaune-soft)">🥚</span><span>Œufs</span><small>6</small></li></ul></div>
+        </div>
+        <div class="bv-slide" style="--fond:var(--bleu-soft);--accent:var(--bleu-ink)">
+          <div class="bv-txt"><h2>Un menu <em>de saison</em> pour chaque semaine de l'année</h2><p>52 semaines déjà prêtes, à changer comme tu veux.</p></div>
+          <div class="bv-visuel bv-saisons" aria-hidden="true"><div class="bv-saison"><span data-plat="Hiver"></span><i>❄️ Hiver</i></div><div class="bv-saison"><span data-plat="Printemps"></span><i>🌸 Printemps</i></div><div class="bv-saison"><span data-plat="Été"></span><i>☀️ Été</i></div><div class="bv-saison"><span data-plat="Automne"></span><i>🍁 Automne</i></div></div>
+        </div>
+      </div>
+      <div class="bv-points"><button type="button" aria-label="Message 1 sur 3" aria-current></button><button type="button" aria-label="Message 2 sur 3"></button><button type="button" aria-label="Message 3 sur 3"></button>
+        <button class="bv-pause" type="button" aria-label="Arrêter le défilement"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="p" d="M5 3h5v18H5zM14 3h5v18h-5z"/><path class="l" d="M6 3l15 9-15 9z"/></svg></button></div>
+    </section>
     <!-- Chargement : la forme de l'écran à venir, et les plats qui se posent
          un à un dans les assiettes. Retiré par loadRecipes(). -->
     <div class="skel skel-week" role="status" aria-label="Chargement des menus">
@@ -161,8 +190,11 @@
 </div>
 
 <script src="motion.js"></script>
+<script src="visiteurs.js"></script>
+<script src="donnees.js"></script>
 <script src="acces.js"></script>
 <script src="ustensiles.js"></script>
 <script src="app.js"></script>
+<script src="banniere.js"></script>
 </body>
 </html>

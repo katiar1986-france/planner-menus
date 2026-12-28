@@ -1,0 +1,101 @@
+/* Pages publiques (site/pages.js). Couleurs, typo, pastilles et cartes viennent
+   de styles.css ; ici, seulement la mise en page d'un document qui défile. */
+html.site { height: auto; overflow: visible; scroll-behavior: smooth; scroll-padding-top: 84px; background: var(--white); }
+.site body { display: block; height: auto; max-width: none; overflow: visible; background: var(--white); font-size: var(--fs-body); line-height: 1.6; }
+.s-large { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.site a { color: inherit; text-decoration: none; }
+.site h1, .site h2 {
+  font-family: var(--f-display); font-variation-settings: var(--f-display-axes); font-weight: 700; line-height: 1.1;
+  letter-spacing: -0.3px; text-wrap: balance;
+}
+.site h1 { font-size: clamp(28px, 4.4vw, 44px); }
+.site h2 { font-size: 24px; }
+
+.s-barre { position: sticky; top: 0; z-index: 20; background: var(--brand); padding-top: var(--safe-top); box-shadow: 0 2px 10px rgba(0,0,0,0.12); }
+.s-barre > div, .s-barre nav { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.s-barre > div { height: 60px; }
+.s-barre .app-brand-logo { display: block; width: auto; }
+.s-lien { color: #fff !important; font-weight: 800; padding: 10px 0; }
+.s-barre .brand-add { gap: 0; padding: 0 16px; color: var(--brand-ink); }
+
+.s-fil { display: flex; gap: 8px; padding: 18px 0 14px; font-size: var(--fs-small); font-weight: 700; color: var(--ink-2); }
+.s-fil a:hover, .s-pied a:hover { color: var(--brand-ink); }
+
+.s-recette { display: grid; gap: 24px; }
+.s-photo { border-radius: 28px; overflow: hidden; aspect-ratio: 4 / 3; display: grid; place-items: center; }
+.s-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.s-photo span { font-size: 130px; line-height: 1; }
+.s-tete { display: grid; gap: 16px; align-content: start; }
+.s-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.s-btn {
+  display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 22px; border: none; border-radius: 24px; cursor: pointer;
+  background: var(--brand); color: #fff !important; font: 800 var(--fs-body)/1 var(--f); white-space: nowrap;
+}
+.s-btn.clair { background: var(--paper-3); color: var(--ink) !important; }
+.s-btn.blanc { background: #fff; color: var(--brand-ink) !important; }
+.s-ingredients { background: var(--paper); border-radius: 24px; padding: 24px; align-self: start; }
+.s-ingredients ul { list-style: none; margin-top: 10px; }
+.s-ingredients li { padding: 9px 0; border-bottom: 1px solid var(--sep); font-weight: 500; line-height: 1.4; }
+.s-ingredients li:last-child { border-bottom: none; padding-bottom: 0; }
+.s-ingredients .s-groupe { font-weight: 800; }
+.s-etapes ol { list-style: none; counter-reset: etape; margin-top: 14px; display: grid; gap: 18px; }
+.s-etapes li { counter-increment: etape; position: relative; padding-left: 48px; min-height: 32px; padding-top: 3px; white-space: pre-line; max-width: 68ch; }
+.s-etapes li::before {
+  content: counter(etape); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-ink); font-weight: 800; font-size: var(--fs-small);
+}
+
+.s-appel {
+  margin-top: 48px; padding: 28px 24px; border-radius: 28px; background: var(--brand); color: #fff;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px;
+}
+.s-appel p { margin-top: 6px; max-width: 52ch; font-weight: 600; line-height: 1.45; }
+
+.s-section { margin-top: 44px; }
+.s-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; margin-top: 16px; }
+.site .rcard { display: block; }
+.s-intro { padding: 36px 0 20px; }
+.s-intro p { margin-top: 10px; color: var(--ink-2); max-width: 60ch; }
+.s-intro p a { color: var(--brand-ink); font-weight: 800; }
+.s-types { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-types .tag-pill { height: 38px; padding: 0 14px 0 11px; border-radius: 19px; font-size: var(--fs-small); }
+
+.s-pied { margin-top: 56px; padding: 28px 0 calc(110px + var(--safe-bottom)); background: var(--paper); font-size: var(--fs-small); color: var(--ink-2); }
+.s-pied nav { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 10px; font-weight: 800; color: var(--ink); }
+
+@media (min-width: 760px) {
+  .s-barre > div { height: 72px; }
+  .s-barre .app-brand-logo { height: 62px; }
+  .s-large { padding: 0 32px; }
+  .s-recette { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 36px 44px; }
+  .s-photo { order: 2; }
+  .s-tete { order: 1; align-content: center; gap: 20px; }
+  .s-ingredients { order: 3; }
+  .s-etapes { order: 4; }
+  .s-grille { grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 26px 20px; }
+  .s-appel { padding: 36px 40px; }
+  .s-pied { padding-bottom: 40px; }
+}
+@media (hover: hover) {
+  .rcard-img img { transition: scale 0.4s var(--ease-out); }
+  .rcard:hover .rcard-img img { scale: 1.04; }
+}
+
+/* ── Menus de l'année ── */
+.s-titre { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.s-titre a, .s-voisines a { font-size: var(--fs-small); font-weight: 800; color: var(--brand-ink); padding: 6px 0; }
+.s-intro-court { padding-top: 0; display: grid; gap: 14px; }
+.s-intro-court p { margin: 0; }
+.s-voisines { display: flex; justify-content: space-between; margin-top: 26px; }
+.s-semaines { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; margin-top: 16px; }
+.s-semaines a { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-content: start; padding: 16px 18px; border-radius: 20px; transition: box-shadow 0.2s ease; }
+.s-semaines a:hover { box-shadow: var(--shadow); }
+.s-semaines small { font-size: var(--fs-small); font-weight: 700; color: var(--ink-2); }
+.s-semaines span { grid-column: 1 / -1; font-size: var(--fs-small); line-height: 1.45; color: var(--ink-2); }
+@media (max-width: 420px) { .s-barre nav { gap: 14px; } .s-lien { font-size: var(--fs-small); } .s-barre .brand-add { width: auto; padding: 0 14px; } }
+.s-long, .s-court { font-style: normal; }
+.s-court { display: none; }
+@media (max-width: 420px) { .s-court { display: inline; } .s-long { display: none; } }
+/* Sur ordinateur, tout est déjà dans le navigateur : on n'y parle pas d'ouvrir l'appli. */
+@media (min-width: 760px) { .s-tel { display: none !important; } }
+@media (max-width: 759px) { .s-ordi { display: none !important; } }

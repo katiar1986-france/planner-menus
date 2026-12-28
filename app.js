@@ -1,6 +1,3 @@
-const SB  = 'https://okrkucmfyycaevezmuzo.supabase.co';
-const KEY = 'sb_publishable_F6CVp39DGvvXpLDekarKQw_8AtDqDvB';
-
 const WM = {'☃️ Semaine 01':1,'⛸️ Semaine 02':2,'❄️ Semaine 03':3,'🧣Semaine 04':4,'🗻 Semaine 05':5,'🌨️ Semaine 06':6,'💨Semaine 07':7,'🐻‍❄️ Semaine 08':8,'🧊Semaine 09':9,'⛷️Semaine 10':10,'🛷Semaine 11':11,'🌤️ Semaine 12':12,'Semaine 13':13,'Semaine 14':14,'Semaine 15':15,'Semaine 16':16,'Semaine 17':17,'Semaine 18':18,'Semaine 19':19,'Semaine 20':20,'Semaine 21':21,'☀️ Semaine 22':22,'🌞 Semaine 23':23,'🏖️ Semaine 24':24,'🌴 Semaine 25':25,'🌊 Semaine 26':26,'🍉 Semaine 27':27,'🌺 Semaine 28':28,'🌻 Semaine 29':29,'🦋 Semaine 30':30,'🐝 Semaine 31':31,'🌸 Semaine 32':32,'🎆 Semaine 33':33,'🌅 Semaine 34':34,'🍓 Semaine 35':35,'🌞 Semaine 36':36,'🌤️ Semaine 37':37,'⛅ Semaine 38':38,'🌥️ Semaine 39':39,'🌧️ Semaine 40':40,'🍂 Semaine 41':41,'🍁 Semaine 42':42,'🍂 Semaine 43':43,'🍁 Semaine 44':44,'🐿️ Semaine 45':45,'🌬️ Semaine 46':46,'🏮 Semaine 47':47,'🍄‍🟫 Semaine 48':48,'🦌 Semaine 49':49,'🧣 Semaine 50':50,'🌲 Semaine 51':51,'🎅 Semaine 52':52};
 const WL = Object.fromEntries(Object.entries(WM).map(([k,v])=>[v,k]));
 
@@ -67,120 +64,6 @@ function saison(w){
   if(w>=27 && w<=39) return 'Été';
   if(w>=40 && w<=52) return 'Automne';
   return 'Hiver';
-}
-// Palette V2 : miroir JS des tokens de styles.css (:root).
-// Chaque couleur de sens a 3 tons : vif (aplat), soft (fond pastel),
-// ink (texte sur le pastel). Valeurs en hex : hexToRgbTriplet() en dépend.
-const C = (c, soft, ink) => ({c, soft, ink});
-const PAL={
-  brand:'#F87C00', onBrand:'#FFFFFF', brandSoft:'#FFF1E4', brandInk:'#F06A00',
-  ink:'#16161D', ink3:'#A1A1AC', neutre:'#F1F1F4',
-  bleu:   C('#2F7BEA','#EAF2FE','#1D5BB8'),
-  vert:   C('#22A55A','#E6F6EC','#17793F'),
-  jaune:  C('#F5B70A','#FFF4CC','#C98F00'),
-  brique: C('#F2552C','#FEEBE5','#D9401A'),
-  rose:   C('#EC4C8B','#FDE9F1','#B8306A'),
-  violet: C('#8B5CF6','#F1ECFE','#6D3FD9'),
-  teal:   C('#14A89B','#E3F6F4','#0E7C72'),
-  rouge:  C('#E5484D','#FDEBEC','#B8282E'),
-  orange: C('#F87C00','#FFF1E4','#F06A00'),
-  gris:   C('#A1A1AC','#F1F1F4','#5F5F6B'),
-};
-
-// ═══════════════════════════════════════════════════════════════════════
-// DONNÉES DE SENS : type, régime, saison, avis, origine, ingrédients
-// SEUL endroit où se décident leur emoji, leur libellé et leur couleur.
-// Tous les écrans passent par ces tables et par les trois rendus
-// tagPill (pastille), tagDot (rond) et tagChip (choix cliquable).
-// c = aplat vif, soft = pastel, ink = texte sur pastel, on = texte sur vif.
-// ═══════════════════════════════════════════════════════════════════════
-const tag = (emoji, label, teinte) =>
-  ({emoji, label, ...PAL[teinte], on: teinte==='jaune' ? PAL.ink : '#FFFFFF'});
-
-// Ordre = priorité quand une recette a plusieurs types.
-const TYPES = [
-  [['Quiche','Tarte','Cake'], tag('🥧','Quiche','jaune')],
-  [['Soupe'],                 tag('🍲','Soupe','brique')],
-  [['Salade'],                tag('🥗','Salade','vert')],
-  [['Entrée','Entree'],       tag('🥒','Entrée','teal')],
-  [['Dessert'],               tag('🍧','Dessert','rose')],
-  [['Tartine'],               tag('🥪','Tartines','jaune')],
-  [['Goûter','Gouter'],       tag('🥞','Goûter','jaune')],
-  [['Mercredi'],              tag('🥩','Midi des enfants','rouge')],
-  [['Dimanche'],              tag('🥘','Grande tablée','violet')],
-];
-// "Plat", "Plat complet", "Plat complet végé/vegan" et tout le reste.
-const TYPE_PLAT = tag('🍽️','Plat','orange');
-function typeTag(types){
-  const ty = (types||[]).join(' ');
-  const hit = TYPES.find(([mots]) => mots.some(m => ty.includes(m)));
-  return hit ? hit[1] : TYPE_PLAT;
-}
-
-const REGIMES = {
-  Végé:    tag('🥬','Végé','vert'),
-  Vegan:   tag('🌱','Vegan','teal'),
-  Poisson: tag('🐟','Poisson','bleu'),
-  Viande:  tag('🍖','Viande','rouge'),
-  Flexi:   tag('🥙','Flexi','violet'),
-};
-function regimeTag(r){ return r ? (REGIMES[r] || tag('🏷️', r, 'gris')) : null; }
-
-const SAISONS = {
-  Hiver:     tag('❄️','Hiver','bleu'),
-  Printemps: tag('🌸','Printemps','vert'),
-  Été:       tag('☀️','Été','jaune'),
-  Automne:   tag('🍁','Automne','brique'),
-};
-const TOUTES_SAISONS = tag('📅','Toutes saisons','gris');
-// Les recettes historiques ont des variantes ("Eté", "ete") : on compare
-// sans accent ni casse.
-const sansAccent = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-function saisonTag(s){
-  const n = sansAccent(s);
-  const k = Object.keys(SAISONS).find(x => sansAccent(x) === n);
-  return k ? SAISONS[k] : null;
-}
-// Saisons d'une recette, dans l'ordre de l'année et sans doublon.
-// Aucune saison ou les quatre : même sens, donc même pastille.
-function saisonTags(list){
-  const found = (list||[]).map(saisonTag);
-  const tags = Object.values(SAISONS).filter(t => found.includes(t));
-  return tags.length && tags.length < 4 ? tags : [TOUTES_SAISONS];
-}
-
-// Clé = valeur historique en base (emoji compris).
-const AVIS = {
-  '❤️ Coup de coeur':     tag('❤️','Coup de cœur','rouge'),
-  '✅ Testé et approuvé':  tag('👍','Testé','bleu'),
-  '🤔 Ca passe toujours': tag('🤔','Mitigé','jaune'),
-  '🤢 A remplacer':       tag('🤢','À remplacer','gris'),
-};
-const PAS_TESTE = tag('🆕','Pas testé','gris');
-const MA_RECETTE = tag('📱','Ma recette','orange');   // ajoutée par l'utilisateur, sur son téléphone
-function avisTag(a){ return AVIS[a] || null; }
-
-// Origine d'un plat (colonne « cuisine » en base).
-// [valeurs reconnues en base, pastille]. La première valeur est celle qu'on
-// écrit pour une nouvelle recette ; les autres sont des écritures historiques.
-const ORIGINES = [
-  [['Français','Tradition'],         tag('🥖','Français','bleu')],
-  [['Italien'],                      tag('🍝','Italien','vert')],
-  [['Méditerranéen','Méditéranéen'], tag('🫒','Méditerranéen','teal')],
-  [['Oriental'],                     tag('🫖','Oriental','violet')],
-  [['Asiatique'],                    tag('🥢','Asiatique','rouge')],
-  [['Indien'],                       tag('🍛','Indien','jaune')],
-  [['Latino'],                       tag('🌮','Latino','brique')],
-  [['Créole'],                       tag('🌴','Créole','rose')],
-  [['Américain','USA','Barbeucue'],  tag('🍔','Américain','orange')],
-  [['Nordique'],                     tag('🦌','Nordique','bleu')],
-];
-// Une origine hors liste garde son nom, avec une pastille neutre.
-function origineTag(c){
-  if (!c) return null;
-  const n = sansAccent(c);
-  const hit = ORIGINES.find(([vals]) => vals.some(v => sansAccent(v) === n));
-  return hit ? hit[1] : tag('🌍', c, 'gris');
 }
 // Origines portées par au moins une recette, dans l'ordre de la table puis
 // les origines hors liste : [{ t, n }].
@@ -322,13 +205,6 @@ function parRayon(articles){
     .filter(r => r.articles.length);
 }
 
-// Les trois rendus. Un tag absent (null) ne rend rien.
-function tagPill(t){
-  return t ? `<span class="tag-pill" style="background:${t.soft};color:${t.ink}"><i class="emo" aria-hidden="true">${t.emoji}</i>${escHtml(t.label)}</span>` : '';
-}
-function tagDot(t, cls){
-  return t ? `<span class="tag-dot ${cls||''}" style="background:${t.soft}" role="img" aria-label="${escAttr(t.label)}" title="${escAttr(t.label)}">${t.emoji}</span>` : '';
-}
 // Variables CSS d'un chip : pastel au repos, aplat vif une fois choisi.
 function tagVars(t){
   return `--tag-soft:${t.soft};--tag-ink:${t.ink};--tag-c:${t.c};--tag-on:${t.on};--tag-shadow:rgba(${hexToRgbTriplet(t.c)},0.30)`;
@@ -362,7 +238,7 @@ const ICONS = {
   check: '<path d="m4.5 12.75 6 6 9-13.5"/>',
   pencil: '<path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13L2.25 21.75l.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"/>',
   camera: '<path d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z"/><path d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z"/>',
-  share: '<path d="M9 8.25H7.5a2.25 2.25 0 0 0-2.25 2.25v9a2.25 2.25 0 0 0 2.25 2.25h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25H15M9 12l3-3m0 0 3 3m-3-3v12"/>',
+  share: '<path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
   trash: '<path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>',
   // Sémantique
   heart: '<path d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/>',
@@ -413,47 +289,6 @@ function hasOwnPhoto(r){
   return false;
 }
 
-// Mapping unifié titre/type → catégorie de plat (utilisé pour l'emoji
-// placeholder ET pour piocher une photo dans le pack Unsplash)
-const RECIPE_CATEGORIES = [
-  { keys: ['soupe','velouté','bouillon'], emoji: '🍲', cat: 'soupe' },
-  { keys: ['lasagne'], emoji: '🥘', cat: 'lasagne' },
-  { keys: ['gratin'], emoji: '🧀', cat: 'gratin' },
-  { keys: ['risotto'], emoji: '🍚', cat: 'risotto' },
-  { keys: ['salade','caesar'], emoji: '🥗', cat: 'salade' },
-  { keys: ['quiche','tarte','clafoutis','feuilleté'], emoji: '🥧', cat: 'quiche' },
-  { keys: ['cake'], emoji: '🎂', cat: 'dessert' },
-  { keys: ['pâtes','spaghetti','penne','farfalle','gnocchi','ravioles','crozets','tagliatelle','nouilles'], emoji: '🍝', cat: 'pates' },
-  { keys: ['poulet','dinde'], emoji: '🍗', cat: 'poulet' },
-  { keys: ['boeuf','agneau','porc','veau','paupiette','blanquette','bourguignon','osso','rôti','jambon','filet'], emoji: '🥩', cat: 'viande' },
-  { keys: ['saumon','truite','cabillaud','colin','poisson'], emoji: '🐟', cat: 'poisson' },
-  { keys: ['crevette','fruits de mer'], emoji: '🦐', cat: 'crevette' },
-  { keys: ['curry'], emoji: '🍛', cat: 'curry' },
-  { keys: ['ramen','pho','bibimbap'], emoji: '🍜', cat: 'ramen' },
-  { keys: ['riz','wok'], emoji: '🍚', cat: 'riz' },
-  { keys: ['couscous','tajine'], emoji: '🥘', cat: 'couscous' },
-  { keys: ['tacos'], emoji: '🌮', cat: 'tacos' },
-  { keys: ['burger'], emoji: '🍔', cat: 'burger' },
-  { keys: ['dessert','gâteau','crêpe','pancake'], emoji: '🍰', cat: 'dessert' },
-  { keys: ['brochette','bbq'], emoji: '🍢', cat: 'brochette' },
-  { keys: ['poke','bowl'], emoji: '🥣', cat: 'poke' },
-  { keys: ['oeuf','œuf','omelette'], emoji: '🍳', cat: 'oeuf' },
-  { keys: ['fromage','feta','mozzarella','chèvre','parmesan','reblochon','boursin'], emoji: '🧀', cat: 'gratin' },
-  { keys: ['légume','crudité','végé','vegan','epinard','épinard','chou','brocoli'], emoji: '🥬', cat: 'legume' },
-];
-
-function recipeMatch(r){
-  const s = ((r && r.titre) || '').toLowerCase() + ' ' + ((r && r.type_plat) || []).join(' ').toLowerCase();
-  for (const c of RECIPE_CATEGORIES) {
-    if (c.keys.some(k => s.includes(k))) return c;
-  }
-  return null;
-}
-function recipeEmoji(r){
-  // Le titre d'abord (« Lasagnes »), sinon l'emoji du type de la recette.
-  const m = recipeMatch({ titre: r && r.titre });
-  return m ? m.emoji : typeTag(r && r.type_plat).emoji;
-}
 function recipeCategory(r){
   const m = recipeMatch(r);
   return m ? m.cat : 'default';
@@ -590,15 +425,6 @@ function imgOrPlaceholder(r, imgClass){
   return `<div class="${imgClass} img-placeholder" style="background:${bg}" role="img" aria-label="${alt}"><span class="ph-emoji" aria-hidden="true">${recipeEmoji(r)}</span></div>`;
 }
 
-// Catégories du catalogue (bulles) : clé = libellé de typeTag
-const CAT_ORDER = ['Plat','Soupe','Quiche','Salade','Entrée','Grande tablée','Midi des enfants','Dessert','Tartines','Goûter'];
-const CAT_PLURAL = {Plat:'Plats',Soupe:'Soupes',Quiche:'Quiches',Salade:'Salades',Entrée:'Entrées',Dessert:'Desserts'};
-// Photo perso uniquement (pas de pack Unsplash) : sinon on affiche l'emoji.
-function ownPhoto(r){
-  if (r && Array.isArray(r.photos) && r.photos.length && r.photos[0]) return r.photos[0];
-  if (r && typeof r.photo_url === 'string' && r.photo_url.trim()) return r.photo_url.trim();
-  return '';
-}
 // Assiette ronde : la photo perso si elle existe, sinon l'emoji du plat
 // posé sur une assiette pastel de la couleur du type.
 function dishHTML(r, cls){
@@ -830,7 +656,9 @@ function goToWeek(w){
   const diff = (selectedWeek - from + 52) % 52;
   buildSemaines(diff === 0 ? null : diff <= 26 ? 1 : -1);
   const sc = document.getElementById('semaines-scroll');
-  if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' });
+  // Sous la bannière d'accueil : on ne remonte que jusqu'au titre de la semaine.
+  const haut = document.getElementById('semaines-content').offsetTop - sc.offsetTop;
+  if (sc.scrollTop > haut) sc.scrollTo({ top: haut, behavior: 'smooth' });
 }
 
 // Balayage horizontal sur la liste : semaine suivante / précédente.
@@ -881,6 +709,7 @@ async function init(){
   bindSheetSwipe();
   bindPhotoDragOnce();
   bindWeekSwipe();
+  bindClavier();
   document.querySelectorAll('[data-pill] .active, [data-pill] .on').forEach(b => movePill(b));
   await chargerPerso();
   await loadRecipes();
@@ -920,6 +749,7 @@ async function loadRecipes(){
     if (!loaded) showRecipes();
     else if (changed) { refreshViews(); renderCatBubbles(); }
     saveCache();
+    ouvrirLien();
   } catch (e) {
     console.error('Chargement:', e);
     if (loaded) toast('Pas de connexion : voici le menu de ta dernière visite', { type: 'error' });
@@ -931,12 +761,14 @@ async function loadRecipes(){
 
 function showRecipes(){
   loaded = true;
+  remplirBanniere();
   document.querySelectorAll('.skel').forEach(el => { el.style.display = 'none'; });
   buildSemaines('load');
   buildCatalogue();
   // L'utilisateur a pu changer d'onglet pendant le chargement.
   if (document.getElementById('screen-planning').classList.contains('active')) buildPlanning(0);
   if (document.getElementById('screen-courses').classList.contains('active')) buildCourses(0);
+  ouvrirLien();
 }
 
 function showLoadError(){
@@ -966,7 +798,7 @@ function thumbHTML(r){
 function bannerHTML(r, w, j, canTonight){
   const t=typeTag(r.type_plat);
   const done=isDone(r.id,w);
-  return `<div class="ban${done?' done':''}" data-key="${r.id}" style="--ban:${t.c};--ban-on:${t.on}" onclick="openSheet('${r.id}')">
+  return `<div class="ban${done?' done':''}" data-carte tabindex="0" data-key="${r.id}" style="--ban:${t.c};--ban-on:${t.on}" onclick="openSheet('${r.id}')">
     ${dishHTML(r,'dish-ban')}
     <div class="ban-actions">
       <button class="ban-btn si-ajout" aria-label="Remplacer cette recette" onclick="openSwapSheet(event,'${r.id}',${w})">${icon('arrowsSwap',{size:16,stroke:2})}</button>
@@ -1032,6 +864,10 @@ function buildSemaines(enter){
         <div>
           <div class="wk-eyebrow" id="wk-eyebrow"></div>
           <h1 class="wk-title" id="wk-title"></h1>
+        </div>
+        <div class="wk-fleches">
+          <button class="round-btn" aria-label="Semaine précédente" onclick="goToWeek(selectedWeek-1)">${icon('arrowLeft',{size:18,stroke:2})}</button>
+          <button class="round-btn" aria-label="Semaine suivante" onclick="goToWeek(selectedWeek+1)">${icon('arrowRight',{size:18,stroke:2})}</button>
         </div>
       </div>
       <div class="wk-chips" id="weeks-strip">`;
@@ -1101,8 +937,10 @@ function buildCatalogue(){
   filterCat();
 }
 
-// Affichage du catalogue : liste (défaut) ou cartes, mémorisé sur l'appareil.
-let catView = (()=>{ try { return localStorage.getItem('cat-view')==='cards' ? 'cards' : 'list'; } catch(e){ return 'list'; } })();
+// Affichage du catalogue : liste ou cartes, mémorisé sur l'appareil. Au départ,
+// liste sur téléphone et cartes sur grand écran (même largeur que grand-ecran.css).
+const GRAND_ECRAN = window.matchMedia('(min-width: 760px)');
+let catView = (()=>{ let v; try { v = localStorage.getItem('cat-view'); } catch(e){} return v || (GRAND_ECRAN.matches ? 'cards' : 'list'); })();
 function setCatView(v){
   catView = v;
   try { localStorage.setItem('cat-view', v); } catch(e){}
@@ -1173,7 +1011,7 @@ function renderCat(items, animate){
   if(catView==='cards'){
     g.innerHTML=items.map(r=>{
       const t=typeTag(r.type_plat), u=ownPhoto(r);
-      return `<div class="rcard" onclick="openSheet('${r.id}')">
+      return `<div class="rcard" data-carte tabindex="0" onclick="openSheet('${r.id}')">
         <div class="rcard-img" style="--thumb:${t.soft}">${u?`<img ${photoAttrs(u, PHOTO_THUMB)} alt="" onerror="photoRetry(this)||this.remove()">`:''}<span class="rrow-emo">${recipeEmoji(r)}</span>
           ${tagDot(avisTag(r.avis), 'on-photo')}</div>
         <div class="rcard-title">${escHtml(r.titre)}</div>
@@ -1185,7 +1023,7 @@ function renderCat(items, animate){
   }
   g.innerHTML=items.map(r=>{
     const t=typeTag(r.type_plat);
-    return`<div class="rrow" onclick="openSheet('${r.id}')">
+    return`<div class="rrow" data-carte tabindex="0" onclick="openSheet('${r.id}')">
       ${thumbHTML(r)}
       <div class="rrow-body">
         <div class="rrow-title">${escHtml(r.titre)}</div>
@@ -1405,7 +1243,10 @@ function openSheet(id){
       <button class="sheet-close" onclick="closeSheet()" aria-label="Fermer">${icon('xMark',{size:16,stroke:2.4})}</button>
     </div>
     <div class="fiche-head">
-      <div class="fiche-title">${escHtml(r.titre)}</div>
+      <div class="fiche-titre-row">
+        <div class="fiche-title">${escHtml(r.titre)}</div>
+        ${estPerso(r) || !estPublique(r) ? '' : `<button class="round-btn" type="button" aria-label="Partager la recette" title="Partager la recette" onclick="partagerRecette('${r.id}')">${icon('share',{size:20,stroke:1.8})}</button>`}
+      </div>
       <div class="fiche-stats">
         ${stat('Type', [tone])}
         ${stat('Régime', [regimeTag(r.regime) || tag('🏷️','Non précisé','gris')])}
@@ -1416,19 +1257,20 @@ function openSheet(id){
         ${tagPill(tone)}
         ${tagPill(regimeTag(r.regime))}
         ${tagPill(origineTag(r.cuisine))}
+        <span class="fiche-plus">${saisonTags(r.saison).map(tagPill).join('')}${tagPill(avisTag(r.avis))}</span>
         ${estPerso(r) ? tagPill(MA_RECETTE) : ''}
       </div>
     </div>
-    ${r.ingredients?`<div class="sheet-section"><div class="sheet-section-label">Ingrédients</div><div class="sheet-section-text">${escHtml(r.ingredients)}</div></div>`:''}
-    ${r.recette_ecrite?`<div class="sheet-section"><div class="sheet-section-label">Recette</div><div class="sheet-section-text">${escHtml(r.recette_ecrite)}</div></div>`:''}
+    ${r.ingredients?`<div class="sheet-section fiche-ingredients"><div class="sheet-section-label">Ingrédients</div><ul class="sheet-section-text">${ingredientsDe(r).map(l => `<li${/:$/.test(l) ? ' class="groupe"' : ''}>${escHtml(l)}</li>`).join('')}</ul></div>`:''}
+    ${r.recette_ecrite?`<div class="sheet-section fiche-etapes"><div class="sheet-section-label">Recette</div><ol class="sheet-section-text">${etapesDe(r).map(e => `<li>${escHtml(e)}</li>`).join('')}</ol></div>`:''}
     ${ustensilesHTML(r)}
-    <div class="sheet-section">
+    <div class="sheet-section fiche-saisons">
       <div class="sheet-section-label">Saisons</div>
       <div class="sheet-pill-row">
         ${saisonTags(r.saison).map(tagPill).join('')}
       </div>
     </div>
-    <div class="sheet-section">
+    <div class="sheet-section fiche-semaines">
       <div class="sheet-section-label">Semaines planifiées</div>
       <div class="sheet-pill-row">
         ${(r.semaines||[]).length ? (r.semaines||[]).map(lbl => {
@@ -1456,6 +1298,41 @@ function openSheet(id){
 
   // Bind carousel scroll → mise à jour des dots
   bindCarouselDots();
+}
+
+// Le lien mène à la page publique de la recette (site/pages.js).
+function partagerRecette(id){
+  const r = all.find(x => String(x.id) === String(id));
+  if (r) partagerLien(r.titre, cheminRecette(r));
+}
+
+// Arrivée depuis une page publique : /#recette=<id> ouvre la fiche,
+// /#semaine=<n> ouvre le menu de cette semaine.
+function ouvrirLien(){
+  const [, quoi, valeur] = location.hash.match(/^#(recette|semaine)=(.+)$/) || [];
+  if (!quoi) return;
+  const id = decodeURIComponent(valeur);
+  if (quoi === 'recette' && !all.some(r => String(r.id) === id)) return;   // absente de la mémoire locale : on attend la base
+  history.replaceState(null, '', location.pathname);
+  if (quoi === 'recette') openSheet(id);
+  else if (+id >= 1 && +id <= 52) goToWeek(+id);
+}
+
+// Clavier : Échap ferme la fiche, les flèches changent de semaine, Entrée
+// ouvre la carte sélectionnée.
+function bindClavier(){
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
+    const ouverte = document.getElementById('sheet').classList.contains('open');
+    const saisie = e.target.closest('input, textarea, select');
+    if (e.key === 'Escape' && ouverte && !saisie) closeSheet();
+    else if (e.key === 'Enter' && e.target.matches('[data-carte]')) e.target.click();
+    else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && loaded && !saisie) {
+      const d = e.key === 'ArrowLeft' ? -1 : 1;
+      if (ouverte) { if (sheetWeek != null) openWeekSheet(ww(sheetWeek + d)); }
+      else if (document.getElementById('screen-semaines').classList.contains('active')) goToWeek(selectedWeek + d);
+    }
+  });
 }
 
 function bindCarouselDots(){
@@ -3373,8 +3250,7 @@ const FORM_TYPES = [
   'Tartines',
   'Goûter',
 ];
-function escAttr(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
-function escHtml(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
 
 // options = [{ value, t, values? }]. Le chip porte ses couleurs en variables
 // CSS : toggleChip() n'a qu'à ajouter ou retirer la classe .selected.
@@ -3465,7 +3341,7 @@ function buildRecipeFormHTML(r){
       <button type="button" class="form-save" id="form-save-btn" onclick="saveRecipe('${titreId}')">Enregistrer</button>
     </div>
     <div class="form-body">
-      ${estAdmin() ? '' : '<p class="form-local">📱 Ta recette reste sur ce téléphone. Personne d\'autre ne la voit.</p>'}
+      ${estAdmin() ? '' : '<p class="form-local">📱 Ta recette reste sur cet appareil. Personne d\'autre ne la voit.</p>'}
       <div class="form-section">
         <label class="form-label">Photos <span class="form-hint">jusqu'à 10, la première est l'image de couverture</span></label>
         ${formPhotosHTML(d, isNew)}
@@ -3605,7 +3481,7 @@ async function saveRecipe(recetteId){
     if (idx >= 0) all[idx] = saved; else all.push(saved);
     refreshViews();
     openSheet(saved.id);
-    toast(recetteId ? 'Recette enregistrée' : estAdmin() ? 'Recette ajoutée au catalogue' : 'Recette ajoutée sur ce téléphone');
+    toast(recetteId ? 'Recette enregistrée' : estAdmin() ? 'Recette ajoutée au catalogue' : 'Recette ajoutée sur cet appareil');
   } catch (e) {
     done();
     saveErrorToast(e, 'Recette non enregistrée');

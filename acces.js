@@ -127,7 +127,7 @@ async function local(store, mode, action){
     });
   } catch (e) {
     throw Object.assign(new Error(`Stockage local : ${e && e.message}`), {
-      conseil: 'Ton téléphone n\'a pas pu l\'enregistrer. Libère un peu de place et réessaie.'
+      conseil: 'Ton appareil n\'a pas pu l\'enregistrer. Libère un peu de place et réessaie.'
     });
   }
 }
@@ -187,10 +187,9 @@ async function photoLocale(file){
 // ── Recettes affichées ────────────────────────────────────────────────────
 // Admin : la base telle quelle. Public : sans les plats « À remplacer » ni les
 // avis tièdes, avec les changements et les recettes de l'utilisateur.
-const AVIS_PUBLICS = ['❤️ Coup de coeur', '✅ Testé et approuvé'];
 function composer(){
   if (estAdmin()) return base;
-  const recettes = base.filter(r => r.avis !== '🤢 A remplacer').map(r => {
+  const recettes = base.filter(estPublique).map(r => {
     const e = PERSO_ACTIF && perso.semaines[r.id];
     return {
       ...r,

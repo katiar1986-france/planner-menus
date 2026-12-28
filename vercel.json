@@ -1,4 +1,30 @@
 {
+  "rewrites": [
+    {
+      "source": "/recettes",
+      "destination": "/api/site?chemin=recettes"
+    },
+    {
+      "source": "/recettes/:slug",
+      "destination": "/api/site?chemin=recettes/:slug"
+    },
+    {
+      "source": "/menus",
+      "destination": "/api/site?chemin=menus"
+    },
+    {
+      "source": "/menus/:slug",
+      "destination": "/api/site?chemin=menus/:slug"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/site?chemin=sitemap.xml"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/site?chemin=robots.txt"
+    }
+  ],
   "images": {
     "sizes": [
       384,
