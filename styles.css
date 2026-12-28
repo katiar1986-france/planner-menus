@@ -2517,3 +2517,27 @@ body:not(.est-admin) .si-admin, body:not(.peut-ajouter) .si-ajout { display: non
   margin: 10px 0 0; padding: 10px 12px; border-radius: var(--radius-sm);
   background: var(--paper-3); font-size: var(--fs-small); line-height: 1.45;
 }
+
+/* ── Partage et installation (visiteurs.js) ───────────────────────────── */
+.wk-fleches { display: none; }   /* au doigt, on balaie : voir grand-ecran.css */
+.fiche-titre-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.fiche-titre-row .round-btn { margin-top: -6px; }
+.installer {
+  position: fixed; left: 50%; z-index: 60; bottom: calc(var(--nav-h) + var(--safe-bottom-tight) + 6px);
+  width: calc(100vw - 28px); max-width: 420px; padding: 10px 4px 10px 12px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--white); color: var(--ink); border: 1px solid var(--sep); border-radius: 22px; box-shadow: var(--shadow-lg);
+  opacity: 0; transform: translate(-50%, 24px); transition: transform 0.46s var(--spring), opacity 0.2s ease;
+}
+.site .installer { bottom: calc(12px + var(--safe-bottom)); }
+.installer.show { opacity: 1; transform: translate(-50%, 0); }
+.installer img { flex: none; border-radius: 11px; }
+.installer div { flex: 1; min-width: 0; line-height: 1.25; }
+.installer b { display: block; font-size: var(--fs-small); font-weight: 800; }
+.installer small { font-size: var(--fs-micro); font-weight: 600; color: var(--ink-2); }
+.installer-ok {
+  flex: none; height: 44px; padding: 0 16px; border: none; border-radius: 22px; cursor: pointer;
+  background: var(--brand); color: #fff; font: 800 var(--fs-small)/1 var(--f);
+}
+.installer-non { flex: none; width: 40px; height: 44px; border: none; background: none; cursor: pointer; color: var(--ink-2); display: grid; place-items: center; margin-left: -8px; }
+.installer-etapes { margin: 12px 0 4px 20px; display: grid; gap: 8px; font-size: var(--fs-body); line-height: 1.45; }

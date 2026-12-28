@@ -8,7 +8,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="OnMangeQuoi?">
 <meta name="theme-color" content="#F87C00">
-<title>OnMangeQuoiMaman?</title>
+<title>OnMangeQuoiMaman? Menus de la semaine et liste de courses</title>
+<meta name="description" content="Un menu de saison pour chaque semaine de l'année, plus de 200 recettes et la liste de courses rangée par rayon. Gratuit, sans compte.">
+<link rel="canonical" href="/">
+<meta property="og:site_name" content="OnMangeQuoiMaman?">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OnMangeQuoiMaman? Menus de la semaine et liste de courses">
+<meta property="og:description" content="Un menu de saison pour chaque semaine de l'année, plus de 200 recettes et la liste de courses rangée par rayon.">
+<meta property="og:image" content="https://planner-menus.vercel.app/icon-1024.png">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
@@ -23,6 +31,8 @@
 <!-- Typo : Fraunces (titres, axes SOFT/WONK) + Figtree (interface). -->
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..900&family=Fraunces:opsz,wght,SOFT,WONK@9..144,500..800,0..100,0..1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<!-- Ordinateur et tablette : chargée partout, appliquée à partir de 760 px -->
+<link rel="stylesheet" href="grand-ecran.css" media="(min-width: 760px)">
 </head>
 <body>
 
@@ -161,6 +171,8 @@
 </div>
 
 <script src="motion.js"></script>
+<script src="visiteurs.js"></script>
+<script src="donnees.js"></script>
 <script src="acces.js"></script>
 <script src="app.js"></script>
 </body>

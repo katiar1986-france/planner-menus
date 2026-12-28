@@ -9,6 +9,11 @@ Planificateur de menus hebdomadaires familial — PWA installable (iOS / Android
 ```
 index.html      Structure des 5 écrans + éléments partagés (sheet, overlay, nav)
 styles.css      Tout le style (design system + composants)
+grand-ecran.css Mise en page tablette et ordinateur, à partir de 760 px
+donnees.js      Tables et rendus partagés par l'appli et les pages publiques
+visiteurs.js    Partage d'une recette, proposition d'installer l'appli
+sw.js           Copie locale de l'appli : ouverture sans réseau, installation
+site/, api/     Pages publiques rendues par le serveur (voir plus bas)
 motion.js       Mouvement et retours : animations, messages (toast), dialogues (ask), attente
 acces.js        Version publique / admin : session, écritures, données locales
 app.js          Toute la logique (Supabase, rendu, parseur, suggestions)
@@ -16,13 +21,31 @@ manifest.json   PWA (icônes, theme_color, standalone)
 vercel.json     Headers de sécurité (CSP, nosniff, frame-deny…)
 ```
 
-Pas de framework, pas de build : HTML/CSS/JS vanilla servis statiques.
+Pas de framework, pas de build : HTML/CSS/JS vanilla servis statiques, plus une
+fonction serveur pour les pages publiques.
 Le rendu des écrans est fait en JS par templates literals injectés dans
 des conteneurs (`#semaines-content`, `#planning-content`, …).
 
 ### Écrans (bottom nav)
 
 📅 Semaine · 📋 Planning (Année / Suggestions / Stats) · ➕ FAB création · 🛒 Courses · 📖 Recettes
+
+### Pages publiques (Google, liens partagés)
+
+`/recettes`, `/recettes/<titre>-<id>`, `/menus`, `/menus/semaine-<n>`,
+`/sitemap.xml` et `/robots.txt` sont rendus par `site/pages.js` à partir de la
+base (cache d'une heure). `vercel.json` y envoie ces adresses via `api/site.js`,
+seul fichier lié à Vercel.
+
+- L'adresse du site est `SITE` dans `donnees.js` (plus `og:image` dans
+  `index.html`). Le jour d'un nom de domaine : la changer et rediriger l'ancienne
+- L'identifiant en fin d'adresse retrouve la recette : un titre peut changer
+  sans casser les liens déjà partagés
+- Une recette sans étapes ni ingrédients suffisants est en `noindex`, hors sitemap
+- Les données structurées ne contiennent que ce qui est en base : ne jamais
+  inventer une durée, un nombre de portions ou une note
+- `sw.js` : un nouveau fichier de l'appli doit être ajouté à sa liste
+- Une donnée partagée va dans `donnees.js`, avec son nom dans `module.exports`
 
 ## Données — Supabase
 
@@ -37,7 +60,7 @@ des conteneurs (`#semaines-content`, `#planning-content`, …).
   vignettes en arrière-plan, semaines proches d'abord
 - Recettes gardées dans `localStorage` : affichage immédiat, puis mise à jour.
   Toute écriture en base incrémente `writes`
-- La clé `sb_publishable_…` dans `app.js` est la clé **anon publique** Supabase
+- La clé `sb_publishable_…` dans `donnees.js` est la clé **anon publique** Supabase
   (conçue pour être exposée côté client).
 
 ### Version publique et version admin
@@ -86,7 +109,7 @@ Les scripts utilitaires qui écrivent en base ont besoin d'un jeton admin.
   l'affichage ; `WL[w]` reste la valeur à écrire en DB.
 - **Type, régime, saison, avis, origine** : une donnée = un emoji, un
   libellé et une couleur, les mêmes sur tous les écrans. Tout se décide
-  dans le bloc « DONNÉES DE SENS » de `app.js` (`TYPES`, `REGIMES`,
+  dans le bloc « DONNÉES DE SENS » de `donnees.js` (`TYPES`, `REGIMES`,
   `SAISONS`, `AVIS`, `ORIGINES`). L'origine est la colonne `cuisine` en base ;
   ses écritures historiques (« Tradition », « USA ») sont reconnues sans
   toucher aux données. Ne jamais écrire un emoji ou une couleur de donnée
