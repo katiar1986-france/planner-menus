@@ -60,6 +60,10 @@ faudra passer sur Supabase Auth** (magic link) et restreindre les RLS.
 - **Liste de courses** : on choisit les plats de la semaine à y mettre
   (`loadPicked(w)`, en `localStorage`, rien au départ). Le picto de chaque
   ingrédient vient de la table `INGREDIENTS` dans app.js
+- **Ingrédients** : un par ligne, « quantité unité de nom (précision) », par
+  exemple `200 g de jambon blanc (en dés)`. Les parenthèses ne comptent pas
+  dans le regroupement. Poids en g ou kg, volumes en cl ou l. Un doublon dans
+  la liste de courses se règle dans la table `SYNONYMES` de app.js
 - **Labels de semaines en DB** : format historique avec emoji
   (`"☀️ Semaine 22"`). `weekLabel(w)` retourne la version propre pour
   l'affichage ; `WL[w]` reste la valeur à écrire en DB.
