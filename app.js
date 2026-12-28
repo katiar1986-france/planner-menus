@@ -2216,6 +2216,7 @@ const SYNONYMES = new Map(Object.entries({
   'lait de coco': ['crème de coco', 'lait coco'],
   'gruyère râpé': ['fromage râpé', 'râpé', 'rappé', 'emmental râpé'],
   'mozzarella': ['mozza', 'mozzarella di bufala'],
+  'beurre': ['beurre demi-sel', 'beurre salé', 'beurre doux'],
   'boursin': ['boursin cuisine'],
   'viande hachée': ['bœuf haché'],
   'chèvre frais': ['fromage de chèvre frais', 'fromage de chèvre'],
@@ -2231,7 +2232,6 @@ const SYNONYMES = new Map(Object.entries({
   'petits pois': ['petits pois frais', 'petits pois surgelés'],
   'pois gourmands': ['pois mange-tout'],
   'pousses de soja': ['germes de soja', 'haricots mungo', 'pousses de haricots mungo'],
-  'brocoli': ['brocolis'],
   'chou-fleur': ['choufleur'],
   'maïs': ['maïs doux'],
   'coriandre fraîche': ['coriandre'],
@@ -2332,6 +2332,25 @@ function formatQtyUnit(q, unit){
   if (q >= 2 && plurals[unit]) return n + ' ' + plurals[unit];
   return n + ' ' + unit;
 }
+// « 3 oignons rouges », « 500 g de brocolis » : pluriel du nom affiché. On
+// accorde jusqu'au premier « de / à / aux » (« filets mignons de porc »).
+function auPluriel(nom){
+  if (/^chou-fleur$/i.test(nom)) return nom.replace(/chou-fleur/i, m => m[0] + 'houx-fleurs');
+  const mots = nom.split(' ');
+  const fin = mots.findIndex(m => /^(?:de|du|des|d['’].*|à|au|aux|en|el)$/i.test(m));
+  return mots.map((m, i) => (fin >= 0 && i >= fin) || /[sxz]$/i.test(m) ? m : m + (/(?:eau|chou)$/i.test(m) ? 'x' : 's')).join(' ');
+}
+// Au pluriel dès 2 pièces, ou si un poids est donné et que les recettes
+// l'écrivent au pluriel (« brocolis » oui, « farine » non).
+function nomAccorde(g){
+  const ecrits = [...g.noms];
+  const pluriel = ecrits.find(n => auPluriel(n) === n);
+  if ((g.byUnit.get('') || 0) >= 2) return pluriel || auPluriel(g.displayName);
+  if (g.byUnit.has('g') && pluriel) return pluriel;
+  return ecrits.find(n => auPluriel(n) !== n) || g.displayName;
+}
+// Le sel et le poivre se dosent au goût : jamais de « à doser » pour eux.
+const AU_GOUT = new Set(['sel', 'poivre', 'gros sel']);
 function aggregateIngredients(entries){
   // entries: [{ line, recetteTitre, recetteId }]
   // Pour chaque ligne, on parse + on split le nom en parties.
@@ -2350,6 +2369,7 @@ function aggregateIngredients(entries){
       if (!groups.has(key)) groups.set(key, {
         key,
         displayName: nom,
+        noms: new Set(),
         byUnit: new Map(),
         unparsedCount: 0,
         recettesMap: new Map(),     // id -> titre (dedup)
@@ -2358,6 +2378,7 @@ function aggregateIngredients(entries){
       const g = groups.get(key);
       g.recettesMap.set(e.recetteId, e.recetteTitre);
       g.originalLines.add(e.line);
+      g.noms.add(nom);
       // Quantité : ne s'applique qu'aux non-composés (ambiguïté)
       if (!isCompound && parsed.qty != null) {
         const [unit, qty] = uniteCommune(parsed.unit, parsed.qty);
@@ -2371,11 +2392,12 @@ function aggregateIngredients(entries){
   for (const g of groups.values()) {
     const parts = [];
     for (const [u, q] of g.byUnit) parts.push(formatTotal(q, u));
+    const nom = nomAccorde(g);
     out.push({
       key: g.key,
-      displayName: g.displayName.charAt(0).toUpperCase() + g.displayName.slice(1),
+      displayName: nom.charAt(0).toUpperCase() + nom.slice(1),
       // Certaines recettes ne donnent pas de quantité : on le dit en clair.
-      quantityText: parts.length ? parts.join(' + ') + (g.unparsedCount ? ' + à doser' : '')
+      quantityText: parts.length ? parts.join(' + ') + (g.unparsedCount && !AU_GOUT.has(g.key) ? ' + à doser' : '')
         : g.recettesMap.size > 1 ? `pour ${g.recettesMap.size} plats` : '',
       recettes: [...g.recettesMap.entries()].map(([id, titre]) => ({ id, titre })),
       originalLines: [...g.originalLines],
