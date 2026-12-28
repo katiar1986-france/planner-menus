@@ -17,7 +17,7 @@ body > #frigo {
 #frigo h1 em { font-style: normal; color: #F87C00; }
 #frigo header p { margin-top: 2.5mm; font-size: 13pt; font-weight: 600; color: #5F5F6B; }
 #frigo ol { list-style: none; flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 0.6mm solid #F87C00; }
-#frigo li { flex: 1 1 0; max-height: 34mm; display: flex; align-items: center; gap: 5mm; border-bottom: 0.25mm solid #E4E4EA; }
+#frigo li { flex: 1 1 auto; min-height: 23mm; max-height: 36mm; padding: 1mm 0; display: flex; align-items: center; gap: 5mm; border-bottom: 0.25mm solid #E4E4EA; }
 .fr-jour { flex: none; width: 36mm; font-size: 17pt; line-height: 1.1; color: #F06A00; }
 .fr-jour::first-letter { text-transform: uppercase; }
 .fr-jour small { display: block; margin-top: 0.6mm; font: 600 10pt/1.2 var(--f); color: #5F5F6B; }
@@ -25,13 +25,18 @@ body > #frigo {
 #frigo .dish-emo span { filter: none; }
 .fr-repas { flex: 1 1 0; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 6mm; }
 .fr-nom { flex: 1; min-width: 0; font-size: 18pt; line-height: 1.12; }
-.fr-nom span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; }
+.fr-nom span { display: block; text-wrap: balance; }
 .fr-repas small { display: block; margin-bottom: 0.6mm; font: 800 9.5pt/1.2 var(--f); color: #5F5F6B; }
+.fr-ligne { align-self: stretch; margin: 3mm 0 5mm; border-bottom: 0.4mm dotted #A1A1AC; }
 /* Midi et soir le même jour : côte à côte */
 .fr-repas.deux { gap: 3mm; }
 .fr-repas.deux .fr-nom { font-size: 13pt; }
 #frigo .deux .fr-plat { width: 17mm; height: 17mm; }
-.fr-ligne { flex: 1; align-self: flex-end; margin-bottom: 7mm; border-bottom: 0.4mm dotted #A1A1AC; }
+/* Entrée, plat, dessert : l'un sous l'autre */
+.plusieurs .fr-nom { font-size: 14pt; }
+.deux.plusieurs .fr-nom { font-size: 10.5pt; }
+.plusieurs .fr-nom span + span { margin-top: 0.9mm; }
+
 #frigo footer { flex: none; display: flex; gap: 10mm; padding-top: 5mm; }
 .fr-manque { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; }
 .fr-manque h2 { grid-column: 1 / -1; font-size: 15pt; }

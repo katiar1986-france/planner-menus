@@ -122,6 +122,8 @@
 .admin-sheet { max-width: 420px; margin: 0 auto; padding: 40px 18px; }
 .sheet:has(.rep) { max-width: 560px; }
 .rep { padding: 32px; }
+.rep-choix { padding: 64px 32px 0; }
+.rep-pied { margin: 0 -32px; padding: 14px 32px 24px; }
 /* Recette : titre et photo en paysage côte à côte, puis ingrédients et étapes */
 .sheet:has(.fiche-hero) { max-width: 1040px; }
 #sheet-body:has(> .fiche-hero) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

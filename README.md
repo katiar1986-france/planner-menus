@@ -12,7 +12,7 @@ styles.css      Tout le style (design system + composants)
 grand-ecran.css Mise en page tablette et ordinateur, à partir de 760 px
 donnees.js      Tables et rendus partagés par l'appli et les pages publiques
 banniere.js     Bannière d'accueil : à quoi sert l'appli (textes dans index.html)
-repas.js        Ma semaine : un plat par repas, pour l'agenda et le frigo
+repas.js        Ma semaine : les plats de chaque repas, pour l'agenda et le frigo
 frigo.css       Page A4 du menu à imprimer (chargée pour l'impression seulement)
 qrcode.js       QR code (qrcode-generator 2.0.4, licence MIT, copie telle quelle)
 visiteurs.js    Partage d'une recette, proposition d'installer l'appli
@@ -69,10 +69,11 @@ seul fichier lié à Vercel.
 
 ### Ma semaine : agenda et menu du frigo
 
-Un menu n'a pas de jours. `repas.js` propose un plat par soir, le plat « Midi
-des enfants » le mercredi midi et la « Grande tablée » le dimanche midi.
-L'utilisateur ajuste, ajoute ou retire des midis ; son choix reste sur son
-appareil (`repas-<date du lundi>` en `localStorage`).
+Un menu n'a pas de jours. `repas.js` propose une répartition (un plat par soir,
+« Midi des enfants » le mercredi midi, « Grande tablée » le dimanche midi), que
+l'utilisateur change : il touche un jour, puis « Midi » ou « Soir » sur chaque
+recette, trois plats au plus par repas. Un plat n'est placé qu'une fois. Son
+choix reste sur son appareil (`repas-<date du lundi>` en `localStorage`).
 
 - Agenda : `/agenda.ics`, rendu par `site/agenda.js` à partir de l'adresse seule,
   car un iPhone refuse un calendrier fabriqué dans la page. Le titre d'une
