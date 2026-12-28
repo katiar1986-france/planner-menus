@@ -90,6 +90,7 @@ html.site { height: auto; overflow: visible; scroll-behavior: smooth; scroll-pad
 .s-semaines a:hover { box-shadow: var(--shadow); }
 .s-semaines small { font-size: var(--fs-small); font-weight: 700; color: var(--ink-2); }
 .s-semaines span { grid-column: 1 / -1; font-size: var(--fs-small); line-height: 1.45; color: var(--ink-2); }
-@media (max-width: 420px) { .s-barre nav { gap: 14px; } .s-lien { font-size: var(--fs-small); } .s-barre .brand-add { width: auto; padding: 0 14px; } .s-long { display: none; } }
-.s-long { font-style: normal; }
-@media (max-width: 420px) { .s-barre .brand-add::first-letter { text-transform: uppercase; } }
+@media (max-width: 420px) { .s-barre nav { gap: 14px; } .s-lien { font-size: var(--fs-small); } .s-barre .brand-add { width: auto; padding: 0 14px; } }
+.s-long, .s-court { font-style: normal; }
+.s-court { display: none; }
+@media (max-width: 420px) { .s-court { display: inline; } .s-long { display: none; } }

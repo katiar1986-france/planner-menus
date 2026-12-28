@@ -129,7 +129,7 @@ ${donnees ? `<script type="application/ld+json">${donnees}</script>` : ''}
 <body>
 <header class="s-barre"><div class="s-large">
   <a href="/" aria-label="${NOM}, ouvrir l'appli"><img class="app-brand-logo" src="/logo-mark.svg" alt="${NOM}" width="46" height="46"></a>
-  <nav><a class="s-lien" href="/menus">Menus</a><a class="s-lien" href="/recettes">Recettes</a><a class="brand-add" href="/"><i class="s-long">Ouvrir&nbsp;</i>l'appli</a></nav>
+  <nav><a class="s-lien" href="/menus">Menus</a><a class="s-lien" href="/recettes">Recettes</a><a class="brand-add" href="/"><i class="s-long">Ouvrir l'appli</i><i class="s-court">Appli</i></a></nav>
 </div></header>
 <main class="s-large">
 ${contenu}
