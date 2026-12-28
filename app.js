@@ -2249,7 +2249,7 @@ const SYNONYMES = new Map(Object.entries({
   'riz': ['riz blanc'],
   'riz à risotto': ['riz pour risotto', 'riz arborio'],
   'semoule': ['graines de couscous', 'graine couscous'],
-  'escalopes de poulet': ['filet de poulet', 'blanc de poulet', 'filet poulet', 'escalope poulet'],
+  'blancs de poulet': ['escalope de poulet', 'filet de poulet', 'escalope poulet', 'filet poulet', 'blanc poulet'],
   'lardons': ['lardons fumés', 'lardon fumé'],
   'jambon blanc': ['jambon', 'dés de jambon'],
   'crevettes': ['queues de crevettes'],
