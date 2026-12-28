@@ -42,6 +42,8 @@ des conteneurs (`#semaines-content`, `#planning-content`, …).
 base (cache d'une heure). `vercel.json` y envoie ces adresses via `api/site.js`,
 seul fichier lié à Vercel.
 
+- Référencement EN PAUSE : l'en-tête `X-Robots-Tag: noindex` de `vercel.json` masque tout le
+  site aux moteurs. À retirer le jour où l'adresse définitive est en place.
 - L'adresse du site est `SITE` dans `donnees.js` (plus `og:image` dans
   `index.html`). Le jour d'un nom de domaine : la changer et rediriger l'ancienne
 - L'identifiant en fin d'adresse retrouve la recette : un titre peut changer
