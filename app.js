@@ -2338,7 +2338,7 @@ function auPluriel(nom){
   if (/^chou-fleur$/i.test(nom)) return nom.replace(/chou-fleur/i, m => m[0] + 'houx-fleurs');
   const mots = nom.split(' ');
   const fin = mots.findIndex(m => /^(?:de|du|des|d['’].*|à|au|aux|en|el)$/i.test(m));
-  return mots.map((m, i) => (fin >= 0 && i >= fin) || /[sxz]$/i.test(m) ? m : m + (/(?:eau|chou)$/i.test(m) ? 'x' : 's')).join(' ');
+  return mots.map((m, i) => (fin >= 0 && i >= fin) || /[sxz]$|^(?:pak|choï|portobello)$/i.test(m) ? m : m + (/(?:eau|chou)$/i.test(m) ? 'x' : 's')).join(' ');
 }
 // Au pluriel dès 2 pièces, ou si un poids est donné et que les recettes
 // l'écrivent au pluriel (« brocolis » oui, « farine » non).
