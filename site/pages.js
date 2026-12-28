@@ -5,6 +5,7 @@
 //   /recettes/<titre>-<id>       une recette
 //   /menus                       les 52 semaines, par saison
 //   /menus/semaine-<n>           le menu d'une semaine
+//   /agenda.ics                  des repas pour l'agenda (agenda.js)
 //   /robots.txt, /sitemap.xml   pour les moteurs
 //
 // Rendues sur le serveur, à partir de la base : une recette modifiée dans
@@ -12,6 +13,7 @@
 // de propre à Vercel dans ce fichier : api/site.js fait le lien.
 // ══════════════════════════════════════════════════════════════════════════
 const D = require('../donnees.js');
+const { agenda } = require('./agenda.js');
 const { SITE, escAttr, escHtml, cheminRecette, ingredientsDe, etapesDe, ownPhoto, typeTag, regimeTag, tagPill } = D;
 
 const NOM = 'OnMangeQuoiMaman?';
@@ -122,6 +124,7 @@ ${contenu}
 <footer class="s-pied"><div class="s-large">
   <p><b>${NOM}</b> prépare tes menus de la semaine et ta liste de courses. Gratuit, sans compte.</p>
   <nav><a href="/">Le menu de cette semaine</a><a href="/menus">Les menus de l'année</a><a href="/recettes">Toutes les recettes</a></nav>
+  ${D.soutienHTML()}
 </div></footer>
 <script src="/motion.js"></script>
 <script src="/visiteurs.js"></script>
@@ -250,7 +253,7 @@ function sitemap(toutes){
 }
 
 // ── Aiguillage : chemin → { status, headers, body } ───────────────────────
-async function rendre(chemin){
+async function rendre(chemin, query = {}){
   if (chemin === 'robots.txt') return { status: 200, headers: { ...HTML, 'Content-Type': 'text/plain; charset=utf-8' }, body: `User-agent: *\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n` };
   let toutes;
   try { toutes = await lireRecettes(); }
@@ -262,6 +265,11 @@ async function rendre(chemin){
       contenu: '<div class="s-intro"><h1>Les recettes n\'arrivent pas</h1><p>Réessaie dans quelques minutes.</p></div>' }) };
   }
   if (chemin === 'sitemap.xml') return { status: 200, headers: { ...HTML, 'Content-Type': 'application/xml; charset=utf-8' }, body: sitemap(toutes) };
+  if (chemin === 'agenda.ics') {
+    const ics = agenda(query, toutes);
+    // « inline » : l'iPhone propose tout de suite d'ajouter les repas.
+    if (ics) return { status: 200, headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="mes-repas.ics"', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }, body: ics };
+  }
   if (chemin === 'recettes') return { status: 200, headers: HTML, body: pageListe(toutes) };
   if (chemin === 'menus') return { status: 200, headers: HTML, body: pageMenus(toutes) };
   const s = chemin.match(/^menus\/semaine-([1-9]|[1-4]\d|5[0-2])$/);

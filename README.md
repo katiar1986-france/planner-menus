@@ -12,6 +12,9 @@ styles.css      Tout le style (design system + composants)
 grand-ecran.css Mise en page tablette et ordinateur, à partir de 760 px
 donnees.js      Tables et rendus partagés par l'appli et les pages publiques
 banniere.js     Bannière d'accueil : à quoi sert l'appli (textes dans index.html)
+repas.js        Ma semaine : les plats de chaque repas, pour l'agenda et le frigo
+frigo.css       Page A4 du menu à imprimer (chargée pour l'impression seulement)
+qrcode.js       QR code (qrcode-generator 2.0.4, licence MIT, copie telle quelle)
 visiteurs.js    Partage d'une recette, proposition d'installer l'appli
 sw.js           Copie locale de l'appli : ouverture sans réseau, installation
 site/, api/     Pages publiques rendues par le serveur (voir plus bas)
@@ -35,7 +38,7 @@ des conteneurs (`#semaines-content`, `#planning-content`, …).
 ### Pages publiques (Google, liens partagés)
 
 `/recettes`, `/recettes/<titre>-<id>`, `/menus`, `/menus/semaine-<n>`,
-`/sitemap.xml` et `/robots.txt` sont rendus par `site/pages.js` à partir de la
+`/agenda.ics`, `/sitemap.xml` et `/robots.txt` sont rendus par `site/pages.js` à partir de la
 base (cache d'une heure). `vercel.json` y envoie ces adresses via `api/site.js`,
 seul fichier lié à Vercel.
 
@@ -64,6 +67,22 @@ seul fichier lié à Vercel.
   Toute écriture en base incrémente `writes`
 - La clé `sb_publishable_…` dans `donnees.js` est la clé **anon publique** Supabase
   (conçue pour être exposée côté client).
+
+### Ma semaine : agenda et menu du frigo
+
+Un menu n'a pas de jours. `repas.js` propose une répartition (un plat par soir,
+« Midi des enfants » le mercredi midi, « Grande tablée » le dimanche midi), que
+l'utilisateur change : il touche un jour, puis « Midi » ou « Soir » sur chaque
+recette, trois plats au plus par repas. Un plat n'est placé qu'une fois. Son
+choix reste sur son appareil (`repas-<date du lundi>` en `localStorage`).
+
+- Agenda : `/agenda.ics`, rendu par `site/agenda.js` à partir de l'adresse seule,
+  car un iPhone refuse un calendrier fabriqué dans la page. Le titre d'une
+  recette ajoutée par l'utilisateur passe dans cette adresse, sans être gardé
+- Frigo : `#frigo` + `frigo.css`. Le QR code mène à `SITE/menus/semaine-<n>` : au
+  changement d'adresse, garder une redirection, des feuilles sont déjà imprimées
+- Soutien : `SOUTIEN` dans `donnees.js`, désactivé. Conditions d'activation dans
+  le commentaire
 
 ### Version publique et version admin
 
