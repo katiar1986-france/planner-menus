@@ -2584,9 +2584,16 @@ body:not(.est-admin) .si-admin, body:not(.peut-ajouter) .si-ajout { display: non
 .bv-points .bv-pause { margin-left: 4px; width: 28px; }
 .bv-pause .l, .en-pause .bv-pause .p { display: none; }
 .en-pause .bv-pause .l { display: inline; }
-.bv-fermer {
-  position: absolute; top: 8px; right: 8px; z-index: 4; width: 32px; height: 32px; border: none; border-radius: 50%; cursor: pointer; padding: 0;
-  background: rgba(255, 255, 255, 0.92); color: var(--ink-2); display: grid; place-items: center;
+
+/* ── Fiche : ingrédients et étapes en listes ── */
+.sheet-section-text:is(ul, ol) { list-style: none; counter-reset: etape; }
+.fiche-etapes li { counter-increment: etape; }
+.fiche-etapes li::before { content: counter(etape) '. '; }
+.fiche-ingredients .groupe { font-weight: 800; }
+.fiche-plus { display: none; }
+/* À la souris, sur ordinateur : l'ajout de recette est réservé à l'admin */
+@media (min-width: 760px) and (hover: hover) and (pointer: fine) {
+  body:not(.est-admin) .brand-add.si-ajout { display: none; }
 }
 
 /* ── Ma semaine : agenda et impression (repas.js) ────────────────────── */

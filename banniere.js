@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════════════════
 // BANNIÈRE d'accueil : à quoi sert l'appli, en trois messages qui défilent.
 // Les textes sont dans index.html (Google les lit) ; ici, le défilement et les
-// photos, prises dans les recettes. Fermée une fois, elle ne revient plus.
+// photos, prises dans les recettes.
 // ══════════════════════════════════════════════════════════════════════════
 const BANNIERE_DUREE = 6000;   // temps de lecture d'un message
 
@@ -20,14 +20,6 @@ function remplirBanniere(){
     const s = el.dataset.plat, r = prendre(s === 'semaine' ? deLaSemaine : r => { const t = saisonTags(r.saison); return t.length === 1 && t[0] === SAISONS[s]; });
     if (r) el.innerHTML = dishHTML(r, '');
   });
-}
-
-function fermerBanniere(){
-  try { localStorage.setItem('banniere-fermee', '1'); } catch {}
-  const b = document.getElementById('banniere');
-  const fin = () => b.remove();
-  const a = motion(b, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
-  if (a) a.finished.then(fin, fin); else fin();
 }
 
 (function(){
