@@ -194,86 +194,131 @@ function originesPresentes(){
   return [...map.values()].filter(e => e.n);
 }
 
-// Pictos des ingrédients (liste de courses). La première ligne qui contient
-// un des mots gagne, donc du plus précis au plus général : « lait de coco »
-// avant « lait », « huile de sésame » avant « sésame ». Mots entiers, sans
-// accents, singulier ou pluriel, comparés au nom normalisé de l'ingrédient.
+// Rayons du magasin, dans l'ordre où la liste de courses les affiche.
+const RAYONS = {
+  legumes:  tag('🥕','Fruits et légumes','vert'),
+  viande:   tag('🥩','Viandes et charcuterie','rouge'),
+  poisson:  tag('🐟','Poissonnerie','bleu'),
+  frais:    tag('🧀','Crémerie et frais','jaune'),
+  pain:     tag('🥖','Boulangerie','orange'),
+  epicerie: tag('🥫','Épicerie salée','brique'),
+  sauces:   tag('🫒','Huiles, sauces et épices','teal'),
+  sucre:    tag('🍯','Épicerie sucrée','rose'),
+  boissons: tag('🍷','Boissons','violet'),
+  surgeles: tag('🧊','Surgelés','bleu'),
+  autres:   tag('🧺','Autres','gris'),
+};
+
+// Picto, couleur et rayon des ingrédients (liste de courses). La première
+// ligne qui contient un des mots gagne, donc du plus précis au plus général :
+// « lait de coco » avant « lait », « huile de sésame » avant « sésame ». Mots
+// entiers, sans accents, singulier ou pluriel, comparés au nom normalisé.
 const INGREDIENTS = [
-  ['🍲','orange', 'bouillon'],
-  ['🫒','teal',   'huile d olive|huile olive|olive|capre'],
-  ['🫗','jaune',  'huile'],
-  ['🥢','brique', 'sauce soja|sauce soya|nuoc mam|gochujang|worcestershire|miso|sauce asiatique'],
-  ['🌿','vert',   'pesto'],
-  ['🍶','gris',   'vinaigre|vinaigrette'],
-  ['🥫','rouge',  'sauce|ketchup|(concentre|coulis|conserve) (de )?tomate|tomates? (en boite|concassee|pelee|en conserve)|conserve de ratatouille'],
-  ['🫙','jaune',  'mayonnaise|mayo|moutarde|guacamole|condiment'],
-  ['🥥','gris',   'coco'],
-  ['🥜','jaune',  'cacahuete'],
-  ['🌶️','rouge',  'piment|cayenne|harissa|sriracha|chili'],
-  ['🫙','brique', 'muscade|cumin|curry|cari|curcuma|paprika|cannelle|masala|cardamome|epice|colombo|hanout|safran|girofle|badiane|graines? de fenouil|quatre epice'],
-  ['🧈','jaune',  'beurre demi sel'],
-  ['🧂','gris',   'sel|poivre'],
-  ['🥧','jaune',  'pate (brisee|feuilletee|sablee)|pates feuilletee|brick'],
-  ['🍜','brique', 'nouille|vermicelle|ramen|pates? de riz'],
-  ['🥟','jaune',  'nem|raviole|ravioli|dumpling|gyosa|samossa'],
-  ['🥚','jaune',  'oeuf'],
-  ['🧀','jaune',  'fromage|fomage|parmesan|feta|mozza|mozzarella|gruyere|emmental|comte|chevre|gorgonzola|boursin|burrata|ricotta|reblochon|cheddar|tomme|mascarpone|pecorino|camembert|edam|agur|rappe'],
-  ['🥛','bleu',   'lait|creme|yaourt|bechamel'],
-  ['🧈','jaune',  'beurre|margarine|ghee'],
-  ['🥖','jaune',  'pain|baguette|chapelure'],
-  ['🌾','jaune',  'farine|maizena|fecule|levure'],
-  ['🌿','vert',   'laurier|thym|romarin|persil|coriandre|basilic|menthe|ciboulette|cive|origan|estragon|shiso|herbe|bouquet garni'],
-  ['🍗','orange', 'poulet|dinde|volaille|chapon|canard|cordon bleu'],
-  ['🥓','rouge',  'lardon|bacon|poitrine|guanciale|pancetta|jambon|coppa'],
-  ['🌭','rouge',  'saucisse|merguez|knacki|chorizo'],
-  ['🐟','bleu',   'poisson|saumon|truite|cabillaud|colin|lieu|thon|anchoi|quenelle'],
-  ['🦐','brique', 'crevette'],
-  ['🦀','brique', 'crabe'],
-  ['🥩','rouge',  'viande|boeuf|veau|agneau|porc|gigot|jarret|paupiette|filet mignon|carpaccio|macreuse|paleron|roti'],
-  ['🥔','jaune',  'pommes? de terre|pdt|pommes? (duchesse|dauphine)|roostie|rosti|bintje|charlotte|grenaille'],
-  ['🍠','brique', 'patates? douce'],
-  ['🌽','jaune',  'mai|polenta'],
-  ['🍝','jaune',  'pate|penne|spaghetti|tagliatelle|farfalle|fusilli|rigatoni|macaroni|coquillette|torsette|lasagne|gnocchi|crozet'],
-  ['🍚','gris',   'riz|risotto'],
-  ['🍄','brique', 'champignon|chamoignon|champi|morille|girolle|cepe|pleurote|shiitake|shitake|portobello|chanterelle'],
-  ['🌱','vert',   'mungo|pousses? de soja|graines? (de sesame|germee|de courge)|sesame'],
-  ['🫚','jaune',  'gingembre'],
-  ['🧄','gris',   'ail'],
-  ['🧅','violet', 'oignon|echalote|echalotte|cebette'],
-  ['🍬','rose',   'sucre|cassonade'],
-  ['🍯','jaune',  'miel'],
-  ['🌾','jaune',  'semoule|quinoa|boulgour|bulgur|orge|ble|couscou|sarrasin'],
-  ['🫓','jaune',  'tortilla|wrap|galette'],
-  ['🥕','orange', 'carotte'],
-  ['🍅','rouge',  'tomate'],
-  ['🥒','vert',   'courgette|concombre|cornichon'],
-  ['🍆','violet', 'aubergine'],
-  ['🥑','vert',   'avocat'],
-  ['🫑','vert',   'poivron'],
-  ['🥦','vert',   'brocoli|chou fleur|choufleur'],
-  ['🎃','orange', 'courge|butternut|potimarron|potiron|patisson'],
-  ['🫛','vert',   'petits? poi|pois gourmand|mange tout|feve|haricots? vert'],
-  ['🫘','brique', 'pois chiche|lentille|haricot|flageolet|tofu'],
-  ['🥬','vert',   'chou|epinard|poireau|salade|laitue|roquette|endive|blette|mache|sucrine|pousse|pak choi|celeri|asperge|artichaut|cardon|navet|panai|rutabaga|topinambour|legume|macedoine|ratatouille|poelee asiatique'],
-  ['🍋','jaune',  'citron'],
-  ['🍊','orange', 'orange|oranger|pamplemousse'],
-  ['🥭','orange', 'mangue'],
-  ['🍍','jaune',  'anana'],
-  ['🍑','orange', 'abricot|nectarine|peche'],
-  ['🍇','violet', 'raisin|figue|pruneau'],
-  ['🍓','rouge',  'fraise|framboise|cranberrie'],
-  ['🍈','vert',   'melon'],
-  ['🍎','rouge',  'pomme'],
-  ['🌰','orange', 'chataigne|marron|noix|noisette|amande|pignon'],
-  ['🍫','violet', 'chocolat|cacao'],
-  ['🍷','rouge',  'vin'],
-  ['🍾','jaune',  'cidre|cognac|rhum'],
-  ['💧','bleu',   'eau'],
-].map(([emoji, teinte, mots]) => ({ t: tag(emoji, '', teinte), re: new RegExp(`(^|[ \\d])(${mots.replace(/ /g, ' +')})[sx]?(?= |$)`) }));
-const INGREDIENT_AUTRE = tag('🧺','','gris');
-function ingredientTag(key){
-  const hit = INGREDIENTS.find(i => i.re.test(key || ''));
-  return hit ? hit.t : INGREDIENT_AUTRE;
+  ['🍲','orange', 'sauces',   'bouillon'],
+  ['🫛','vert',   'legumes',  'haricots? (beurre|plat)'],
+  ['🍞','brique', 'sucre',    'pain d epice'],
+  ['🌰','orange', 'sucre',    'creme de (marron|chataigne)'],
+  ['🍊','orange', 'sucre',    'oranger'],
+  ['🍇','violet', 'sucre',    'pruneau|(raisin|abricot|figue|cranberrie)s? (sec|seche|sechee)'],
+  ['🫙','brique', 'sauces',   '(ail|oignon|gingembre|coriandre|persil|basilic|menthe|ciboulette) (en poudre|moulue?|sechee?)|graines? de coriandre'],
+  ['🫒','teal',   'sauces',   'huile d olive|huile olive|olive|capre'],
+  ['🫗','jaune',  'sauces',   'huile'],
+  ['🥢','brique', 'sauces',   'sauce soja|sauce soya|nuoc mam|gochujang|worcestershire|miso|sauce asiatique'],
+  ['🌿','vert',   'sauces',   'pesto'],
+  ['🍶','gris',   'sauces',   'vinaigre|vinaigrette'],
+  ['🥫','rouge',  'epicerie', '(sauce|concentre|coulis|conserve) (de )?tomate|tomates? (en boite|concassee|pelee|sechee|en conserve)|conserve de ratatouille'],
+  ['🥫','rouge',  'sauces',   'sauce|ketchup'],
+  ['🫙','jaune',  'frais',    'guacamole'],
+  ['🫙','jaune',  'sauces',   'mayonnaise|mayo|moutarde|condiment'],
+  ['🥥','gris',   'epicerie', 'coco'],
+  ['🥜','jaune',  'epicerie', 'cacahuete'],
+  ['🌶️','rouge',  'legumes',  'piments? (frai|vert|rouge|oiseau)'],
+  ['🌶️','rouge',  'sauces',   'piment|cayenne|harissa|sriracha|chili'],
+  ['🫙','brique', 'sauces',   'muscade|cumin|curry|cari|curcuma|paprika|cannelle|masala|cardamome|epice|colombo|hanout|safran|girofle|badiane|graines? de fenouil|quatre epice'],
+  ['🧈','jaune',  'frais',    'beurre demi sel'],
+  ['🧂','gris',   'sauces',   'sel|poivre'],
+  ['🥧','jaune',  'frais',    'pate (brisee|feuilletee|sablee|a pizza|a tarte)|pates feuilletee|brick'],
+  ['🍜','brique', 'epicerie', 'nouille|vermicelle|ramen|pates? de riz'],
+  ['🥟','jaune',  'frais',    'nem|raviole|ravioli|dumpling|gyosa|samossa'],
+  ['🥚','jaune',  'frais',    'oeuf'],
+  ['🧀','jaune',  'frais',    'fromage|fomage|parmesan|feta|mozza|mozzarella|gruyere|emmental|comte|chevre|gorgonzola|boursin|burrata|ricotta|reblochon|cheddar|tomme|mascarpone|pecorino|camembert|edam|agur|rappe'],
+  ['🥛','bleu',   'frais',    'lait|creme|yaourt'],
+  ['🥛','bleu',   'epicerie', 'bechamel'],
+  ['🧈','jaune',  'frais',    'beurre|margarine|ghee'],
+  ['🥖','jaune',  'pain',     'pain|baguette'],
+  ['🥖','jaune',  'epicerie', 'chapelure'],
+  ['🌾','jaune',  'sucre',    'farine|maizena|fecule|levure'],
+  ['🌿','vert',   'sauces',   'laurier|thym|romarin|origan|herbes? de provence'],
+  ['🌿','vert',   'legumes',  'persil|coriandre|basilic|menthe|ciboulette|cive|estragon|shiso|herbe|bouquet garni'],
+  ['🍗','orange', 'viande',   'poulet|dinde|volaille|chapon|canard|cordon bleu'],
+  ['🥓','rouge',  'viande',   'lardon|bacon|poitrine|guanciale|pancetta|jambon|coppa'],
+  ['🌭','rouge',  'viande',   'saucisse|merguez|knacki|chorizo'],
+  ['🐟','bleu',   'frais',    'quenelle'],
+  ['🐟','bleu',   'poisson',  'poisson|saumon|truite|cabillaud|colin|lieu|(pave|steak|filet)s? de thon|thon (frai|rouge)'],
+  ['🐟','bleu',   'epicerie', 'thon|anchoi'],
+  ['🦐','brique', 'poisson',  'crevette'],
+  ['🦀','brique', 'poisson',  'crabe'],
+  ['🐚','brique', 'poisson',  'saint jacque|coquille st jacque|moule'],
+  ['🥩','rouge',  'viande',   'viande|boeuf|veau|agneau|porc|gigot|jarret|paupiette|filet mignon|carpaccio|macreuse|paleron|roti'],
+  ['🥔','jaune',  'surgeles', 'pommes? (duchesse|dauphine)|roostie|rosti'],
+  ['🥔','jaune',  'legumes',  'pommes? de terre|pdt|bintje|charlotte|grenaille'],
+  ['🍠','brique', 'legumes',  'patates? douce'],
+  ['🌽','jaune',  'epicerie', 'mai|polenta'],
+  ['🍝','jaune',  'frais',    'gnocchi'],
+  ['🍝','jaune',  'epicerie', 'pate|penne|spaghetti|tagliatelle|farfalle|fusilli|rigatoni|macaroni|coquillette|torsette|lasagne|crozet'],
+  ['🍚','gris',   'epicerie', 'riz|risotto'],
+  ['🍄','brique', 'legumes',  'champignon|chamoignon|champi|morille|girolle|cepe|pleurote|shiitake|shitake|portobello|chanterelle'],
+  ['🌱','vert',   'legumes',  'mungo|pousses? de soja|graines? germee'],
+  ['🌱','vert',   'sauces',   'graines? de courge|sesame'],
+  ['🫚','jaune',  'legumes',  'gingembre'],
+  ['🧄','gris',   'legumes',  'ail'],
+  ['🧅','violet', 'legumes',  'oignon|echalote|echalotte|cebette'],
+  ['🍬','rose',   'sucre',    'sucre|cassonade'],
+  ['🍯','jaune',  'sucre',    'miel'],
+  ['🫓','jaune',  'frais',    'galette'],
+  ['🌾','jaune',  'epicerie', 'semoule|quinoa|boulgour|bulgur|orge|ble|couscou|sarrasin'],
+  ['🫓','jaune',  'epicerie', 'tortilla|wrap'],
+  ['🥕','orange', 'legumes',  'carotte'],
+  ['🍅','rouge',  'legumes',  'tomate'],
+  ['🥒','vert',   'sauces',   'cornichon'],
+  ['🥒','vert',   'legumes',  'courgette|concombre'],
+  ['🍆','violet', 'legumes',  'aubergine'],
+  ['🥑','vert',   'legumes',  'avocat'],
+  ['🫑','vert',   'legumes',  'poivron'],
+  ['🥦','vert',   'legumes',  'brocoli|chou fleur|choufleur'],
+  ['🎃','orange', 'legumes',  'courge|butternut|potimarron|potiron|patisson'],
+  ['🫛','vert',   'legumes',  'petits? poi|pois gourmand|mange tout|feve|haricots? vert'],
+  ['🫘','brique', 'frais',    'tofu'],
+  ['🫘','brique', 'epicerie', 'pois chiche|lentille|haricot|flageolet'],
+  ['🥬','vert',   'surgeles', 'poelee asiatique'],
+  ['🥬','vert',   'epicerie', 'macedoine|ratatouille'],
+  ['🥬','vert',   'legumes',  'chou|epinard|poireau|salade|laitue|roquette|endive|blette|mache|sucrine|pousse|pak choi|celeri|asperge|artichaut|cardon|navet|panai|rutabaga|topinambour|legume'],
+  ['🍋','jaune',  'legumes',  'citron'],
+  ['🍊','orange', 'legumes',  'orange|pamplemousse'],
+  ['🥭','orange', 'legumes',  'mangue'],
+  ['🍍','jaune',  'legumes',  'anana'],
+  ['🍑','orange', 'legumes',  'abricot|nectarine|peche'],
+  ['🍇','violet', 'legumes',  'raisin|figue'],
+  ['🍓','rouge',  'legumes',  'fraise|framboise|cranberrie'],
+  ['🍈','vert',   'legumes',  'melon'],
+  ['🍎','rouge',  'legumes',  'pomme'],
+  ['🌰','orange', 'epicerie', 'chataigne|marron'],
+  ['🌰','orange', 'sucre',    'noix|noisette|amande|pignon'],
+  ['🍫','violet', 'sucre',    'chocolat|cacao'],
+  ['🍷','rouge',  'boissons', 'vin'],
+  ['🍾','jaune',  'boissons', 'cidre|cognac|rhum'],
+  ['💧','bleu',   'boissons', 'eau'],
+].map(([emoji, teinte, rayon, mots]) => ({ t: tag(emoji, '', teinte), rayon, re: new RegExp(`(^|[ \\d])(${mots.replace(/ /g, ' +')})[sx]?(?= |$)`) }));
+const INGREDIENT_AUTRE = { t: tag('🧺','','gris'), rayon: 'autres' };
+const ingredientInfo = key => INGREDIENTS.find(i => i.re.test(key || '')) || INGREDIENT_AUTRE;
+const ingredientTag = key => ingredientInfo(key).t;
+// « Crevettes surgelées » : le bac des surgelés, quel que soit l'ingrédient.
+const rayonDe = key => /(^| )surgele/.test(key) ? 'surgeles' : ingredientInfo(key).rayon;
+// Articles de la liste répartis par rayon, sans les rayons vides.
+function parRayon(articles){
+  return Object.entries(RAYONS)
+    .map(([id, t]) => ({ t, articles: articles.filter(a => rayonDe(a.key) === id) }))
+    .filter(r => r.articles.length);
 }
 
 // Les trois rendus. Un tag absent (null) ne rend rien.
@@ -2595,20 +2640,35 @@ function ingredientDot(key){
 }
 
 function renderShoppingAggView(aggregated, checked){
-  let html = `<div class="shopping-groups"><div class="shopping-items" style="margin-top:6px">`;
-  aggregated.forEach((agg, idx) => {
+  const articleHTML = agg => {
     // Nom du plat à la couleur de son régime (végé, viande, poisson...)
     const recipesHTML = agg.recettes.map(r => {
       const t = regimeTag(((all || []).find(x => x.id === r.id) || {}).regime) || tag('', '', 'gris');
       return `<button class="shopping-recipe-link" style="background:${t.soft};color:${t.ink}" onclick="event.stopPropagation(); openSheet('${r.id}')">${escHtml(r.titre)}</button>`;
     }).join('');
-    html += shoppingItemHTML({
-      keys: [agg.key], name: agg.displayName, on: checked.has(agg.key), onclick: `shoppingToggleAgg(this, ${idx})`,
+    return shoppingItemHTML({
+      keys: [agg.key], name: agg.displayName, on: checked.has(agg.key), onclick: `shoppingToggleAgg(this, ${aggregated.indexOf(agg)})`,
       qty: agg.quantityText, extra: `<div class="shopping-recipes">${recipesHTML}</div>`,
     });
+  };
+  return `<div class="shopping-groups">${parRayon(aggregated).map(({ t, articles }) => {
+    const done = articles.filter(a => checked.has(a.key)).length;
+    return `<section class="shopping-group rayon">
+      <h3 class="rayon-head"><span class="tag-dot" style="background:${t.soft}" aria-hidden="true">${t.emoji}</span>${escHtml(t.label)}</h3>
+      <span class="rayon-count">${rayonCountText(done, articles.length)}</span>
+      <div class="shopping-items">${articles.map(articleHTML).join('')}</div>
+    </section>`;
+  }).join('')}</div>`;
+}
+const rayonCountText = (done, total) => done === total ? 'Tout est pris' : `${done} sur ${total}`;
+// D'après les coches enregistrées : à l'écran, « Tout cocher » les pose une à une.
+function syncRayonCounts(){
+  const set = loadShoppingChecked(planningWeek);
+  document.querySelectorAll('.rayon').forEach(el => {
+    const items = [...el.querySelectorAll('.shopping-item')];
+    const done = items.filter(i => JSON.parse(i.dataset.keys).every(k => set.has(k))).length;
+    el.querySelector('.rayon-count').textContent = rayonCountText(done, items.length);
   });
-  html += `</div></div>`;
-  return html;
 }
 
 function shoppingToggleLine(el){
@@ -2668,6 +2728,7 @@ function shoppingStatText(p){
 function updateShoppingMetaStat(from){
   const p = shoppingProgress(planningWeek, loadShoppingChecked(planningWeek));
   syncRecipeButtons();
+  syncRayonCounts();
   const stat = document.querySelector('.shopping-meta-stat');
   if (stat) stat.textContent = shoppingStatText(p);
   const bar = document.querySelector('.shopping-bar');
@@ -2699,11 +2760,12 @@ function buildShoppingExportText(week){
   let txt = `🛒 Liste de courses\n${label}  ·  ${saisonTag(s).emoji} ${s}\n`;
   txt += `${weekDates(week)}\n`;
   txt += `\n${items.length} plat${items.length>1?'s':''} · ${aggregated.length} ingrédient${aggregated.length>1?'s':''}\n\n`;
-  for (const agg of aggregated) {
-    const qty = agg.quantityText ? ` : ${agg.quantityText}` : '';
-    txt += `${ingredientTag(agg.key).emoji} ${agg.displayName}${qty}\n`;
+  for (const { t, articles } of parRayon(aggregated)) {
+    txt += `${t.emoji} ${t.label.toUpperCase()}\n`;
+    for (const agg of articles) txt += `• ${agg.displayName}${agg.quantityText ? ` : ${agg.quantityText}` : ''}\n`;
+    txt += '\n';
   }
-  txt += `\nPréparé avec OnMangeQuoiMaman?`;
+  txt += `Préparé avec OnMangeQuoiMaman?`;
   return txt;
 }
 
