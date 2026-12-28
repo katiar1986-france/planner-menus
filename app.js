@@ -239,6 +239,7 @@ const ICONS = {
   pencil: '<path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13L2.25 21.75l.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"/>',
   camera: '<path d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z"/><path d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z"/>',
   share: '<path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+  printer: '<path d="M7 8.5V3.5h10v5M7 17.5H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v6.5H7z"/>',
   trash: '<path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>',
   // Sémantique
   heart: '<path d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/>',
@@ -875,6 +876,10 @@ function buildSemaines(enter){
     head+=`</div>
     </div>
     <div class="wk-sec" id="wk-sec"></div>
+    <div class="wk-outils" id="wk-outils">
+      <button type="button" onclick="openDiners(selectedWeek,'agenda')">${icon('calendar',{size:17,stroke:2})}Dans mon agenda</button>
+      <button type="button" onclick="openDiners(selectedWeek,'frigo')">${icon('printer',{size:17,stroke:2})}Imprimer</button>
+    </div>
     <div id="wk-list"></div>`;
     document.getElementById('semaines-content').innerHTML=head;
   }
@@ -892,13 +897,16 @@ function buildSemaines(enter){
       <b>${items.length} repas${doneCount?` <small>· ${doneCount} ${doneCount>1?'faits':'fait'}</small>`:''}</b>
       ${w!==cur?`<button class="wk-link" onclick="goToWeek(${cur})">Cette semaine</button>`:`<button class="wk-link" onclick="goTo('courses')">Courses</button>`}`;
 
+  // Agenda et impression (diners.js) : inutiles sur un menu vide ou passé.
+  document.getElementById('wk-outils').hidden = !items.length || semainePassee(w);
+
   // ── LISTE recettes ─────────────────────────────────────────
   if(!items.length){
     html+=emptyHTML('🍽️','Rien au menu','Aucune recette planifiée pour cette semaine.',peutAjouter() && 'Voir des idées',`openSuggestions(${w})`);
   } else {
     html+=`<div class="recipes-list">`;
     items.forEach((r,j)=>{ html+=bannerHTML(r, w, j, j===0 && w===cur); });
-    html+=`</div>`;
+    html+=`</div>${soutienHTML()}`;
   }
   const list=document.getElementById('wk-list');
   list.innerHTML=html;

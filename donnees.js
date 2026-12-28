@@ -185,6 +185,21 @@ function escHtml(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/
 // (avec l'image de partage, og:image, dans index.html).
 const SITE = 'https://planner-menus.vercel.app';
 
+// Bouton « Soutenir l'appli », en bas du menu de la semaine et des pages
+// publiques. Rien ne s'affiche tant que actif est à false ou le lien vide.
+// Pour activer :
+//   1. L'hébergement doit autoriser l'usage commercial : l'offre gratuite de
+//      Vercel l'interdit, demande de dons comprise.
+//   2. Coller le lien d'une page de paiement (Ko-fi, PayPal.Me, Stripe), réglée
+//      sur le montant annoncé ici, puis passer actif à true.
+// À retirer d'une version App Store : Apple a ses propres règles sur les dons.
+const SOUTIEN = { actif: false, montant: '3 €', lien: '' };
+const LIEN_SOUTIEN = /^https:\/\/(?:(?:www\.)?(?:ko-fi\.com|paypal\.me|paypal\.com)|(?:buy|donate)\.stripe\.com)\//;
+function soutienHTML(){
+  if (!SOUTIEN.actif || !LIEN_SOUTIEN.test(SOUTIEN.lien)) return '';
+  return `<p class="soutien">L'appli est gratuite. Si elle te simplifie les soirs, <a href="${escAttr(SOUTIEN.lien)}" target="_blank" rel="noopener">aide-la avec ${escHtml(SOUTIEN.montant)}</a></p>`;
+}
+
 // Ce que voit le public : pas de plat « À remplacer », pas d'avis tiède.
 const AVIS_PUBLICS = ['❤️ Coup de coeur', '✅ Testé et approuvé'];
 const estPublique = r => r.avis !== '🤢 A remplacer';
@@ -198,5 +213,5 @@ function cheminRecette(r){
 
 if (typeof module !== 'undefined') module.exports = {
   SB, KEY, SITE, PAL, SAISONS, CAT_ORDER, CAT_PLURAL, AVIS_PUBLICS, estPublique, sansAccent, typeTag, regimeTag,
-  saisonTags, origineTag, avisTag, tagPill, recipeEmoji, ownPhoto, escAttr, escHtml, cheminRecette,
+  saisonTags, origineTag, avisTag, tagPill, recipeEmoji, ownPhoto, escAttr, escHtml, cheminRecette, soutienHTML,
 };

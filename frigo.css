@@ -1,0 +1,35 @@
+/* ══════════════════════════════════════════════════════════════
+   LE MENU DU FRIGO : seule page de l'appli prévue pour le papier
+   Chargée pour l'impression uniquement. Contenu : diners.js.
+   Une page A4 en hauteur, fond blanc : peu d'encre.
+══════════════════════════════════════════════════════════════ */
+@page { size: A4 portrait; margin: 12mm 14mm; }
+html, body { display: block; height: auto; overflow: visible; background: #fff; max-width: none; margin: 0; }
+body > * { display: none !important; }
+body > #frigo {
+  display: flex !important; flex-direction: column; height: 260mm; overflow: hidden;
+  color: #16161D; font-family: var(--f); print-color-adjust: exact; -webkit-print-color-adjust: exact;
+}
+#frigo header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 5mm; }
+#frigo header img { height: 24mm; }
+#frigo h1, #frigo h2, .fr-jour, .fr-nom { font-family: var(--f-display); font-variation-settings: var(--f-display-axes); font-weight: 700; }
+#frigo h1 { font-size: 34pt; line-height: 1; letter-spacing: -0.5pt; }
+#frigo h1 em { font-style: normal; color: #F87C00; }
+#frigo header p { margin-top: 2.5mm; font-size: 13pt; font-weight: 600; color: #5F5F6B; }
+#frigo ol { list-style: none; flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 0.6mm solid #F87C00; }
+#frigo li { flex: 1 1 0; max-height: 34mm; display: flex; align-items: center; gap: 6mm; border-bottom: 0.25mm solid #E4E4EA; }
+.fr-jour { flex: none; width: 36mm; font-size: 17pt; line-height: 1.1; color: #F06A00; }
+.fr-jour::first-letter { text-transform: uppercase; }
+.fr-jour small { display: block; margin-top: 0.6mm; font: 600 10pt/1.2 var(--f); color: #5F5F6B; }
+#frigo .fr-plat { flex: none; width: 21mm; height: 21mm; box-shadow: none; }
+#frigo .dish-emo span { filter: none; }
+.fr-nom { flex: 1; font-size: 18pt; line-height: 1.12; text-wrap: balance; }
+.fr-ligne { flex: 1; align-self: flex-end; margin-bottom: 7mm; border-bottom: 0.4mm dotted #A1A1AC; }
+#frigo footer { flex: none; display: flex; gap: 10mm; padding-top: 5mm; }
+.fr-manque { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; }
+.fr-manque h2 { grid-column: 1 / -1; font-size: 15pt; }
+.fr-manque i { height: 8.5mm; border-bottom: 0.4mm dotted #A1A1AC; }
+.fr-qr { flex: none; width: 46mm; text-align: center; }
+.fr-qr svg { display: block; width: 34mm; height: 34mm; margin: -2mm auto 0; }
+.fr-qr p { font-size: 7.5pt; line-height: 1.35; color: #5F5F6B; overflow-wrap: anywhere; }
+.fr-qr b { display: block; font-size: 9.5pt; color: #16161D; }

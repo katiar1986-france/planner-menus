@@ -17,6 +17,10 @@
       "destination": "/api/site?chemin=menus/:slug"
     },
     {
+      "source": "/agenda.ics",
+      "destination": "/api/site?chemin=agenda.ics"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/site?chemin=sitemap.xml"
     },

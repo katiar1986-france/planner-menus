@@ -2,7 +2,7 @@
 const { rendre } = require('../site/pages.js');
 
 module.exports = async (req, res) => {
-  const { status, headers, body } = await rendre(String(req.query.chemin || ''));
+  const { status, headers, body } = await rendre(String(req.query.chemin || ''), req.query);
   res.statusCode = status;
   for (const [nom, valeur] of Object.entries(headers)) res.setHeader(nom, valeur);
   res.end(body);

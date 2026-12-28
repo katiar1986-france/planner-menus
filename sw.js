@@ -8,7 +8,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const nom of await caches.keys()) if (nom !== COPIE) await caches.delete(nom);
   // Au tout premier passage, la page s'est chargée sans nous : on garde l'accueil.
-  await (await caches.open(COPIE)).addAll(['/', '/styles.css', '/grand-ecran.css', '/motion.js', '/visiteurs.js', '/donnees.js', '/acces.js', '/app.js', '/banniere.js', '/logo-mark.svg', '/manifest.json']).catch(() => {});
+  await (await caches.open(COPIE)).addAll(['/', '/styles.css', '/grand-ecran.css', '/motion.js', '/visiteurs.js', '/donnees.js', '/acces.js', '/app.js', '/diners.js', '/qrcode.js', '/frigo.css', '/banniere.js', '/logo-mark.svg', '/manifest.json']).catch(() => {});
   await self.clients.claim();
 })()));
 
