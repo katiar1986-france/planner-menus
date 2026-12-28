@@ -64,6 +64,8 @@ html.site { height: auto; overflow: visible; scroll-behavior: smooth; scroll-pad
 .s-pied nav { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 10px; font-weight: 800; color: var(--ink); }
 
 @media (min-width: 760px) {
+  .s-barre > div { height: 72px; }
+  .s-barre .app-brand-logo { height: 62px; }
   .s-large { padding: 0 32px; }
   .s-recette { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 36px 44px; }
   .s-photo { order: 2; }
@@ -94,3 +96,6 @@ html.site { height: auto; overflow: visible; scroll-behavior: smooth; scroll-pad
 .s-long, .s-court { font-style: normal; }
 .s-court { display: none; }
 @media (max-width: 420px) { .s-court { display: inline; } .s-long { display: none; } }
+/* Sur ordinateur, tout est déjà dans le navigateur : on n'y parle pas d'ouvrir l'appli. */
+@media (min-width: 760px) { .s-tel { display: none !important; } }
+@media (max-width: 759px) { .s-ordi { display: none !important; } }

@@ -128,15 +128,15 @@ ${donnees ? `<script type="application/ld+json">${donnees}</script>` : ''}
 </head>
 <body>
 <header class="s-barre"><div class="s-large">
-  <a href="/" aria-label="${NOM}, ouvrir l'appli"><img class="app-brand-logo" src="/logo-mark.svg" alt="${NOM}" width="46" height="46"></a>
-  <nav><a class="s-lien" href="/menus">Menus</a><a class="s-lien" href="/recettes">Recettes</a><a class="brand-add" href="/"><i class="s-long">Ouvrir l'appli</i><i class="s-court">Appli</i></a></nav>
+  <a href="/" aria-label="${NOM}, ouvrir l'appli"><img class="app-brand-logo" src="/logo-mark.svg" alt="${NOM}" width="60" height="52"></a>
+  <nav><a class="s-lien s-ordi" href="/">Cette semaine</a><a class="s-lien" href="/menus">Menus</a><a class="s-lien" href="/recettes">Recettes</a><a class="brand-add s-tel" href="/"><i class="s-long">Ouvrir l'appli</i><i class="s-court">Appli</i></a></nav>
 </div></header>
 <main class="s-large">
 ${contenu}
 </main>
 <footer class="s-pied"><div class="s-large">
   <p><b>${NOM}</b> prépare tes menus de la semaine et ta liste de courses. Gratuit, sans compte.</p>
-  <nav><a href="/">Ouvrir l'appli</a><a href="/menus">Les menus de l'année</a><a href="/recettes">Toutes les recettes</a></nav>
+  <nav><a href="/">Le menu de cette semaine</a><a href="/menus">Les menus de l'année</a><a href="/recettes">Toutes les recettes</a></nav>
 </div></footer>
 <script src="/motion.js"></script>
 <script src="/visiteurs.js"></script>
@@ -179,7 +179,8 @@ function pageRecette(r, toutes){
     <h1>${escHtml(titre)}</h1>
     <div class="sheet-pill-row">${tagPill(t)}${tagPill(regimeTag(r.regime))}${saisons.map(tagPill).join('')}${tagPill(D.origineTag(r.cuisine))}</div>
     <div class="s-actions">
-      <a class="s-btn" href="/#recette=${encodeURIComponent(r.id)}">Ouvrir dans l'appli</a>
+      <a class="s-btn s-tel" href="/#recette=${encodeURIComponent(r.id)}">Ouvrir dans l'appli</a>
+      <a class="s-btn s-ordi" href="/">Voir le menu de la semaine</a>
       <button class="s-btn clair" type="button" data-titre="${escAttr(titre)}" onclick="partagerLien(this.dataset.titre, location.pathname)">Partager</button>
     </div>
   </div>
@@ -213,8 +214,8 @@ function pageSemaine(n, toutes){
     contenu: `
 <nav class="s-fil" aria-label="Fil d'Ariane"><a href="/menus">Menus</a><span aria-hidden="true">›</span><a href="/menus#${ancre(s.label)}">${s.label}</a></nav>
 <div class="s-intro s-intro-court"><h1>${titre}</h1><div class="sheet-pill-row">${tagPill(s)}</div>
-<p>${nb ? `${nb} repas de saison à répartir comme tu veux. Ouvre la semaine dans l'appli pour avoir la liste de courses, déjà rangée par rayon.` : 'Le menu de cette semaine se prépare.'}</p>
-<div class="s-actions"><a class="s-btn" href="/#semaine=${n}">Ouvrir dans l'appli</a><button class="s-btn clair" type="button" data-titre="${titre}" onclick="partagerLien(this.dataset.titre, location.pathname)">Partager</button></div></div>
+<p>${nb ? `${nb} repas de saison à répartir comme tu veux. La liste de courses est déjà rangée par rayon.` : 'Le menu de cette semaine se prépare.'}</p>
+<div class="s-actions"><a class="s-btn" href="/#semaine=${n}">Préparer cette semaine</a><button class="s-btn clair" type="button" data-titre="${titre}" onclick="partagerLien(this.dataset.titre, location.pathname)">Partager</button></div></div>
 <div class="s-grille s-grille-menu">${recettes.map(carte).join('')}</div>
 <nav class="s-voisines" aria-label="Autres semaines">${voisine(n === 1 ? 52 : n - 1, -1)}${voisine(n === 52 ? 1 : n + 1, 1)}</nav>
 ${appel(`/#semaine=${n}`, 'Préparer mes courses')}`,

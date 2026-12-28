@@ -11,6 +11,7 @@ index.html      Structure des 5 écrans + éléments partagés (sheet, overlay, 
 styles.css      Tout le style (design system + composants)
 grand-ecran.css Mise en page tablette et ordinateur, à partir de 760 px
 donnees.js      Tables et rendus partagés par l'appli et les pages publiques
+banniere.js     Bannière d'accueil : à quoi sert l'appli (textes dans index.html)
 visiteurs.js    Partage d'une recette, proposition d'installer l'appli
 sw.js           Copie locale de l'appli : ouverture sans réseau, installation
 site/, api/     Pages publiques rendues par le serveur (voir plus bas)

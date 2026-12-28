@@ -656,7 +656,9 @@ function goToWeek(w){
   const diff = (selectedWeek - from + 52) % 52;
   buildSemaines(diff === 0 ? null : diff <= 26 ? 1 : -1);
   const sc = document.getElementById('semaines-scroll');
-  if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' });
+  // Sous la bannière d'accueil : on ne remonte que jusqu'au titre de la semaine.
+  const haut = document.getElementById('semaines-content').offsetTop - sc.offsetTop;
+  if (sc.scrollTop > haut) sc.scrollTo({ top: haut, behavior: 'smooth' });
 }
 
 // Balayage horizontal sur la liste : semaine suivante / précédente.
@@ -759,6 +761,7 @@ async function loadRecipes(){
 
 function showRecipes(){
   loaded = true;
+  remplirBanniere();
   document.querySelectorAll('.skel').forEach(el => { el.style.display = 'none'; });
   buildSemaines('load');
   buildCatalogue();

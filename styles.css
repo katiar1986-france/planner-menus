@@ -2172,7 +2172,7 @@ body {
    Retouches v4 bis (22/12) : barre du haut globale, photos multiples
 ══════════════════════════ */
 .app-brand { justify-content: space-between; gap: 12px; position: relative; z-index: 20; }
-.app-brand-logo { height: 46px; }
+.app-brand-logo { height: 52px; }
 .brand-add {
   display: inline-flex; align-items: center; gap: 6px;
   height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 999px;
@@ -2541,3 +2541,50 @@ body:not(.est-admin) .si-admin, body:not(.peut-ajouter) .si-ajout { display: non
 }
 .installer-non { flex: none; width: 40px; height: 44px; border: none; background: none; cursor: pointer; color: var(--ink-2); display: grid; place-items: center; margin-left: -8px; }
 .installer-etapes { margin: 12px 0 4px 20px; display: grid; gap: 8px; font-size: var(--fs-body); line-height: 1.45; }
+
+/* ── Bannière d'accueil (banniere.js) ─────────────────────────────────── */
+.banniere { position: relative; margin: 14px 16px 0; border-radius: 24px; overflow: hidden; }
+.bv-piste { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.bv-piste::-webkit-scrollbar { display: none; }
+.bv-slide {
+  flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always;
+  height: 212px; padding: 18px 0 38px 18px; background: var(--fond); overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1fr) 136px; gap: 12px; align-items: center;
+}
+.bv-txt h2 {
+  font-family: var(--f-display); font-variation-settings: var(--f-display-axes); font-weight: 700;
+  font-size: var(--fs-heading); line-height: 1.14; letter-spacing: -0.2px; color: var(--ink); text-wrap: balance;
+}
+.bv-txt em { font-style: normal; color: var(--accent); }
+.bv-txt p { margin-top: 8px; font-size: var(--fs-small); font-weight: 500; line-height: 1.35; color: var(--ink-2); text-wrap: pretty; }
+@media (max-width: 359px) { .bv-slide { grid-template-columns: minmax(0, 1fr) 118px; } .bv-txt h2 { font-size: 18px; } .bv-txt p { display: none; } .bv-courses ul { width: 112px; right: 8px; } }
+.bv-visuel { position: relative; height: 100%; }
+.bv-visuel .dish { width: 100%; height: 100%; box-shadow: 0 0 0 4px #fff, 0 10px 22px rgba(22, 22, 29, 0.16); }
+.bv-visuel [data-plat] { display: block; aspect-ratio: 1; }
+.bv-plats [data-plat] { position: absolute; }
+.bv-plats [data-plat]:nth-child(1) { width: 104px; right: -14px; top: 26px; z-index: 2; }
+.bv-plats [data-plat]:nth-child(2) { width: 68px; left: 0; top: -6px; }
+.bv-plats [data-plat]:nth-child(3) { width: 62px; left: 4px; bottom: -14px; z-index: 3; }
+.bv-courses > div { display: none; }
+.bv-courses ul {
+  list-style: none; position: absolute; right: 14px; top: 50%; translate: 0 -46%; width: 122px; padding: 4px 10px;
+  background: #fff; border-radius: 16px; box-shadow: 0 10px 22px rgba(22, 22, 29, 0.12); rotate: 2deg;
+}
+.bv-courses li { display: flex; align-items: center; gap: 7px; padding: 6px 0; font-size: var(--fs-micro); font-weight: 700; color: var(--ink); }
+.bv-courses li + li { border-top: 1px solid var(--sep); }
+.bv-courses .tag-dot { width: 22px; height: 22px; font-size: 12px; }
+.bv-courses small { display: none; margin-left: auto; font-size: var(--fs-small); color: var(--ink-2); }
+.bv-courses .ok { color: var(--ink-2); text-decoration: line-through; }
+.bv-saisons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-right: 16px; align-content: center; }
+.bv-saison i { display: none; }
+.bv-points { position: absolute; left: 12px; bottom: 6px; display: flex; align-items: center; }
+.bv-points button { width: 22px; height: 28px; padding: 0; border: none; background: none; cursor: pointer; display: grid; place-items: center; color: var(--ink-2); }
+.bv-points button:not(.bv-pause)::before { content: ''; width: 8px; height: 8px; border-radius: 4px; background: rgba(22, 22, 29, 0.24); transition: width 0.25s var(--ease-out), background 0.2s; }
+.bv-points button[aria-current]::before { width: 18px; background: var(--ink); }
+.bv-points .bv-pause { margin-left: 4px; width: 28px; }
+.bv-pause .l, .en-pause .bv-pause .p { display: none; }
+.en-pause .bv-pause .l { display: inline; }
+.bv-fermer {
+  position: absolute; top: 8px; right: 8px; z-index: 4; width: 32px; height: 32px; border: none; border-radius: 50%; cursor: pointer; padding: 0;
+  background: rgba(255, 255, 255, 0.92); color: var(--ink-2); display: grid; place-items: center;
+}

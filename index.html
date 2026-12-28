@@ -49,6 +49,27 @@
        UNIQUEMENT sur la home (Semaine), pas sur les autres écrans
        qui ont leurs propres titres. -->
   <div class="semaines-scroll" id="semaines-scroll">
+    <!-- Bannière : à quoi sert l'appli (banniere.js) -->
+    <section class="banniere" id="banniere" aria-roledescription="carrousel" aria-label="À quoi sert l'appli">
+      <div class="bv-piste">
+        <div class="bv-slide" style="--fond:var(--brand-soft);--accent:var(--brand-ink)">
+          <div class="bv-txt"><h2>Des menus <em>simples et équilibrés</em> pour toute la famille</h2><p>Des plats de tous les jours que les jeunes enfants mangent aussi.</p></div>
+          <div class="bv-visuel bv-plats" aria-hidden="true"><span data-plat="semaine"></span><span data-plat="semaine"></span><span data-plat="semaine"></span></div>
+        </div>
+        <div class="bv-slide" style="--fond:var(--vert-soft);--accent:var(--vert-ink)">
+          <div class="bv-txt"><h2>Toutes tes recettes en <em>une seule liste de courses</em></h2><p>Choisis tes plats, les quantités s'additionnent et se rangent par rayon.</p></div>
+          <div class="bv-visuel bv-courses" aria-hidden="true"><div><span data-plat="semaine"></span><span data-plat="semaine"></span></div><ul><li class="ok"><span class="tag-dot" style="background:var(--brique-soft)">🥕</span><span>Carottes</span><small>800 g</small></li><li><span class="tag-dot" style="background:var(--rouge-soft)">🍗</span><span>Poulet</span><small>1,2 kg</small></li><li><span class="tag-dot" style="background:var(--bleu-soft)">🥛</span><span>Crème</span><small>40 cl</small></li><li><span class="tag-dot" style="background:var(--jaune-soft)">🥚</span><span>Œufs</span><small>6</small></li></ul></div>
+        </div>
+        <div class="bv-slide" style="--fond:var(--bleu-soft);--accent:var(--bleu-ink)">
+          <div class="bv-txt"><h2>Un menu <em>de saison</em> pour chaque semaine de l'année</h2><p>52 semaines déjà prêtes, à changer comme tu veux.</p></div>
+          <div class="bv-visuel bv-saisons" aria-hidden="true"><div class="bv-saison"><span data-plat="Hiver"></span><i>❄️ Hiver</i></div><div class="bv-saison"><span data-plat="Printemps"></span><i>🌸 Printemps</i></div><div class="bv-saison"><span data-plat="Été"></span><i>☀️ Été</i></div><div class="bv-saison"><span data-plat="Automne"></span><i>🍁 Automne</i></div></div>
+        </div>
+      </div>
+      <div class="bv-points"><button type="button" aria-label="Message 1 sur 3" aria-current></button><button type="button" aria-label="Message 2 sur 3"></button><button type="button" aria-label="Message 3 sur 3"></button>
+        <button class="bv-pause" type="button" aria-label="Arrêter le défilement"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="p" d="M5 3h5v18H5zM14 3h5v18h-5z"/><path class="l" d="M6 3l15 9-15 9z"/></svg></button></div>
+      <button class="bv-fermer" type="button" aria-label="Fermer la présentation" onclick="fermerBanniere()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
+    </section>
+    <script>try { if (localStorage.getItem('banniere-fermee')) document.getElementById('banniere').remove(); } catch {}</script>
     <!-- Chargement : la forme de l'écran à venir, et les plats qui se posent
          un à un dans les assiettes. Retiré par loadRecipes(). -->
     <div class="skel skel-week" role="status" aria-label="Chargement des menus">
@@ -175,5 +196,6 @@
 <script src="donnees.js"></script>
 <script src="acces.js"></script>
 <script src="app.js"></script>
+<script src="banniere.js"></script>
 </body>
 </html>
