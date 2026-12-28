@@ -11,7 +11,7 @@ body > #frigo {
   color: #16161D; font-family: var(--f); print-color-adjust: exact; -webkit-print-color-adjust: exact;
 }
 #frigo header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 5mm; }
-#frigo header img { height: 24mm; }
+#frigo header img { width: 27mm; height: 27mm; border-radius: 6mm; }   /* comme l'icône de l'appli */
 #frigo h1, #frigo h2, .fr-jour, .fr-nom { font-family: var(--f-display); font-variation-settings: var(--f-display-axes); font-weight: 700; }
 #frigo h1 { font-size: 34pt; line-height: 1; letter-spacing: -0.5pt; }
 #frigo h1 em { font-style: normal; color: #F87C00; }

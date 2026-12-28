@@ -168,7 +168,7 @@ function dessinerFrigo(){
   const long = d => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
   const jours = diners.jours, fin = jours[jours.length - 1].date, lien = `${SITE}/menus/semaine-${diners.w}`;
   f.innerHTML = `
-    <header><div><h1>Ce soir, <em>on mange…</em></h1><p>${jours.length > 1 ? `Du ${long(jours[0].date)} au ${long(fin)}` : `Le ${long(fin)}`}</p></div><img src="/logo-mark.svg" alt=""></header>
+    <header><div><h1>Ce soir, <em>on mange…</em></h1><p>${jours.length > 1 ? `Du ${long(jours[0].date)} au ${long(fin)}` : `Le ${long(fin)}`}</p></div><img src="/icon-512.png" alt=""></header>
     <ol>${jours.map(j => {
       const r = platDe(j.id);
       return `<li><div class="fr-jour">${jourLong(j.date)}<small>${long(j.date)}</small></div>${r
