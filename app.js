@@ -708,7 +708,6 @@ function renderSwapListHTML(source, week){
   const all2 = (all || []).filter(r => r.id !== source.id);
   const compat = all2.filter(isCompat);
   const others = all2.filter(r => !isCompat(r));
-  const sortByTitle = (a, b) => (a.titre || '').localeCompare(b.titre || '', 'fr');
   compat.sort(sortByTitle); others.sort(sortByTitle);
 
   let html = `
@@ -1151,6 +1150,10 @@ function renderCat(items, animate){
   if(animate) staggerIn(g.children, { step: 25 });
 }
 
+// Ordre alphabétique français : accents, majuscules et espaces de bord ignorés.
+const titreCollator = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
+const sortByTitle = (a, b) => titreCollator.compare((a.titre || '').trim(), (b.titre || '').trim());
+
 function filterCat(animate){
   const q=document.getElementById('search').value.toLowerCase();
   let items=all;
@@ -1158,6 +1161,7 @@ function filterCat(animate){
   if(favorisSeuls) items=items.filter(r=>avisTag(r.avis)===AVIS['❤️ Coup de coeur']);
   for(const c of CRITERES) if(c.value) items=items.filter(r=>c.match(r, c.value));
   if(q) items=items.filter(r=>r.titre.toLowerCase().includes(q));
+  items=items.slice().sort(sortByTitle);
   syncFilterBadge();
   document.getElementById('cat-count-name').textContent = items.length===all.length ? 'Toutes' : 'Résultats';
   renderCat(items, animate===true);
@@ -2426,7 +2430,7 @@ function applyPicked(picked){
 const pickBadge = on => icon(on ? 'check' : 'plus', { size: 14, stroke: 2.8 });
 function pickHeadHTML(week){
   const n = pickedRecipes(week).length, total = weekRecipes(week).length, tout = n === total;
-  return `<div><div class="pick-title">Je cuisine quoi ?</div>
+  return `<div><div class="pick-title">Mes menus de la semaine</div>
     <div class="pick-count" role="status">${n ? `${n} plat${n > 1 ? 's' : ''} sur ${total} dans la liste` : 'Choisis tes plats, la liste se remplit'}</div></div>
     <button class="pick-all" type="button" onclick="pickAll(${!tout})">${tout ? 'Tout retirer' : 'Tout ajouter'}</button>`;
 }
