@@ -180,6 +180,22 @@ function ownPhoto(r){
 function escAttr(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
 function escHtml(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
+// ── Lecture d'une recette ─────────────────────────────────────────────────
+const lignes = t => String(t || '').split('\n').map(l => l.trim()).filter(Boolean);
+const NUMERO = /^\d+\s*[.)]\s*/;
+const TIRET = /^[-•*]\s+/;
+const ingredientsDe = r => lignes(r.ingredients).map(l => l.replace(TIRET, ''));
+// Étapes numérotées. Une ligne sans numéro prolonge l'étape d'avant ; dans un
+// texte sans aucun numéro, chaque ligne est une étape.
+function etapesDe(r){
+  const l = lignes(r.recette_ecrite), numerote = l.some(x => NUMERO.test(x)), etapes = [];
+  for (const x of l) {
+    if (numerote && !NUMERO.test(x) && etapes.length) etapes[etapes.length - 1] += '\n' + x;
+    else etapes.push(x.replace(NUMERO, '').replace(TIRET, ''));
+  }
+  return etapes.filter(Boolean);
+}
+
 // ── Pages publiques ───────────────────────────────────────────────────────
 // Adresse officielle du site : LE réglage à changer le jour d'un nom de domaine
 // (avec l'image de partage, og:image, dans index.html).
@@ -198,5 +214,5 @@ function cheminRecette(r){
 
 if (typeof module !== 'undefined') module.exports = {
   SB, KEY, SITE, PAL, SAISONS, CAT_ORDER, CAT_PLURAL, AVIS_PUBLICS, estPublique, sansAccent, typeTag, regimeTag,
-  saisonTags, origineTag, avisTag, tagPill, recipeEmoji, ownPhoto, escAttr, escHtml, cheminRecette,
+  saisonTags, origineTag, avisTag, tagPill, recipeEmoji, ownPhoto, escAttr, escHtml, cheminRecette, ingredientsDe, etapesDe,
 };

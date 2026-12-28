@@ -12,7 +12,7 @@
 // de propre à Vercel dans ce fichier : api/site.js fait le lien.
 // ══════════════════════════════════════════════════════════════════════════
 const D = require('../donnees.js');
-const { SITE, escAttr, escHtml, cheminRecette, ownPhoto, typeTag, regimeTag, tagPill } = D;
+const { SITE, escAttr, escHtml, cheminRecette, ingredientsDe, etapesDe, ownPhoto, typeTag, regimeTag, tagPill } = D;
 
 const NOM = 'OnMangeQuoiMaman?';
 const HTML = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' };
@@ -30,21 +30,6 @@ async function lireRecettes(){
   return memoire;
 }
 
-// ── Lecture d'une recette ─────────────────────────────────────────────────
-const lignes = t => String(t || '').split('\n').map(l => l.trim()).filter(Boolean);
-const NUMERO = /^\d+\s*[.)]\s*/;
-const TIRET = /^[-•*]\s+/;
-const ingredientsDe = r => lignes(r.ingredients).map(l => l.replace(TIRET, ''));
-// Étapes numérotées. Une ligne sans numéro prolonge l'étape d'avant ; dans un
-// texte sans aucun numéro, chaque ligne est une étape.
-function etapesDe(r){
-  const l = lignes(r.recette_ecrite), numerote = l.some(x => NUMERO.test(x)), etapes = [];
-  for (const x of l) {
-    if (numerote && !NUMERO.test(x) && etapes.length) etapes[etapes.length - 1] += '\n' + x;
-    else etapes.push(x.replace(NUMERO, '').replace(TIRET, ''));
-  }
-  return etapes.filter(Boolean);
-}
 // Une page trop maigre reste lisible, mais n'est pas proposée à Google : des
 // pages vides feraient baisser la note de tout le site.
 const complete = r => ingredientsDe(r).length >= 3 && String(r.recette_ecrite || '').trim().length >= 120;

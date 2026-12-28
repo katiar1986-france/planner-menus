@@ -119,17 +119,35 @@
 .sheet .recipes-list { padding: 20px 20px 0; }
 .swap-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .admin-sheet { max-width: 420px; margin: 0 auto; padding: 40px 18px; }
-/* Recette : titre et photo en paysage côte à côte, puis ingrédients et étapes */
-.sheet:has(.fiche-hero) { max-width: 1040px; }
-#sheet-body:has(> .fiche-hero) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#sheet-body > .sheet-photo-wrap.fiche-hero {
-  grid-column: 2; grid-row: 1; align-self: start; height: auto; aspect-ratio: 4 / 3; margin: 20px 20px 20px 0; border-radius: 20px;
+/* Recette : même mise en page que sa page publique (site/site.css) */
+.sheet:has(.fiche-hero) { max-width: 1120px; max-height: min(92vh, 980px); }
+#sheet-body:has(> .fiche-hero) {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px 44px; padding: 36px 40px 40px; align-items: start;
 }
-#sheet-body > .fiche-head { grid-column: 1; grid-row: 1; align-self: center; }
-#sheet-body > .sheet-pb { grid-column: 1 / -1; }
-.fiche-head { margin-top: 0; padding: 32px 32px 8px; border-radius: 0; }
-.sheet-section { padding: 20px 32px; }
+#sheet-body:has(> .fiche-hero) > .sheet-pb, .fiche-stats, .fiche-saisons { display: none; }
+#sheet-body > .fiche-hero { grid-area: 1 / 2; height: auto; aspect-ratio: 4 / 3; margin: 0; border-radius: 24px; }
+#sheet-body > .fiche-head { grid-area: 1 / 1; align-self: center; margin: 0; padding: 0; display: grid; justify-items: start; gap: 20px; }
+.fiche-titre-row { display: contents; }
+.fiche-title { font-size: clamp(28px, 3vw, 42px); font-weight: 700; letter-spacing: -0.3px; text-wrap: balance; }
+.fiche-plus { display: contents; }
+.fiche-head .round-btn { order: 1; width: auto; height: 48px; margin: 0; padding: 0 22px 0 18px; border: none; border-radius: 24px; gap: 8px; display: inline-flex; background: var(--paper-3); font: 800 var(--fs-body)/1 var(--f); color: var(--ink); }
+.fiche-head .round-btn::after { content: 'Partager'; }
+#sheet-body > .sheet-section { padding: 0; border: none; }
+#sheet-body > .fiche-ingredients { grid-column: 1; grid-row: 2 / span 2; background: var(--paper); border-radius: 24px; padding: 24px; }
+#sheet-body > .fiche-etapes, #sheet-body > .fiche-semaines { grid-column: 2; }
+#sheet-body:not(:has(> .fiche-ingredients)) > .fiche-etapes { grid-column: 1 / -1; }
 .sheet-section-text { font-size: var(--fs-body); }
+:is(.fiche-ingredients, .fiche-etapes) .sheet-section-label { font: 700 24px/1.1 var(--f-display); font-variation-settings: var(--f-display-axes); letter-spacing: -0.3px; text-transform: none; color: var(--ink); }
+:is(.fiche-ingredients, .fiche-etapes) .sheet-section-label::before { display: none; }
+.fiche-ingredients li { padding: 9px 0; border-bottom: 1px solid var(--sep); line-height: 1.4; color: var(--ink); }
+.fiche-ingredients li:last-child { border: none; padding-bottom: 0; }
+.fiche-etapes ol { display: grid; gap: 18px; margin-top: 6px; }
+.fiche-etapes li { position: relative; padding: 3px 0 0 48px; min-height: 32px; line-height: 1.6; color: var(--ink); }
+.fiche-etapes li::before {
+  content: counter(etape); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--brand-soft); color: var(--brand-ink); font-weight: 800; font-size: var(--fs-small);
+}
+@media (max-width: 1079px) { #sheet-body:has(> .fiche-hero) { gap: 24px 28px; padding: 24px; } #sheet-body > .fiche-ingredients { padding: 18px; } }
 
 /* ── Messages ── */
 .toast, .installer { bottom: 24px; }
@@ -152,7 +170,6 @@
 .bv-txt h2 { font-size: clamp(26px, 2.7vw, 36px); line-height: 1.1; }
 .bv-txt p { margin-top: 12px; font-size: 18px; max-width: 36ch; }
 .bv-points { left: 36px; bottom: 14px; }
-.bv-fermer { top: 14px; right: 14px; width: 36px; height: 36px; }
 .bv-visuel .dish { box-shadow: 0 0 0 6px #fff, 0 16px 34px rgba(22, 22, 29, 0.16); }
 .bv-plats [data-plat]:nth-child(1) { width: 236px; right: 15%; top: -14px; }
 .bv-plats [data-plat]:nth-child(2) { width: 138px; left: auto; right: calc(15% + 212px); top: 34px; }

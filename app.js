@@ -1257,18 +1257,19 @@ function openSheet(id){
         ${tagPill(tone)}
         ${tagPill(regimeTag(r.regime))}
         ${tagPill(origineTag(r.cuisine))}
+        <span class="fiche-plus">${saisonTags(r.saison).map(tagPill).join('')}${tagPill(avisTag(r.avis))}</span>
         ${estPerso(r) ? tagPill(MA_RECETTE) : ''}
       </div>
     </div>
-    ${r.ingredients?`<div class="sheet-section"><div class="sheet-section-label">Ingrédients</div><div class="sheet-section-text">${escHtml(r.ingredients)}</div></div>`:''}
-    ${r.recette_ecrite?`<div class="sheet-section"><div class="sheet-section-label">Recette</div><div class="sheet-section-text">${escHtml(r.recette_ecrite)}</div></div>`:''}
-    <div class="sheet-section">
+    ${r.ingredients?`<div class="sheet-section fiche-ingredients"><div class="sheet-section-label">Ingrédients</div><ul class="sheet-section-text">${ingredientsDe(r).map(l => `<li${/:$/.test(l) ? ' class="groupe"' : ''}>${escHtml(l)}</li>`).join('')}</ul></div>`:''}
+    ${r.recette_ecrite?`<div class="sheet-section fiche-etapes"><div class="sheet-section-label">Recette</div><ol class="sheet-section-text">${etapesDe(r).map(e => `<li>${escHtml(e)}</li>`).join('')}</ol></div>`:''}
+    <div class="sheet-section fiche-saisons">
       <div class="sheet-section-label">Saisons</div>
       <div class="sheet-pill-row">
         ${saisonTags(r.saison).map(tagPill).join('')}
       </div>
     </div>
-    <div class="sheet-section">
+    <div class="sheet-section fiche-semaines">
       <div class="sheet-section-label">Semaines planifiées</div>
       <div class="sheet-pill-row">
         ${(r.semaines||[]).length ? (r.semaines||[]).map(lbl => {
