@@ -99,3 +99,27 @@ html.site { height: auto; overflow: visible; scroll-behavior: smooth; scroll-pad
 /* Sur ordinateur, tout est déjà dans le navigateur : on n'y parle pas d'ouvrir l'appli. */
 @media (min-width: 760px) { .s-tel { display: none !important; } }
 @media (max-width: 759px) { .s-ordi { display: none !important; } }
+
+/* ── L'histoire du site ── */
+.s-histoire { display: grid; gap: 40px; padding: 36px 0 0; }
+.s-texte { display: grid; gap: 14px; max-width: 62ch; }
+.s-texte h1 { margin-bottom: 8px; }
+.s-texte h2 { margin-top: 20px; }
+.s-texte p { font-size: 18px; line-height: 1.65; text-wrap: pretty; }
+.s-texte .s-actions { margin-top: 10px; }
+.s-signature { display: flex; align-items: center; gap: 16px; margin-top: 6px; }
+.s-signature img { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; }
+.s-signature b { font: 700 26px/1 var(--f-display); font-variation-settings: var(--f-display-axes); color: var(--brand-ink); }
+.s-note {
+  width: min(100%, 330px); min-height: 400px; justify-self: center; align-self: start; padding: 26px 26px 34px; border-radius: 36px;
+  background: #fff; border: 9px solid var(--ink); box-shadow: 0 24px 60px rgba(22, 22, 29, 0.16); rotate: 2deg;
+}
+.s-note small { display: block; font-size: var(--fs-small); font-weight: 800; color: var(--brand-ink); }
+.s-note b { display: block; text-wrap: balance; margin-top: 14px; font-size: 23px; line-height: 1.2; font-weight: 800; }
+.s-note i { display: block; margin-top: 16px; font-style: normal; font-weight: 800; }
+.s-note ul { margin: 8px 0 0; padding-left: 18px; }
+.s-note li { padding: 4px 0; line-height: 1.4; }
+@media (min-width: 760px) {
+  .s-histoire { grid-template-columns: minmax(0, 1fr) minmax(240px, 330px); gap: 72px; padding-top: 56px; }
+  .s-note { position: sticky; top: 120px; margin-top: 12px; }
+}

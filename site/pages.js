@@ -6,6 +6,7 @@
 //   /menus                       les 52 semaines, par saison
 //   /menus/semaine-<n>           le menu d'une semaine
 //   /agenda.ics                  des repas pour l'agenda (agenda.js)
+//   /a-propos                    l'histoire du site
 //   /robots.txt, /sitemap.xml   pour les moteurs
 //
 // Rendues sur le serveur, à partir de la base : une recette modifiée dans
@@ -123,7 +124,7 @@ ${contenu}
 </main>
 <footer class="s-pied"><div class="s-large">
   <p><b>${NOM}</b> prépare tes menus de la semaine et ta liste de courses. Gratuit, sans compte.</p>
-  <nav><a href="/">Le menu de cette semaine</a><a href="/menus">Les menus de l'année</a><a href="/recettes">Toutes les recettes</a></nav>
+  <nav><a href="/">Le menu de cette semaine</a><a href="/menus">Les menus de l'année</a><a href="/recettes">Toutes les recettes</a><a href="/a-propos">Pourquoi ce site</a></nav>
   ${D.soutienHTML()}
 </div></footer>
 <script src="/motion.js"></script>
@@ -239,6 +240,39 @@ ${groupes.map(g => `<section class="s-section" id="${ancre(g.k)}"><h2>${g.nom}</
   });
 }
 
+// ── L'histoire du site ────────────────────────────────────────────────────
+// Texte validé par son autrice : ne rien y ajouter sans elle.
+// Portrait (une illustration) : déposer le fichier dans site/ et mettre son adresse ici.
+const PORTRAIT = '';
+function pageHistoire(toutes){
+  const plats = menuDe(1, toutes).slice(0, 5);
+  return page({
+    titre: `Pourquoi « On mange quoi Maman ? » | ${NOM}`,
+    description: 'Tout a commencé par une note sur un téléphone, pour ne plus chercher chaque soir quoi faire à manger. L\'histoire de Katia et de ses 52 menus.',
+    chemin: '/a-propos',
+    contenu: `
+<article class="s-histoire">
+  <div class="s-texte">
+    <h1>«&nbsp;On mange quoi Maman&nbsp;?&nbsp;»</h1>
+    <p>Cette question, je l'entendais tous les soirs en rentrant d'une grosse journée de travail. Et tous les soirs, c'était à moi de trouver la réponse. Un jour, j'en ai eu marre de porter le menu dans ma tête.</p>
+    <p>J'ai créé une note sur mon téléphone et je lui ai donné cette phrase pour titre. J'y écrivais mes menus, semaine par semaine, en suivant les saisons. Tout a commencé comme ça.</p>
+    <h2>À la base, je n'aime pas cuisiner</h2>
+    <p>Mais je suis gourmande, et je ne veux pas prendre dix kilos en ne mangeant que des pâtes&nbsp;! Tu ne trouveras donc pas de grande cuisine ici. Pour entrer dans mes menus, un plat doit être équilibré, bon, facile et rapide à faire.</p>
+    <h2>Pourquoi 52 semaines</h2>
+    <p>Avec un menu pour chaque semaine de l'année, on ne mange pas la même chose deux fois de suite. C'est varié, pas trop gras, adapté à toute la famille, et nos enfants goûtent de tout. Pour moi, c'est surtout la fin de cette charge mentale.</p>
+    <h2>À ton tour</h2>
+    <p>Ma note est devenue une appli gratuite. Choisis tes plats de la semaine, change ceux qui ne te disent rien, et la liste de courses suit. Ce soir, quand on te posera la question, tu auras la réponse.</p>
+    <div class="s-signature">${PORTRAIT ? `<img src="${PORTRAIT}" alt="Portrait illustré de Katia" width="88" height="88">` : ''}<b>Katia</b></div>
+    <div class="s-actions"><a class="s-btn" href="/">Voir le menu de la semaine</a></div>
+  </div>
+  <div class="s-note" aria-hidden="true">
+    <small>Notes</small><b>On mange quoi Maman&nbsp;?</b><i>Semaine 1</i>
+    <ul>${plats.map(r => `<li>${escHtml(r.titre.trim())}</li>`).join('')}</ul>
+  </div>
+</article>`,
+  });
+}
+
 function pageAbsente(toutes){
   return page({
     titre: `Page introuvable | ${NOM}`, description: 'Cette page n\'existe plus.', chemin: '/recettes', indexer: false,
@@ -249,7 +283,7 @@ function pageAbsente(toutes){
 function sitemap(toutes){
   const url = (chemin, date) => `<url><loc>${SITE}${chemin}</loc>${date ? `<lastmod>${date.slice(0, 10)}</lastmod>` : ''}</url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
-    [url('/'), url('/menus'), url('/recettes'), ...Array.from({ length: 52 }, (_, i) => i + 1).filter(n => menuDe(n, toutes).length >= 3).map(n => url(`/menus/semaine-${n}`)), ...toutes.filter(complete).map(r => url(cheminRecette(r), r.updated_at || r.created_at))].join('\n')}\n</urlset>`;
+    [url('/'), url('/menus'), url('/recettes'), url('/a-propos'), ...Array.from({ length: 52 }, (_, i) => i + 1).filter(n => menuDe(n, toutes).length >= 3).map(n => url(`/menus/semaine-${n}`)), ...toutes.filter(complete).map(r => url(cheminRecette(r), r.updated_at || r.created_at))].join('\n')}\n</urlset>`;
 }
 
 // ── Aiguillage : chemin → { status, headers, body } ───────────────────────
@@ -271,6 +305,7 @@ async function rendre(chemin, query = {}){
     if (ics) return { status: 200, headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="mes-repas.ics"', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }, body: ics };
   }
   if (chemin === 'recettes') return { status: 200, headers: HTML, body: pageListe(toutes) };
+  if (chemin === 'a-propos') return { status: 200, headers: HTML, body: pageHistoire(toutes) };
   if (chemin === 'menus') return { status: 200, headers: HTML, body: pageMenus(toutes) };
   const s = chemin.match(/^menus\/semaine-([1-9]|[1-4]\d|5[0-2])$/);
   if (s) return { status: 200, headers: HTML, body: pageSemaine(+s[1], toutes) };
