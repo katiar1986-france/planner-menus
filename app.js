@@ -230,7 +230,7 @@ const INGREDIENTS = [
   ['🦐','brique', 'crevette'],
   ['🦀','brique', 'crabe'],
   ['🥩','rouge',  'viande|boeuf|veau|agneau|porc|gigot|jarret|paupiette|filet mignon|carpaccio|macreuse|paleron|roti'],
-  ['🥔','jaune',  'pommes? de terre|pdt|pommes? (duchesse|dauphine)|roostie|bintje|charlotte|grenaille'],
+  ['🥔','jaune',  'pommes? de terre|pdt|pommes? (duchesse|dauphine)|roostie|rosti|bintje|charlotte|grenaille'],
   ['🍠','brique', 'patates? douce'],
   ['🌽','jaune',  'mai|polenta'],
   ['🍝','jaune',  'pate|penne|spaghetti|tagliatelle|farfalle|fusilli|rigatoni|macaroni|coquillette|torsette|lasagne|gnocchi|crozet'],
@@ -254,13 +254,13 @@ const INGREDIENTS = [
   ['🎃','orange', 'courge|butternut|potimarron|potiron|patisson'],
   ['🫛','vert',   'petits? poi|pois gourmand|mange tout|feve|haricots? vert'],
   ['🫘','brique', 'pois chiche|lentille|haricot|flageolet|tofu'],
-  ['🥬','vert',   'chou|epinard|poireau|salade|laitue|roquette|endive|blette|mache|sucrine|pousse|pak choi|celeri|asperge|artichaut|cardon|navet|panai|rutabaga|topinambour|legume|macedoine|ratatouille'],
+  ['🥬','vert',   'chou|epinard|poireau|salade|laitue|roquette|endive|blette|mache|sucrine|pousse|pak choi|celeri|asperge|artichaut|cardon|navet|panai|rutabaga|topinambour|legume|macedoine|ratatouille|poelee asiatique'],
   ['🍋','jaune',  'citron'],
   ['🍊','orange', 'orange|oranger|pamplemousse'],
   ['🥭','orange', 'mangue'],
   ['🍍','jaune',  'anana'],
   ['🍑','orange', 'abricot|nectarine|peche'],
-  ['🍇','violet', 'raisin|figue'],
+  ['🍇','violet', 'raisin|figue|pruneau'],
   ['🍓','rouge',  'fraise|framboise|cranberrie'],
   ['🍈','vert',   'melon'],
   ['🍎','rouge',  'pomme'],
@@ -2071,7 +2071,7 @@ function aggKeysForLine(line){
   for (const part of splitCompoundName(parsed.name)) {
     const cleaned = stripPrepAdjectives(part.trim());
     if (!cleaned) continue;
-    const k = normalizeIngredientName(cleaned);
+    const k = articleDe(cleaned).key;
     if (k) out.push(k);
   }
   return out;
@@ -2100,9 +2100,12 @@ function parseIngredients(text){
 
 // Adjectifs de préparation (participes passés) à retirer du nom : râpé,
 // haché, émincé, coupé en cubes/dés, fondu, cuit, écrasé, etc.
+// Sauf quand l'adjectif désigne le produit lui-même : des tomates pelées ne
+// s'achètent pas au même rayon que des tomates.
+const PRODUIT_PREPARE = /^(?:tomates? pel|poivrons? marin|(?:viande|b(?:œ|oe)uf)s? hach|fromages? (?:r[âa]p|fondu)|(?:gruy[èe]re|emmental) r[âa]p|sarrasin grill)/i;
 function stripPrepAdjectives(name){
-  if (!name) return name;
-  const adj = /\s+(?:r[âa]pp?[ée]e?s?|hach[ée]e?s?|[ée]minc[ée]e?s?|d[ée]?coup[ée]e?s?|fondu[se]?s?|cuit[se]?s?|[ée]cras[ée]e?s?|m[ée]lang[ée]e?s?|marin[ée]e?s?|frit[se]?s?|grill[ée]e?s?|r[ôo]ti[se]?s?|pel[ée]e?s?|tranch[ée]e?s?|effeuill[ée]e?s?|en\s+(?:cubes?|d[ée]s|lamelles?|rondelles?|tranches?|morceaux|julienne|brunoise))\b/gi;
+  if (!name || PRODUIT_PREPARE.test(name.trim())) return name;
+  const adj = /\s+(?:r[âa]pp?[ée]e?s?|hach[ée]e?s?|[ée]minc[ée]e?s?|d[ée]?coup[ée]e?s?|fondu[se]?s?|cuit[se]?s?|[ée]cras[ée]e?s?|m[ée]lang[ée]e?s?|marin[ée]e?s?|frit[se]?s?|grill[ée]e?s?|r[ôo]ti[se]?s?|pel[ée]e?s?|tranch[ée]e?s?|effeuill[ée]e?s?|en\s+(?:cubes?|d[ée]s|lamelles?|rondelles?|tranches?|morceaux|julienne|brunoise))(?![a-zà-ÿ])/gi;
   return name.replace(adj, '').replace(/\s+/g, ' ').trim();
 }
 
@@ -2140,7 +2143,11 @@ function detectUnit(raw){
   if (/^pot/i.test(raw))     return 'pot';
   if (/^tasse/i.test(raw))   return 'tasse';
   if (/^verre/i.test(raw))   return 'verre';
-  if (/^bol/i.test(raw))     return 'bol';
+  if (/^bols?$/i.test(raw))  return 'bol';
+  const mot = lower.replace(/x$/, '').replace(/s$/, '');
+  if (mot === 'bocau') return 'bocal';
+  if (mot === 'morceau') return 'morceau';
+  if (['bouquet','branche','boule','bocal','cube','poignée','plaque','barquette','portion','cm'].includes(mot)) return mot;
   return null;
 }
 function parseIngredientLine(line){
@@ -2151,7 +2158,7 @@ function parseIngredientLine(line){
       (_, avant, u) => avant + (/^s/i.test(u) ? 'cas' : 'cac'));
   // Pattern : nombre + optional token unité + optional reste
   const m = line.match(/^(\d+(?:[.,]\d+)?(?:\s*\/\s*\d+(?:[.,]\d+)?)?)\s*([a-zà-ÿA-ZÀ-Ÿ\.]+)?\s+(.+)$/);
-  if (!m) return { qty: null, unit: '', name: stripPrepAdjectives(line), label: written, raw: line };
+  if (!m) return { qty: null, unit: '', name: stripPrepAdjectives(sansPrecision(line)), label: written, raw: line };
   let q;
   if (m[1].includes('/')) {
     const [a, b] = m[1].split('/').map(s => parseFloat(s.replace(',', '.')));
@@ -2160,7 +2167,7 @@ function parseIngredientLine(line){
     q = parseFloat(m[1].replace(',', '.'));
   }
   let unit = '', rest = m[3].trim();
-  const detected = m[2] ? detectUnit(m[2]) : null;
+  const detected = m[2] && !/^garni/i.test(rest) ? detectUnit(m[2]) : null;   // « 1 bouquet garni » : pas une unité
   if (detected) {
     unit = detected;
     // Si "cuillère" : chercher "à soupe" ou "à café" dans la suite
@@ -2179,17 +2186,83 @@ function parseIngredientLine(line){
   rest = rest.replace(/^d['’]\s*/i, '').replace(/^(de|du|des|la|le|les)\s+/i, '').trim();
   const label = rest;   // tel qu'écrit, pour l'affichage par recette
   // Nettoie les adjectifs de préparation ("râpées", "hachées", etc.)
-  rest = stripPrepAdjectives(rest);
+  rest = stripPrepAdjectives(sansPrecision(rest));
   return { qty: q, unit, name: rest, label, raw: line };
 }
+// Les précisions entre parenthèses (« (facultatif) », « (ou blettes) ») restent
+// affichées par recette, mais ne comptent pas dans le nom de l'article.
+function sansPrecision(name){
+  return (name || '').replace(/\([^)]*\)?/g, ' ').replace(/\s+/g, ' ').trim();
+}
+// Clé de regroupement : sans accents, sans casse, au singulier mot à mot
+// (« pommes de terre » = « pomme de terre »).
+const INVARIABLES = new Set(['pois', 'gros', 'jus', 'mais', 'frais', 'epais', 'ras']);
 function normalizeIngredientName(name){
-  return (name || '').toLowerCase().replace(/œ/g, 'oe')
+  const mots = sansPrecision(name).toLowerCase().replace(/œ/g, 'oe')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/\(.+?\)/g, '')
     .replace(/[^a-z0-9 ]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/s$/,'')
-    .trim();
+    .split(/\s+/).filter(Boolean);
+  return mots.map((m, i) => i < mots.length - 1 && INVARIABLES.has(m) ? m : m.replace(/s$/, '').replace(/^choux$/, 'chou').replace(/eaux$/, 'eau')).join(' ');
+}
+// Un même article écrit de plusieurs façons : nom retenu, puis variantes.
+// C'est ici qu'on ajoute un synonyme quand un doublon apparaît dans la liste.
+const SYNONYMES = new Map(Object.entries({
+  'crème fraîche': ['crème', 'crème épaisse', 'crème fraîche épaisse', 'crème semi-épaisse'],
+  'crème liquide': ['crème fraîche liquide', 'crème liquide entière', 'crème fluide'],
+  'lait de coco': ['crème de coco', 'lait coco'],
+  'gruyère râpé': ['fromage râpé', 'râpé', 'rappé', 'emmental râpé'],
+  'mozzarella': ['mozza', 'mozzarella di bufala'],
+  'boursin': ['boursin cuisine'],
+  'viande hachée': ['bœuf haché'],
+  'chèvre frais': ['fromage de chèvre frais', 'fromage de chèvre'],
+  'parmesan': ['copeaux de parmesan'],
+  'oignon': ['oignon jaune'],
+  'oignon nouveau': ['oignon vert', 'cébette', 'cive'],
+  'échalote': ['échalotte'],
+  'ail': ["gousse d'ail"],
+  'citron': ['citron jaune'],
+  'pommes de terre': ['pdt', 'patate'],
+  'champignons de Paris': ['champignon', 'champi'],
+  'épinards': ["pousses d'épinards", 'épinards frais', 'épinards surgelés'],
+  'petits pois': ['petits pois frais', 'petits pois surgelés'],
+  'pois gourmands': ['pois mange-tout'],
+  'pousses de soja': ['germes de soja', 'haricots mungo', 'pousses de haricots mungo'],
+  'brocoli': ['brocolis'],
+  'chou-fleur': ['choufleur'],
+  'maïs': ['maïs doux'],
+  'coriandre fraîche': ['coriandre'],
+  'persil': ['persil plat'],
+  'menthe': ['menthe fraîche'],
+  'basilic': ['basilic frais'],
+  'origan': ['origan séché'],
+  'thym': ['thym séché', 'thym frais'],
+  'muscade': ['noix de muscade'],
+  'cumin': ['cumin moulu', 'cumin en poudre'],
+  'curry': ['curry en poudre', 'cari'],
+  'curcuma': ['curcuma moulu', 'curcuma en poudre'],
+  'paprika': ['paprika doux', 'paprika en poudre'],
+  'maïzena': ['fécule de maïs', 'fécule'],
+  'levure chimique': ['levure'],
+  'pâtes': ['pâtes sèches'],
+  'spaghettis': ['spaghetti'],
+  'gnocchis': ['gnocchi'],
+  'riz': ['riz blanc'],
+  'riz à risotto': ['riz pour risotto', 'riz arborio'],
+  'semoule': ['graines de couscous', 'graine couscous'],
+  'escalopes de poulet': ['filet de poulet', 'blanc de poulet', 'filet poulet', 'escalope poulet'],
+  'lardons': ['lardons fumés', 'lardon fumé'],
+  'jambon blanc': ['jambon', 'dés de jambon'],
+  'crevettes': ['queues de crevettes'],
+  'sauce soja': ['sauce soya', 'sauce soja salée'],
+  'sauce nuoc-mâm': ['nuoc mâm', 'nuoc mam'],
+  "huile d'olive": ['huile olive'],
+  'mayonnaise': ['mayo'],
+  'sucre': ['sucre en poudre', 'sucre semoule'],
+}).flatMap(([nom, variantes]) => variantes.map(v => [normalizeIngredientName(v), nom])));
+// Nom affiché + clé d'un ingrédient, synonymes compris.
+function articleDe(name){
+  const nom = SYNONYMES.get(normalizeIngredientName(name)) || name;
+  return { nom, key: normalizeIngredientName(nom) };
 }
 
 // D\u00e9coupe un nom d'ingr\u00e9dient compos\u00e9 en parties individuelles.
@@ -2225,20 +2298,34 @@ function splitCompoundName(name){
 function formatQty(q){
   if (q == null) return '';
   if (Number.isInteger(q)) return String(q);
-  return q.toFixed(1).replace('.', ',').replace(/,0$/, '');
+  const fraction = { 0.25: '¼', 0.5: '½', 0.75: '¾' }[q % 1];
+  if (fraction) return (q > 1 ? Math.floor(q) + ' ' : '') + fraction;
+  return String(+q.toFixed(q < 1 ? 2 : 1)).replace('.', ',');
+}
+// Poids en g et volumes en cl, pour que 1 kg et 500 g s'additionnent.
+function uniteCommune(unit, qty){
+  const [base, facteur] = { kg: ['g', 1000], mg: ['g', 0.001], l: ['cl', 100], dl: ['cl', 10], ml: ['cl', 0.1] }[unit] || [unit, 1];
+  return [base, qty * facteur];
+}
+function formatTotal(q, unit){
+  const grand = { g: ['kg', 1000], cl: ['l', 100] }[unit];
+  if (!grand || q < grand[1]) return formatQtyUnit(q, unit);
+  return `${String(+(q / grand[1]).toFixed(2)).replace('.', ',')} ${grand[0]}`;
 }
 function formatQtyUnit(q, unit){
   const n = formatQty(q);
   if (!unit) return n;
-  if (['g','kg','mg','ml','cl','dl','l'].includes(unit)) return n + ' ' + unit;
+  if (['g','kg','mg','ml','cl','dl','l','cm'].includes(unit)) return (unit === 'cm' ? n : String(+q.toFixed(1)).replace('.', ',')) + ' ' + unit;
   if (unit === 'c.s') return n + ' c. à soupe';
   if (unit === 'c.c') return n + ' c. à café';
   const plurals = {
     'pincée':'pincées','gousse':'gousses','tranche':'tranches','feuille':'feuilles',
     'brin':'brins','botte':'bottes','paquet':'paquets','sachet':'sachets',
     'boîte':'boîtes','pot':'pots','tasse':'tasses','verre':'verres','bol':'bols',
+    'bouquet':'bouquets','branche':'branches','boule':'boules','bocal':'bocaux','cube':'cubes','poignée':'poignées',
+    'plaque':'plaques','barquette':'barquettes','portion':'portions','morceau':'morceaux',
   };
-  if (q > 1 && plurals[unit]) return n + ' ' + plurals[unit];
+  if (q >= 2 && plurals[unit]) return n + ' ' + plurals[unit];
   return n + ' ' + unit;
 }
 function aggregateIngredients(entries){
@@ -2254,11 +2341,11 @@ function aggregateIngredients(entries){
     for (const part of nameParts) {
       const cleaned = stripPrepAdjectives(part.trim());
       if (!cleaned) continue;
-      const key = normalizeIngredientName(cleaned);
+      const { nom, key } = articleDe(cleaned);
       if (!key) continue;
       if (!groups.has(key)) groups.set(key, {
         key,
-        displayName: cleaned,
+        displayName: nom,
         byUnit: new Map(),
         unparsedCount: 0,
         recettesMap: new Map(),     // id -> titre (dedup)
@@ -2269,7 +2356,8 @@ function aggregateIngredients(entries){
       g.originalLines.add(e.line);
       // Quantité : ne s'applique qu'aux non-composés (ambiguïté)
       if (!isCompound && parsed.qty != null) {
-        g.byUnit.set(parsed.unit, (g.byUnit.get(parsed.unit) || 0) + parsed.qty);
+        const [unit, qty] = uniteCommune(parsed.unit, parsed.qty);
+        g.byUnit.set(unit, (g.byUnit.get(unit) || 0) + qty);
       } else {
         g.unparsedCount++;
       }
@@ -2278,7 +2366,7 @@ function aggregateIngredients(entries){
   const out = [];
   for (const g of groups.values()) {
     const parts = [];
-    for (const [u, q] of g.byUnit) parts.push(formatQtyUnit(q, u));
+    for (const [u, q] of g.byUnit) parts.push(formatTotal(q, u));
     out.push({
       key: g.key,
       displayName: g.displayName.charAt(0).toUpperCase() + g.displayName.slice(1),
