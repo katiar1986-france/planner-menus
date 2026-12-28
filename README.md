@@ -58,8 +58,10 @@ faudra passer sur Supabase Auth** (magic link) et restreindre les RLS.
 - **Coches** (plats faits, courses) : dans `localStorage`, rangées par date du
   lundi (`weekKey(w)`), donc remises à zéro d'une année sur l'autre
 - **Liste de courses** : on choisit les plats de la semaine à y mettre
-  (`loadPicked(w)`, en `localStorage`, rien au départ). Le picto de chaque
-  ingrédient vient de la table `INGREDIENTS` dans app.js
+  (`loadPicked(w)`, en `localStorage`, rien au départ). La vue « Par
+  ingrédients » et le texte partagé sont rangés par rayon, dans l'ordre de la
+  table `RAYONS` de app.js. Le picto et le rayon de chaque ingrédient viennent
+  de la table `INGREDIENTS` ; un ingrédient inconnu va dans « Autres »
 - **Ingrédients** : un par ligne, « quantité unité de nom (précision) », par
   exemple `200 g de jambon blanc (en dés)`. Les parenthèses ne comptent pas
   dans le regroupement. Poids en g ou kg, volumes en cl ou l. Un doublon dans
@@ -110,7 +112,6 @@ En local : `python3 -m http.server` puis ouvrir `localhost:8000`.
 ### Prochaines fonctionnalités
 - [ ] Mode multi-foyers (partage de planif avec son conjoint·e)
 - [ ] Vue mensuelle calendrier
-- [ ] Liste de courses triée par rayon supermarché
 - [ ] Import de recette depuis une URL de site de cuisine
 - [ ] Modification des portions par nombre de convives
       (défaut : 4 personnes — recalcul des quantités d'ingrédients)
