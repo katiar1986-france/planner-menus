@@ -1421,6 +1421,7 @@ function openSheet(id){
     </div>
     ${r.ingredients?`<div class="sheet-section"><div class="sheet-section-label">Ingrédients</div><div class="sheet-section-text">${escHtml(r.ingredients)}</div></div>`:''}
     ${r.recette_ecrite?`<div class="sheet-section"><div class="sheet-section-label">Recette</div><div class="sheet-section-text">${escHtml(r.recette_ecrite)}</div></div>`:''}
+    ${ustensilesHTML(r)}
     <div class="sheet-section">
       <div class="sheet-section-label">Saisons</div>
       <div class="sheet-pill-row">
