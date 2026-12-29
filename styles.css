@@ -2682,7 +2682,14 @@ body:not(.est-admin) .si-admin, body:not(.peut-ajouter) .si-ajout { display: non
 .rep-actions:not(.frigo) .rep-frigo, .rep-actions.frigo .rep-agenda { background: var(--paper-3); color: var(--ink); }
 
 /* ── Soutien (SOUTIEN dans donnees.js) ── */
-.soutien { font-size: var(--fs-small); font-weight: 500; line-height: 1.45; color: var(--ink-2); }
-.soutien a { font-weight: 800; color: var(--brand-ink); text-decoration: underline; text-underline-offset: 3px; }
-#wk-list .soutien { padding: 4px 24px 28px; text-align: center; text-wrap: balance; }
-.s-pied .soutien { margin-top: 14px; }
+.soutien { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 20px; background: var(--brand-soft); }
+.soutien-emo { flex: none; font-size: 26px; line-height: 1; }
+.soutien p { flex: 1; min-width: 0; font-size: var(--fs-small); font-weight: 500; line-height: 1.35; color: var(--ink-2); text-wrap: pretty; }
+.soutien b { display: block; font-weight: 800; color: var(--ink); }
+.soutien a {
+  flex: none; height: 44px; padding: 0 18px; border-radius: 22px; display: grid; place-items: center;
+  background: var(--brand); color: #fff; font-size: var(--fs-small); font-weight: 800; text-decoration: none;
+}
+#wk-soutien .soutien { margin: 14px 16px 0; }
+main > .soutien { max-width: 620px; margin: 32px auto 0; }
+@media (max-width: 359px) { .soutien-emo { display: none; } }

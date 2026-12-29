@@ -880,6 +880,7 @@ function buildSemaines(enter){
       <button type="button" onclick="openMaSemaine(selectedWeek,'agenda')">${icon('calendar',{size:17,stroke:2})}Dans mon agenda</button>
       <button type="button" onclick="openMaSemaine(selectedWeek,'frigo')">${icon('printer',{size:17,stroke:2})}Imprimer</button>
     </div>
+    <div id="wk-soutien"></div>
     <div id="wk-list"></div>`;
     document.getElementById('semaines-content').innerHTML=head;
   }
@@ -900,13 +901,16 @@ function buildSemaines(enter){
   // Agenda et impression (repas.js) : inutiles sur un menu vide ou passé.
   document.getElementById('wk-outils').hidden = !items.length || semainePassee(w);
 
+  // Cagnotte (SOUTIEN dans donnees.js) : vide hors de la période.
+  document.getElementById('wk-soutien').innerHTML = soutienHTML();
+
   // ── LISTE recettes ─────────────────────────────────────────
   if(!items.length){
     html+=emptyHTML('🍽️','Rien au menu','Aucune recette planifiée pour cette semaine.',peutAjouter() && 'Voir des idées',`openSuggestions(${w})`);
   } else {
     html+=`<div class="recipes-list">`;
     items.forEach((r,j)=>{ html+=bannerHTML(r, w, j, j===0 && w===cur); });
-    html+=`</div>${soutienHTML()}`;
+    html+=`</div>`;
   }
   const list=document.getElementById('wk-list');
   list.innerHTML=html;

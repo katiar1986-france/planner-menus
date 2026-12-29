@@ -120,11 +120,11 @@ ${donnees ? `<script type="application/ld+json">${donnees}</script>` : ''}
 </div></header>
 <main class="s-large">
 ${contenu}
+${D.soutienHTML()}
 </main>
 <footer class="s-pied"><div class="s-large">
   <p><b>${NOM}</b> prépare tes menus de la semaine et ta liste de courses. Gratuit, sans compte.</p>
   <nav><a href="/">Le menu de cette semaine</a><a href="/menus">Les menus de l'année</a><a href="/recettes">Toutes les recettes</a></nav>
-  ${D.soutienHTML()}
 </div></footer>
 <script src="/motion.js"></script>
 <script src="/visiteurs.js"></script>

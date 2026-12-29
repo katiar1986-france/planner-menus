@@ -34,6 +34,7 @@
 .wk-chips { margin: 20px calc(-1 * var(--bord)) 0; padding: 0 var(--bord) 8px; }
 .wk-sec { padding: 20px var(--bord) 0; }
 .wk-outils { padding: 14px var(--bord) 0; }
+#wk-soutien .soutien { max-width: 620px; margin: 18px var(--bord) 0; }
 .recipes-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px; }
 .semaines-scroll .recipes-list { padding: 16px var(--bord) 32px; }
 .ban { height: 190px; }
