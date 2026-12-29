@@ -81,8 +81,8 @@ choix reste sur son appareil (`repas-<date du lundi>` en `localStorage`).
   recette ajoutée par l'utilisateur passe dans cette adresse, sans être gardé
 - Frigo : `#frigo` + `frigo.css`. Le QR code mène à `SITE/menus/semaine-<n>` : au
   changement d'adresse, garder une redirection, des feuilles sont déjà imprimées
-- Soutien : `SOUTIEN` dans `donnees.js`, désactivé. Conditions d'activation dans
-  le commentaire
+- Soutien : `SOUTIEN` dans `donnees.js`, désactivé. Le bouton ouvre une cagnotte
+  et disparaît après `fin`. Conditions d'activation dans le commentaire
 
 ### Version publique et version admin
 

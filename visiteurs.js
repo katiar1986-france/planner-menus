@@ -16,6 +16,16 @@ async function partagerLien(titre, chemin){
   catch { ask({ title: 'Lien de la recette', text: 'Sélectionne le lien pour le copier.', input: '', value: url, ok: 'Fermer', cancel: '' }); }
 }
 
+// ── Soutien ───────────────────────────────────────────────────────────────
+// Une page gardée en cache, ou une appli restée ouverte, peut dépasser le
+// dernier jour de la cagnotte : on retire alors le bouton (SOUTIEN, donnees.js).
+function retirerSoutienFini(){
+  const jour = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  document.querySelectorAll('.soutien[data-fin]').forEach(e => { if (jour > e.dataset.fin) e.remove(); });
+}
+retirerSoutienFini();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) retirerSoutienFini(); });
+
 // ── Installation ──────────────────────────────────────────────────────────
 // Sur téléphone et tablette, hors appli installée. « Plus tard » : on n'en
 // reparle pas avant un mois.

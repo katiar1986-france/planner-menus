@@ -201,19 +201,24 @@ function etapesDe(r){
 // (avec l'image de partage, og:image, dans index.html).
 const SITE = 'https://planner-menus.vercel.app';
 
-// Bouton « Soutenir l'appli », en bas du menu de la semaine et des pages
-// publiques. Rien ne s'affiche tant que actif est à false ou le lien vide.
+// Bouton « Soutenir » : sur le menu de la semaine et les pages publiques. Il
+// ouvre la page d'une cagnotte, et disparaît tout seul après le dernier jour.
+// Rien ne s'affiche tant que actif est à false, ou sans lien ni date de fin.
 // Pour activer :
-//   1. L'hébergement doit autoriser l'usage commercial : l'offre gratuite de
-//      Vercel l'interdit, demande de dons comprise.
-//   2. Coller le lien d'une page de paiement (Ko-fi, PayPal.Me, Stripe), réglée
-//      sur le montant annoncé ici, puis passer actif à true.
+//   1. Vérifier que l'hébergement permet de demander des dons : l'offre gratuite
+//      de Vercel est réservée à un usage non commercial.
+//   2. Coller le lien de la cagnotte, son dernier jour (AAAA-MM-JJ, inclus, à
+//      l'heure de Paris), puis passer actif à true.
 // À retirer d'une version App Store : Apple a ses propres règles sur les dons.
-const SOUTIEN = { actif: false, montant: '3 €', lien: '' };
-const LIEN_SOUTIEN = /^https:\/\/(?:(?:www\.)?(?:ko-fi\.com|paypal\.me|paypal\.com)|(?:buy|donate)\.stripe\.com)\//;
+const SOUTIEN = { actif: false, montant: '3 €', lien: '', fin: '' };
+const LIEN_SOUTIEN = /^https:\/\/(?:www\.)?(?:memorable\.me|leetchi\.com)\/./;
+const jourParis = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+const soutienFini = fin => !/^\d{4}-\d\d-\d\d$/.test(fin) || jourParis() > fin;
 function soutienHTML(){
-  if (!SOUTIEN.actif || !LIEN_SOUTIEN.test(SOUTIEN.lien)) return '';
-  return `<p class="soutien">L'appli est gratuite. Si elle te simplifie les soirs, <a href="${escAttr(SOUTIEN.lien)}" target="_blank" rel="noopener">aide-la avec ${escHtml(SOUTIEN.montant)}</a></p>`;
+  const { actif, montant, lien, fin } = SOUTIEN;
+  if (!actif || !LIEN_SOUTIEN.test(lien) || soutienFini(fin)) return '';
+  const jour = new Date(fin + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).replace(/^1 /, '1er ');
+  return `<aside class="soutien" data-fin="${escAttr(fin)}"><span class="soutien-emo" aria-hidden="true">🧡</span><p><b>L'appli te plaît ?</b> Avec ${escHtml(montant)}, tu l'aides à grandir. Jusqu'au ${jour}.</p><a href="${escAttr(lien)}" target="_blank" rel="noopener">Soutenir</a></aside>`;
 }
 
 // Ce que voit le public : pas de plat « À remplacer », pas d'avis tiède.
