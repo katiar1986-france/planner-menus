@@ -2686,7 +2686,7 @@ body:not(.est-admin) .si-admin, body:not(.peut-ajouter) .si-ajout { display: non
 .soutien-emo { flex: none; font-size: 26px; line-height: 1; }
 .soutien p { flex: 1; min-width: 0; font-size: var(--fs-small); font-weight: 500; line-height: 1.35; color: var(--ink-2); text-wrap: pretty; }
 .soutien b { display: block; font-weight: 800; color: var(--ink); }
-.soutien a {
+.soutien a[href] {
   flex: none; height: 44px; padding: 0 18px; border-radius: 22px; display: grid; place-items: center;
   background: var(--brand); color: #fff; font-size: var(--fs-small); font-weight: 800; text-decoration: none;
 }
